@@ -17,6 +17,8 @@
 | Apple iPhone 17 Pro Max 宣传图 | `Cover Prompt V1.0(Apple iPhone 17 Pro Max).md` |
 | Apple iPhone 18 Pro Max 宣传图 | `Cover Prompt V1.0(Apple iPhone 18 Pro Max).md` |
 
+修改 `Mobile Wallpaper Prompt V1.0_cn.md` 或 `Mobile Wallpaper Prompt V1.0_en.md` 时，必须同步更新另一语言版本。两份文件的章节、字段、规格、约束和验收要求须保持语义一致；新增内容应相互补充，不得删减既有要求。完成修改后，检查两份文件的结构和字段是否对应，并据中文版更新 README。
+
 单次创作的主体、风格、配色、氛围与构图填入本次提示词。制作样机宣传图时，将原始壁纸嵌入屏幕，机身外观以对应机型的参考图为准。
 
 ## 成品验收
