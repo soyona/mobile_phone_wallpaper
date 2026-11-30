@@ -25,18 +25,17 @@
 
 | 用途 | 文件 |
 | --- | --- |
-| 生成壁纸（中文） | `Mobile Wallpaper Prompt V1.0_cn.md` |
-| 生成壁纸（英文） | `Mobile Wallpaper Prompt V1.0_en.md` |
-| 壁纸宣传图通用模板（当前） | `Cover Prompt V2.4.md` |
-| 壁纸宣传图通用模板（历史 V2.3） | `Cover Prompt V2.3.md` |
-| 壁纸宣传图通用模板（历史 V2.2） | `Cover Prompt V2.2.md` |
-| 壁纸宣传图通用模板（历史 V2.1） | `Cover Prompt V2.1.md` |
-| 壁纸宣传图通用模板（历史 V2.0） | `Cover Prompt V2.0.md` |
-| 壁纸宣传图通用模板（历史） | `Cover Prompt V1.0.md` |
+| 生成壁纸 | `Mobile Wallpaper Prompt V1.0_cn.md` |
+| 宣传图通用模板（当前） | `Cover Prompt V2.4.md` |
+| 宣传图通用模板（历史 V2.3） | `Cover Prompt V2.3.md` |
+| 宣传图通用模板（历史 V2.2） | `Cover Prompt V2.2.md` |
+| 宣传图通用模板（历史 V2.1） | `Cover Prompt V2.1.md` |
+| 宣传图通用模板（历史 V2.0） | `Cover Prompt V2.0.md` |
+| 宣传图通用模板（历史） | `Cover Prompt V1.0.md` |
 | Apple iPhone 17 Pro Max 宣传图 | `Cover Prompt V1.0(Apple iPhone 17 Pro Max).md` |
 | Apple iPhone 18 Pro Max 宣传图 | `Cover Prompt V1.0(Apple iPhone 18 Pro Max).md` |
 
-修改 `Mobile Wallpaper Prompt V1.0_cn.md` 或 `Mobile Wallpaper Prompt V1.0_en.md` 时，必须同步更新另一语言版本。两份文件的章节、字段、规格、约束和验收要求须保持语义一致；新增内容应相互补充，不得删减既有要求。完成修改后，检查两份文件的结构和字段是否对应，并据中文版更新 README。
+修改 `Mobile Wallpaper Prompt V1.0_cn.md`完成修改后，并同步更新 README。
 
 单次创作的主体、风格、配色、氛围与构图填入本次提示词。制作样机宣传图时，按 Cover Prompt V2.4.md 优先调用已验收的指定设备样机资产及程序化合成工具，将原始壁纸等比例嵌入屏幕；不得重新生成设备外观或壁纸内容。
 
