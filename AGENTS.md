@@ -1,0 +1,23 @@
+# 项目协作指南
+
+## 目录说明
+
+- `library/` 存放素材。
+- `output/` 存放生成的图片。
+
+## 提示词模板
+
+| 用途 | 文件 |
+| --- | --- |
+| 生成壁纸（中文） | `Mobile Wallpaper Prompt V1.0_cn.md` |
+| 生成壁纸（英文） | `Mobile Wallpaper Prompt V1.0_en.md` |
+| 壁纸宣传图通用模板 | `Cover Prompt V1.0.md` |
+| Apple iPhone 17 Pro Max 宣传图 | `Cover Prompt for  Apple iPhone 17 Pro Max .md` |
+| Apple iPhone 18 Pro Max 宣传图 | `Cover Prompt for Apple iPhone 18 Pro Max.md` |
+
+单次创作的主体、风格、配色、氛围与构图填入本次提示词。制作样机宣传图时，将原始壁纸嵌入屏幕，机身外观以对应机型的参考图为准。
+
+## 成品验收
+
+- **壁纸**：检查导出文件的实际像素，达到 2160 × 3840 才标记为 4K。优先交付 PNG，并确认主体清晰、关键细节避开锁屏时间与图标。
+- **样机图**：检查 9:16 画布中的机身是否完整，屏幕圆角与开孔是否匹配机型，嵌入的壁纸是否保持原有色彩与比例。
