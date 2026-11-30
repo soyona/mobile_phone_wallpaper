@@ -36,7 +36,7 @@
 
 ### 2.1 Studio-01 V2.0 已支持能力
 
-资产根目录：`library/devices/Generic/Studio-01/`
+资产根目录：`library/devices/Generic/Studio-01/`。该历史资产已清理，本版命令仅作历史记录。当前生产使用 Cover Prompt V2.4 与 Studio-01 V2.1。
 
 | 资产 | 路径（相对资产根目录） |
 | --- | --- |

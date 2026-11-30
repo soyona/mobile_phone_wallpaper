@@ -1,6 +1,6 @@
 # Studio-01 V2.1 银色样机
 
-默认生产视角为 front、three-quarter、multi-device。使用 source/compose-publication.py，参数与 Cover Prompt V2.4 一致。V2.0 位于同级 Studio-01 目录。
+默认生产视角为 front、three-quarter、multi-device。使用 source/compose-publication.py，参数与 Cover Prompt V2.4 一致。V2.0 及更早设备资产已清理。
 
 ## 几何基准
 
