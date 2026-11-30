@@ -2,8 +2,10 @@
 
 ## 目录说明
 
-- `library/` 存放素材。
-- `output/` 存放生成的图片。
+- `library/` 公共素材库。
+- `output/` 发布目录。
+  - `output/douyin` 抖音发布目录
+  - `output/xhs` 小红书发布目录
 
 ## 提示词模板
 
@@ -12,8 +14,8 @@
 | 生成壁纸（中文） | `Mobile Wallpaper Prompt V1.0_cn.md` |
 | 生成壁纸（英文） | `Mobile Wallpaper Prompt V1.0_en.md` |
 | 壁纸宣传图通用模板 | `Cover Prompt V1.0.md` |
-| Apple iPhone 17 Pro Max 宣传图 | `Cover Prompt for  Apple iPhone 17 Pro Max .md` |
-| Apple iPhone 18 Pro Max 宣传图 | `Cover Prompt for Apple iPhone 18 Pro Max.md` |
+| Apple iPhone 17 Pro Max 宣传图 | `Cover Prompt V1.0(Apple iPhone 17 Pro Max).md` |
+| Apple iPhone 18 Pro Max 宣传图 | `Cover Prompt V1.0(Apple iPhone 18 Pro Max).md` |
 
 单次创作的主体、风格、配色、氛围与构图填入本次提示词。制作样机宣传图时，将原始壁纸嵌入屏幕，机身外观以对应机型的参考图为准。
 
