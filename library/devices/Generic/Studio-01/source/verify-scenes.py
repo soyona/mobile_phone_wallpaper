@@ -32,7 +32,10 @@ for key in ('three-quarter','three-quarter-mirror','fan-left','fan-right'):
     rot=m.rotation(view);scale=view['scale']
     def project(x,y,z=33):
         a=rot@np.array([x-W/2,y-H/2,z])
-        return np.array([W/2,H/2])+a[:2]*scale*(view['cameraDistance']/(view['cameraDistance']-a[2]) if view['mapping']=='perspective' else 1)
+        if view['mapping']=='perspective':
+            eye=view.get('cameraY',0)
+            return np.array([W/2,H/2+eye*scale])+(a[:2]-np.array([0,eye]))*scale*view['cameraDistance']/(view['cameraDistance']-a[2])
+        return np.array([W/2,H/2])+a[:2]*scale
     x,y=project(S['camera']['cx'],S['camera']['cy'])
     assert mask[round(y),round(x)]==0 and f[round(y),round(x),3]==255, 'Camera not occluded'
     x,y=project(S['x']+S['width']/2,S['y']+S['height']/2)

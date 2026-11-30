@@ -1,0 +1,132 @@
+{
+  "version": "1.1.0",
+  "device": "Studio-01",
+  "deviceVersion": "2.0.0",
+  "canvas": [
+    2160,
+    3840
+  ],
+  "color": "Silver",
+  "background": "#000000",
+  "views": {
+    "front": {
+      "count": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "bezel": "bezels/front-silver.png",
+      "mask": "masks/screen-mask.png",
+      "mapping": "front"
+    },
+    "three-quarter": {
+      "count": 1,
+      "rotation": [
+        -10,
+        -28,
+        8
+      ],
+      "scale": 0.95,
+      "bezel": "scenes/three-quarter/bezel.png",
+      "mask": "scenes/three-quarter/screen-mask.png",
+      "mapping": "orthographic",
+      "screenPlaneZ": 33
+    },
+    "three-quarter-mirror": {
+      "internal": true,
+      "count": 1,
+      "rotation": [
+        -10,
+        28,
+        -8
+      ],
+      "scale": 0.95,
+      "bezel": "scenes/three-quarter-mirror/bezel.png",
+      "mask": "scenes/three-quarter-mirror/screen-mask.png",
+      "mapping": "orthographic",
+      "screenPlaneZ": 33
+    },
+    "multi-device": {
+      "count": 3,
+      "layout": "inward-fan-hero",
+      "inputOrder": [
+        "hero",
+        "left",
+        "right"
+      ],
+      "layers": [
+        {
+          "input": 1,
+          "view": "fan-left",
+          "center": [
+            460,
+            1940
+          ],
+          "scale": 0.58,
+          "textureCentering": [
+            1,
+            0.5
+          ]
+        },
+        {
+          "input": 2,
+          "view": "fan-right",
+          "center": [
+            1700,
+            1940
+          ],
+          "scale": 0.58,
+          "textureCentering": [
+            0,
+            0.5
+          ]
+        },
+        {
+          "input": 0,
+          "view": "front",
+          "center": [
+            1080,
+            1920
+          ],
+          "scale": 0.62,
+          "textureCentering": [
+            0.5,
+            0.5
+          ]
+        }
+      ]
+    },
+    "fan-left": {
+      "internal": true,
+      "count": 1,
+      "rotation": [
+        0,
+        36,
+        0
+      ],
+      "scale": 0.95,
+      "bezel": "scenes/fan-left/bezel.png",
+      "mask": "scenes/fan-left/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 4800
+    },
+    "fan-right": {
+      "internal": true,
+      "count": 1,
+      "rotation": [
+        0,
+        -36,
+        0
+      ],
+      "scale": 0.95,
+      "bezel": "scenes/fan-right/bezel.png",
+      "mask": "scenes/fan-right/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 4800
+    }
+  }
+}

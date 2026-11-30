@@ -42,25 +42,25 @@ def inverse_projection(view):
 
 def projection_matrix(view):
     # Homography: local screen texture coordinates -> perspective output.
-    r=rotation(view); z=view['screenPlaneZ']; dist=view['cameraDistance']
+    r=rotation(view); z=view['screenPlaneZ']; dist=view['cameraDistance']; eye_y=view.get('cameraY',0)
     base=np.array([S['x']-W/2,S['y']-H/2,z])
     t=r@base; denom=np.array([-r[2,0],-r[2,1],dist-t[2]])
     x=np.array([r[0,0],r[0,1],t[0]])
-    y=np.array([r[1,0],r[1,1],t[1]])
+    y=np.array([r[1,0],r[1,1],t[1]-eye_y])
     focal=dist*view['scale']
-    return np.stack((focal*x+(W/2)*denom,focal*y+(H/2)*denom,denom))
+    return np.stack((focal*x+(W/2)*denom,focal*y+(H/2+eye_y*view['scale'])*denom,denom))
 
 def perspective_inverse(view):
     inv=np.linalg.inv(projection_matrix(view))
     inv/=inv[2,2]
     return tuple(inv.flatten()[:8])
 
-def render_perspective(R,mesh,width,height,scale,rot,distance):
+def render_perspective(R,mesh,width,height,scale,rot,distance,eye_y=0):
     # Perspective camera, z-buffer and perspective-correct interpolated 3D surfaces.
     v=np.asarray(mesh.v,np.float32); normals=np.asarray(mesh.n,np.float32)
     cam=v@rot.T; view=rot[2].astype(np.float32)
     recip=1/(distance-cam[:,2])
-    xy=cam[:,:2]*(distance*scale*recip[:,None])+np.array([width/2,height/2],np.float32)
+    xy=(cam[:,:2]-np.array([0,eye_y],np.float32))*(distance*scale*recip[:,None])+np.array([width/2,height/2+eye_y*scale],np.float32)
     depth=np.full((height,width),-np.inf,np.float32)
     rgba=np.zeros((height,width,4),np.uint8)
     faces=sorted(mesh.f,key=lambda f:float(np.mean(cam[list(f[:3]),2])),reverse=True)
@@ -106,14 +106,24 @@ def build_views(selected=None):
     # Sentinel color cannot arise from the existing neutral metal/black/blue lens palette.
     mark=np.array([255,0,255],np.uint8)
     old_shade=R.shade
+    # Grazing rear strip lights are visible in the long outward-facing rails.
+    # Their offset across the reflected ray keeps the broad rail and key bevel
+    # at different exposures. The right rail receives a softer fill.
+    fan_panels = R.PANELS[:6] + [
+        (0, -1550, (-900, -1040), (1900, 260), 2.6),
+        (0, -1550, (920, -840), (1280, 370), .52),
+        (0, 1550, (-1040, -965), (1380, 310), 1.18),
+        (0, 1550, (820, -1100), (1720, 280), .50),
+    ]
     def shade(pos,n,view,mat):
         if mat=='__display__':return np.broadcast_to(mark,(len(pos),3))
-        return old_shade(pos,n,view,mat)
+        return old_shade(pos,n,view,mat,panels)
     R.shade=shade
     for key in (selected or ('three-quarter','three-quarter-mirror','fan-left','fan-right')):
         v=VIEWS[key]
+        panels = fan_panels if key in ('fan-left', 'fan-right') else R.PANELS
         if v['mapping']=='perspective':
-            hi=render_perspective(R,mesh,W*3//2,H*3//2,v['scale']*1.5,rotation(v).astype(np.float32),v['cameraDistance'])
+            hi=render_perspective(R,mesh,W*3//2,H*3//2,v['scale']*1.5,rotation(v).astype(np.float32),v['cameraDistance'],v.get('cameraY',0))
         else:
             hi=R.render(mesh,W*3//2,H*3//2,v['scale']*1.5,rotation(v).astype(np.float32))
         display=(hi[:,:,3]==255)&np.all(hi[:,:,:3]==mark,axis=2)

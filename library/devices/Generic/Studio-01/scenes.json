@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "device": "Studio-01",
   "deviceVersion": "2.0.0",
   "canvas": [
@@ -50,7 +50,7 @@
     },
     "multi-device": {
       "count": 3,
-      "layout": "inward-fan-hero",
+      "layout": "bottom-aligned-inward-fan",
       "inputOrder": [
         "hero",
         "left",
@@ -61,10 +61,10 @@
           "input": 1,
           "view": "fan-left",
           "center": [
-            460,
-            1940
+            422,
+            1993
           ],
-          "scale": 0.58,
+          "scale": 0.5615,
           "textureCentering": [
             1,
             0.5
@@ -74,10 +74,10 @@
           "input": 2,
           "view": "fan-right",
           "center": [
-            1700,
-            1940
+            1738,
+            1993
           ],
-          "scale": 0.58,
+          "scale": 0.5615,
           "textureCentering": [
             0,
             0.5
@@ -90,7 +90,7 @@
             1080,
             1920
           ],
-          "scale": 0.62,
+          "scale": 0.585,
           "textureCentering": [
             0.5,
             0.5
@@ -103,7 +103,7 @@
       "count": 1,
       "rotation": [
         0,
-        36,
+        40,
         0
       ],
       "scale": 0.95,
@@ -111,14 +111,15 @@
       "mask": "scenes/fan-left/screen-mask.png",
       "mapping": "perspective",
       "screenPlaneZ": 33,
-      "cameraDistance": 4800
+      "cameraDistance": 8600,
+      "cameraY": 1200
     },
     "fan-right": {
       "internal": true,
       "count": 1,
       "rotation": [
         0,
-        -36,
+        -40,
         0
       ],
       "scale": 0.95,
@@ -126,7 +127,8 @@
       "mask": "scenes/fan-right/screen-mask.png",
       "mapping": "perspective",
       "screenPlaneZ": 33,
-      "cameraDistance": 4800
+      "cameraDistance": 8600,
+      "cameraY": 1200
     }
   }
 }

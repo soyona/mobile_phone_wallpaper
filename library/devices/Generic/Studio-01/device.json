@@ -41,7 +41,8 @@
     "geometryPreview": "previews/three-quarter-geometry.png",
     "sceneConfig": "scenes.json",
     "sceneComposer": "source/compose-scenes.py",
-    "sceneVerifier": "source/verify-scenes.py"
+    "sceneVerifier": "source/verify-scenes.py",
+    "publicationComposer": "source/compose-publication.py"
   },
   "composition": {
     "defaultFit": "cover",
@@ -49,12 +50,26 @@
     "background": "#000000",
     "resampling": "Lanczos",
     "screenMask": "white=wallpaper, black=excluded, gray=antialiased edge",
-    "sceneVersion": "1.1.0",
+    "sceneVersion": "1.2.0",
     "supportedViews": [
       "front",
       "three-quarter",
       "multi-device"
-    ]
+    ],
+    "publicationProfiles": {
+      "xhs": [
+        1080,
+        1440
+      ],
+      "master-3x4": [
+        2160,
+        2880
+      ],
+      "master-9x16": [
+        2160,
+        3840
+      ]
+    }
   },
   "material": {
     "finish": "satin silver, machined bevels, graphite gasket, optical glass",

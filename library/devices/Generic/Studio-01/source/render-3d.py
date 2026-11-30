@@ -128,14 +128,14 @@ PANELS=[
     (1,2480,(630,760),(1350,840),1.42),
     (0,1660,(-360,-720),(1750,940),1.05),
 ]
-def shade(pos,n,view,mat):
+def shade(pos,n,view,mat,panels=PANELS):
     n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-7)
     ndv=np.clip(n@view,0,1)
     R=2*ndv[:,None]*n-view
     r,g,b,rough=MAT[mat]
     env=.105+.055*np.clip(R[:,2],0,1)
     reflected=np.zeros(len(pos),np.float32)
-    for axis,plane,center,extent,power in PANELS:
+    for axis,plane,center,extent,power in panels:
         axes=[a for a in range(3) if a!=axis]
         rv=R[:,axis]
         t=(plane-pos[:,axis])/np.where(np.abs(rv)>1e-5,rv,1e-5)
