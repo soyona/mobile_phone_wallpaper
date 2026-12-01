@@ -55,10 +55,33 @@
 
 | 能力 | 当前支持 |
 | --- | --- |
-| 机身颜色 | Silver（默认）、Black、Glacier、Burgundy |
+| 机身颜色 | `Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色） |
 | 展示方式 | 正面、三分之四斜视、多手机组合、平放（左倾／右倾）、手持 |
 | 屏幕显示 | 纯壁纸、锁屏显示 |
 | 渲染方式 | 预渲染资产合成、三维摄影棚渲染 |
+
+当展示方式为多手机组合时，支持为中间、左侧、右侧三台设备分别指定上述任意颜色，颜色可相同或不同。例如：
+
+```text
+多手机组合
+机身颜色：
+  中间：Silver
+  左侧：Glacier
+  右侧：Burgundy
+```
+
+**多手机混色预览**（左侧 `Glacier`（冰川蓝）、中间 `Silver`（银色）、右侧 `Burgundy`（酒红色））
+
+![多手机混色组合](library/devices/Generic/Studio-01/previews/xhs-multi-device-glacier.png)
+
+**屏幕显示对照**
+
+| 纯壁纸 | 锁屏显示 |
+| :---: | :---: |
+| ![纯壁纸](library/devices/Generic/Studio-01/previews/screen-wallpaper.png) | ![锁屏显示](library/devices/Generic/Studio-01/previews/screen-lockscreen.png) |
+| 仅显示壁纸 | 显示壁纸、账号、日期、时间、状态栏及快捷按钮 |
+
+两种预览使用同一张壁纸、同一台 `Silver`（银色）样机及相同构图，仅切换屏幕显示模式；默认使用纯壁纸。
 
 **场景预览**
 

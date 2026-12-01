@@ -8,22 +8,22 @@
 
 | 文件 | 原始官方文件名 | 用途 |
 | --- | --- | --- |
-| official/front-black.png | iPhone 18 Pro - Black - Portrait.png | Portrait / Black |
-| official/front-black.psd | iPhone 18 Pro - Black - Portrait.psd | Portrait / Black |
-| official/landscape-black.png | iPhone 18 Pro - Black - Landscape.png | Landscape / Black |
-| official/landscape-black.psd | iPhone 18 Pro - Black - Landscape.psd | Landscape / Black |
-| official/front-burgundy.png | iPhone 18 Pro - Burgundy - Portrait.png | Portrait / Burgundy |
-| official/front-burgundy.psd | iPhone 18 Pro - Burgundy - Portrait.psd | Portrait / Burgundy |
-| official/landscape-burgundy.png | iPhone 18 Pro - Burgundy - Landscape.png | Landscape / Burgundy |
-| official/landscape-burgundy.psd | iPhone 18 Pro - Burgundy - Landscape.psd | Landscape / Burgundy |
-| official/front-glacier.png | iPhone 18 Pro - Glacier - Portrait.png | Portrait / Glacier |
-| official/front-glacier.psd | iPhone 18 Pro - Glacier - Portrait.psd | Portrait / Glacier |
-| official/landscape-glacier.png | iPhone 18 Pro - Glacier - Landscape.png | Landscape / Glacier |
-| official/landscape-glacier.psd | iPhone 18 Pro - Glacier - Landscape.psd | Landscape / Glacier |
-| official/front-silver.png | iPhone 18 Pro - Silver - Portrait.png | Portrait / Silver |
-| official/front-silver.psd | iPhone 18 Pro - Silver - Portrait.psd | Portrait / Silver |
-| official/landscape-silver.png | iPhone 18 Pro - Silver - Landscape.png | Landscape / Silver |
-| official/landscape-silver.psd | iPhone 18 Pro - Silver - Landscape.psd | Landscape / Silver |
+| official/front-black.png | iPhone 18 Pro - Black - Portrait.png | Portrait / `Black`（黑色） |
+| official/front-black.psd | iPhone 18 Pro - Black - Portrait.psd | Portrait / `Black`（黑色） |
+| official/landscape-black.png | iPhone 18 Pro - Black - Landscape.png | Landscape / `Black`（黑色） |
+| official/landscape-black.psd | iPhone 18 Pro - Black - Landscape.psd | Landscape / `Black`（黑色） |
+| official/front-burgundy.png | iPhone 18 Pro - Burgundy - Portrait.png | Portrait / `Burgundy`（酒红色） |
+| official/front-burgundy.psd | iPhone 18 Pro - Burgundy - Portrait.psd | Portrait / `Burgundy`（酒红色） |
+| official/landscape-burgundy.png | iPhone 18 Pro - Burgundy - Landscape.png | Landscape / `Burgundy`（酒红色） |
+| official/landscape-burgundy.psd | iPhone 18 Pro - Burgundy - Landscape.psd | Landscape / `Burgundy`（酒红色） |
+| official/front-glacier.png | iPhone 18 Pro - Glacier - Portrait.png | Portrait / `Glacier`（冰川蓝） |
+| official/front-glacier.psd | iPhone 18 Pro - Glacier - Portrait.psd | Portrait / `Glacier`（冰川蓝） |
+| official/landscape-glacier.png | iPhone 18 Pro - Glacier - Landscape.png | Landscape / `Glacier`（冰川蓝） |
+| official/landscape-glacier.psd | iPhone 18 Pro - Glacier - Landscape.psd | Landscape / `Glacier`（冰川蓝） |
+| official/front-silver.png | iPhone 18 Pro - Silver - Portrait.png | Portrait / `Silver`（银色） |
+| official/front-silver.psd | iPhone 18 Pro - Silver - Portrait.psd | Portrait / `Silver`（银色） |
+| official/landscape-silver.png | iPhone 18 Pro - Silver - Landscape.png | Landscape / `Silver`（银色） |
+| official/landscape-silver.psd | iPhone 18 Pro - Silver - Landscape.psd | Landscape / `Silver`（银色） |
 
 ## 使用说明
 

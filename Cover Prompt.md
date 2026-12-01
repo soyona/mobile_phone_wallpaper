@@ -3,7 +3,7 @@
 - 生效日期：2026-11-30
 - 维护方式：本文件为宣传图生成提示词的唯一入口。后续升级直接更新本文件，保持文件名稳定；旧版及机型专用提示词文件已清理。
 - 核心方式：已验收设备样机资产 + 原始 4K 壁纸 + 确定性程序化合成
-- 默认生产样机：原创通用设备 Studio-01，Silver
+- 默认生产样机：原创通用设备 Studio-01，`Silver`（银色）
 
 ## 1. 任务及调用参数
 
@@ -15,7 +15,7 @@
 | 壁纸来源 | 本组 `wallpapers/` 中验收通过的 4K PNG | 可指定一个或多个文件；不将同一壁纸的低分辨率版本重复制作 |
 | 设备样机 | Studio-01 | 指定资产 ID 和版本；不得擅自替换型号、版本 |
 | 样机类型 | 原创三维模型（3D） | 依据资产元数据确认；不能将虚构设备标为真实品牌 |
-| 机身颜色 | Silver（银色） | 支持 Silver（银色）、Black（黑色）、Glacier（冰川蓝）、Burgundy（酒红色）；三机组合可分别指定主图、左侧、右侧颜色 |
+| 机身颜色 | `Silver`（银色） | 支持 `Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；三机组合可分别指定中间（主图）、左侧、右侧颜色 |
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
 | 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
@@ -59,7 +59,7 @@
 | 斜视角边框与蒙版 | `scenes/three-quarter/`、`scenes/three-quarter-mirror/` |
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
-- 原创虚构设备；正式生产：`Silver`、`Black`、`Glacier`、`Burgundy`；场景支持正面、三分之四斜视角、多手机组合、平放、手持。
+- 原创虚构设备；正式生产：`Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；场景支持正面、三分之四斜视角、多手机组合、平放、手持。
 - 设备资产内部参考画布 2160 × 3840（不限定平台交付画布）；屏幕显示矩形 1424 × 3096，左上角 (368, 372)；精确圆角及摄像头开孔由蒙版处理，以 `device.json` 为准。
 - 可用方式：`pre-rendered` 和 `studio-3d`；相同场景、资产及参数下应验证一致。
 - 三维渲染能力采用自带程序化网格渲染及摄影棚反射，并非完整的路径追踪或实物摄影。
@@ -93,7 +93,7 @@
 | `pre-rendered` | 加载锁定版本的对应 PNG 边框与蒙版 → 合成原壁纸 | 推荐默认方式；三种正式场景，快速、稳定 |
 | `studio-3d` | 在隔离工作目录中调用锁定的三维模型参数及渲染器 → 渲染新边框 → 验证几何及蒙版 → 合成原壁纸 | 用户明确指定三维摄影棚重渲，或对应已验收三维场景 |
 
-Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`lockscreen.json`、`source/lockscreen.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 Silver 重渲染需先复制已验收的 Silver 边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
+Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`lockscreen.json`、`source/lockscreen.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 `Silver`（银色）重渲染需先复制已验收的 `Silver`（银色）边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
 
 依赖：Python 3、Pillow、NumPy。使用实际可用的 Python 解释器。示例（项目根目录，PowerShell）：
 
@@ -152,7 +152,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 壁纸来源：本组 wallpapers 目录中的 4K 壁纸
 设备样机：Studio-01
 样机类型：原创三维模型（3D）
-机身颜色：银色/Silver
+机身颜色：Silver（银色）
 渲染方式：预渲染资产合成（pre-rendered）
 展示视角：正面（front）
 背景颜色：#000000
@@ -184,9 +184,9 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 
 ## 机身颜色调用
 
-- `--color silver|black|glacier|burgundy`（选择其一），缺省为 Silver。
-- 三机组合可使用 `--colors silver black burgundy`，顺序与壁纸输入一致：主图、左侧、右侧。不可与 `--color` 同时使用。
-- 所有颜色共用原始几何、屏幕蒙版、手部资产和布局；只能使用对应颜色的预渲染边框。金属采用独立程序化细颗粒喷砂材质、按视角配置的三维柔光和受限的中性反射（`lighting.json`）；黑底使用已验收的定版光照，禁止后期描边或直接提高 Black 底色；禁止将官方照片纹理粘贴到边框，禁止给壁纸或屏幕添加材质噪声。
+- `--color silver|black|glacier|burgundy`（选择其一），缺省为 `Silver`（银色）。
+- 三机组合可使用 `--colors silver black burgundy`，顺序与壁纸输入一致：中间（主图）、左侧、右侧。不可与 `--color` 同时使用。
+- 所有颜色共用原始几何、屏幕蒙版、手部资产和布局；只能使用对应颜色的预渲染边框。金属采用独立程序化细颗粒喷砂材质、按视角配置的三维柔光和受限的中性反射（`lighting.json`）；黑底使用已验收的定版光照，禁止后期描边或直接提高 `Black`（黑色）底色；禁止将官方照片纹理粘贴到边框，禁止给壁纸或屏幕添加材质噪声。
 
 ## 锁屏显示（Studio-01）
 

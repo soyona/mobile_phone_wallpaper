@@ -48,13 +48,13 @@ python source/compose-scenes.py --build-assets
 
 ## 四色材质
 
-Silver（银色，默认）、Black（黑色）、Glacier（冰川蓝）、Burgundy（酒红色），共用同一 OBJ 网格、屏幕蒙版、各场景映射及手持素材。材质配置位于 `materials.json`，颜色参考项目内 Apple 四色正面素材的金属边缘色调；独立三维渲染，不复制官方像素或纹理。各色分别配置前缘、抛光倒角及侧面金属的线性 RGB 和粗糙度；石墨密封圈、玻璃与镜头保持不变。
+`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色），共用同一 OBJ 网格、屏幕蒙版、各场景映射及手持素材。材质配置位于 `materials.json`，颜色参考项目内 Apple 四色正面素材的金属边缘色调；独立三维渲染，不复制官方像素或纹理。各色分别配置前缘、抛光倒角及侧面金属的线性 RGB 和粗糙度；石墨密封圈、玻璃与镜头保持不变。
 
-- 正面：`bezels/front-{color}.png`；其他独立视角：原 Silver `bezel.png` 保持不变，新色为 `bezel-{color}.png`。
-- OBJ 默认引用 Silver MTL，其他三套 MTL 用于外部查看器替换材质库；程序渲染直接读取统一配置。
+- 正面：`bezels/front-{color}.png`；其他独立视角：原 `Silver`（银色）`bezel.png` 保持不变，新色为 `bezel-{color}.png`。
+- OBJ 默认引用 `Silver`（银色）MTL，其他三套 MTL 用于外部查看器替换材质库；程序渲染直接读取统一配置。
 - 批量重建新增颜色：`python source/compose-scenes.py --build-colors`；单色正面：`python source/render-3d.py --front-only --color black`；单色斜视等：`python source/compose-scenes.py --build-assets --color black`。
 - 单色调用：`python source/compose-publication.py wallpaper_4K.png --view flat-right --color glacier --output flat-glacier.png`。
-- 混色调用：`python source/compose-publication.py hero.png left.png right.png --view multi-device --colors silver black burgundy --output mixed.png`。颜色顺序固定为主图、左侧、右侧。
+- 混色调用：`python source/compose-publication.py hero.png left.png right.png --view multi-device --colors silver black burgundy --output mixed.png`。颜色顺序固定为中间（主图）、左侧、右侧。
 - 四色验收：`python source/verify-scenes.py hero.png left.png right.png --colors-only`，生成四色场景预览及混色组合，检查屏幕、边框轮廓和平台输出。
 - 对照预览：`previews/color-scenes.png`（四色 × 六场景），`previews/xhs-mixed-colors.png`（中银、左黑、右酒红）。
 

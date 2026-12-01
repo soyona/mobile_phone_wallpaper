@@ -179,7 +179,7 @@ sets/YYYY-MM-DD_慵懒趴猫/
 按照 Cover Prompt.md 制作本组壁纸的小红书宣传图。
 
 设备资产：Generic/Studio-01
-机身颜色：Silver
+机身颜色：Silver（银色）
 背景颜色：#000000
 
 展示形式：
