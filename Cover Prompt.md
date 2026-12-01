@@ -21,6 +21,7 @@
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
 | 背景颜色 | `#000000`（纯黑） | 可指定其他纯色，例如 `#FFFFFF`；以实际程序能力为准 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
+| 屏幕显示 | `wallpaper`（纯壁纸） | `lockscreen`（锁屏：Zac、Mon Apr 22、10:00、状态栏及快捷按钮） |
 | 屏幕适配 | `cover`（等比例全屏填充） | `contain`（等比例保留完整构图，剩余屏幕区域补黑） |
 | 输出规格 | 随发布平台选择；小红书默认 1080 × 1440，3:4，RGB PNG | 详见第 5 节；壁纸母版与宣传图尺寸独立 |
 | 发布平台 | 必填 | 小红书 `xhs`、抖音 `douyin` 等；使用对应目录 |
@@ -49,6 +50,7 @@
 | 四色正面透明边框 | `bezels/front-{color}.png` |
 | 精准屏幕蒙版 | `masks/screen-mask.png` |
 | 三维摄影棚渲染 | `source/render-3d.py` |
+| 锁屏显示 | `lockscreen.json`、`source/lockscreen.py` |
 | 壁纸合成（正面底层） | `source/compose.py` |
 | 场景配置与统一合成 | `scenes.json`、`source/compose-scenes.py` |
 | 平台比例适配 | `source/compose-publication.py` |
@@ -84,14 +86,14 @@
 
 ## 4. 展示及渲染方式
 
-保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。背景、投影和倒影按调用参数设置，不擅自改变。确保无文字、Logo、水印及无关装饰。
+保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。背景、投影和倒影按调用参数设置，不擅自改变。锁屏模式允许指定屏幕内信息；其余区域无文字、Logo、水印及无关装饰。
 
 | 模式 | 执行步骤 | 使用条件 |
 | --- | --- | --- |
 | `pre-rendered` | 加载锁定版本的对应 PNG 边框与蒙版 → 合成原壁纸 | 推荐默认方式；三种正式场景，快速、稳定 |
 | `studio-3d` | 在隔离工作目录中调用锁定的三维模型参数及渲染器 → 渲染新边框 → 验证几何及蒙版 → 合成原壁纸 | 用户明确指定三维摄影棚重渲，或对应已验收三维场景 |
 
-Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 Silver 重渲染需先复制已验收的 Silver 边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
+Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`lockscreen.json`、`source/lockscreen.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 Silver 重渲染需先复制已验收的 Silver 边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
 
 依赖：Python 3、Pillow、NumPy。使用实际可用的 Python 解释器。示例（项目根目录，PowerShell）：
 
@@ -110,7 +112,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 
 多机银色样机须使用配套侧光边框。以同一构图检查全图及 360 × 480 小红书缩略图：左上肩部至侧键应有连续的亮暗过渡，两侧银框应与黑底清楚分离。在原尺寸检查侧键边缘与金属侧面的层次。布光只作用于机身，屏幕使用原壁纸。
 
-宣传图交付画布按平台决定，所有机身均在画布内；多机布局允许预定的相互遮挡，但关键壁纸主体必须完整可辨；无文字、Logo、水印及无关装饰。不得将未达到实际目标像素的文件标记为 4K。
+宣传图交付画布按平台决定，所有机身均在画布内；多机布局允许预定的相互遮挡，但关键壁纸主体必须完整可辨；除指定的屏幕内锁屏信息外，无文字、Logo、水印及无关装饰。不得将未达到实际目标像素的文件标记为 4K。
 
 | 平台／用途 | Profile | 交付规格 |
 | --- | --- | --- |
@@ -185,3 +187,14 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 - `--color silver|black|glacier|burgundy`（选择其一），缺省为 Silver。
 - 三机组合可使用 `--colors silver black burgundy`，顺序与壁纸输入一致：主图、左侧、右侧。不可与 `--color` 同时使用。
 - 所有颜色共用原始几何、屏幕蒙版、手部资产和布局；只能使用对应颜色的预渲染边框。金属采用独立程序化细颗粒喷砂材质、按视角配置的三维柔光和受限的中性反射（`lighting.json`）；黑底使用已验收的定版光照，禁止后期描边或直接提高 Black 底色；禁止将官方照片纹理粘贴到边框，禁止给壁纸或屏幕添加材质噪声。
+
+## 锁屏显示（Studio-01）
+
+- 默认 `--screen-mode wallpaper`，保持纯壁纸；明确选择 `--screen-mode lockscreen` 时，左上角显示 Zac，右上角显示信号、Wi-Fi、满电，日期 Mon Apr 22、时间 10:00，左下手电筒、右下相机；不显示底部导航条。
+- `--account`、`--date`、`--time` 可覆盖默认内容；未指定取 `lockscreen.json`。四种机身颜色和全部已支持视角共用同一锁屏模块。图标为程序原创绘制，字体由 Pillow 提供。账号与状态栏在屏幕高度 3.4% 处水平对齐，字号及字重由锁屏配置控制，不复制 Apple 字体或图标。
+- 锁屏仅合成于适配后的屏幕纹理，随屏幕投影、蒙版、遮挡及平台缩放变化；不修改壁纸母版或机身资产。验收需检查文字可读性、开孔安全区、三机及手持遮挡；记录实际屏幕模式、账号、日期、时间。
+- 示例：`python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --account Zac --date "Mon Apr 22" --time "10:00" --output "锁屏宣传图.png"`
+
+### 底部结构验收
+
+Studio-01 平放左右倾斜展示须使用包含 USB-C 接口、两组孔洞、固定螺丝的统一三维模型渲染素材；按视角自然遮挡，不在 PNG 或壁纸上额外绘制接口、孔洞。检查开孔纵深、倒角、反射及四种颜色一致性，专项参考 `library/devices/Generic/Studio-01/previews/bottom-detail.png`。

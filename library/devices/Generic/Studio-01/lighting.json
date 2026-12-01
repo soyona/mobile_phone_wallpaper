@@ -249,6 +249,9 @@
     }
   },
   "views": {
+    "bottom-detail": {
+      "rig": "flat"
+    },
     "front": {
       "rig": "front"
     },

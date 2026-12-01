@@ -47,3 +47,31 @@ Pm 0
 Pr 0.48
 Ns 156.000
 
+newmtl port_wall
+Kd 0.012 0.014 0.017
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.45
+Ns 165.000
+
+newmtl port_floor
+Kd 0.003 0.004 0.006
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.65
+Ns 105.000
+
+newmtl port_tongue
+Kd 0.055 0.06 0.067
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.38
+Ns 186.000
+
+newmtl screw_head
+Kd 0.42 0.43 0.45
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.24
+Ns 228.000
+

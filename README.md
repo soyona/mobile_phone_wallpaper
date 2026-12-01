@@ -112,3 +112,7 @@
 小红书默认输出为 1080 × 1440（3:4）RGB PNG，壁纸母版仍为 2160 × 3840（9:16）、纯黑背景、无投影及倒影、等比例全屏填充。具体参数、视角支持范围、验收规则以 Cover Prompt.md 为准。支持正面 front、三分之四斜视 three-quarter、平放展示 flat-left / flat-right（flat 兼容左倾）、手持展示 handheld、多手机组合 multi-device（中央主机在前，两侧向内透视并列；主、左、右三张壁纸）。
 
 Studio-01 支持 Silver（默认）、Black、Glacier、Burgundy 四种机身颜色，全部展示方式共用同一三维模型。宣传图使用 `--color` 选择单色，三机组合用 `--colors` 按主图、左侧、右侧分别指定颜色，详见 [Cover Prompt.md](Cover%20Prompt.md)。
+
+## Studio-01 锁屏显示
+
+宣传图默认纯壁纸；追加 `--screen-mode lockscreen` 显示 Zac、信号、Wi-Fi、电量、Mon Apr 22、10:00、手电筒和相机。支持 `--account`、`--date`、`--time` 覆盖；详见 [Cover Prompt.md](Cover%20Prompt.md) 及 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。原 4K 壁纸和设备资产不变。

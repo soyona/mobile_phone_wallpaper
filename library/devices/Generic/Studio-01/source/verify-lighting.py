@@ -31,11 +31,12 @@ def samples(im,key,view):
         crops=[im.crop((x-3,y-40,x+4,y+41)) for x,y in (project(view,pt) for pt in points)]
     else:
         if key.startswith('flat'):
-            points=[(x,B['height']/2,-65) for x in (-410,0,410)]
+            # Measure uninterrupted metal behind the new aperture row.
+            points=[(x,B['height']/2,-103) for x in (-410,0,410)]
         else:
             side=np.sign(m.rotation(view)[2,0])
             points=[(side*B['width']/2,y,-65) for y in (-200,400,950)]
-        rad=10
+        rad=6 if key.startswith('flat') else 10
         crops=[im.crop((x-rad,y-rad,x+rad+1,y+rad+1)) for x,y in (project(view,pt) for pt in points)]
     valid=[]
     for crop in crops:

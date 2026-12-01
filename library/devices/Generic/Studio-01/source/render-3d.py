@@ -25,6 +25,7 @@ MAT = {
     'dark_glass': (.008, .008, .009, .17),
     'lens': (.008, .016, .025, .11),
     'recess': (.009, .011, .014, .48),
+    **{key:tuple(value) for key,value in MATERIAL_CONFIG['bottomInterior'].items()},
 }
 
 def select_material(color='silver'):
@@ -70,6 +71,74 @@ def circle(mesh,cx,cy,r,z,angle,steps=96):
     return mesh.add(np.column_stack((cx-W/2+r*np.cos(t),cy-H/2+r*np.sin(t),np.full(steps,z))),
                     np.column_stack((np.sin(a)*np.cos(t),np.sin(a)*np.sin(t),np.full(steps,np.cos(a)))))
 
+def bottom_face(mesh, left, right, y, low, high):
+    """Replace the straight bottom rail with a perforated planar mesh.
+
+    Each rectangular cell is triangulated to its aperture boundary; no metal
+    faces span the opening. Recesses and the tongue occupy actual 3D depth.
+    """
+    cfg=D['bottomAssembly']; zc=cfg['depthCenter']
+    holes=[(0,'port',cfg['port']['width']/2,cfg['port']['height']/2,cfg['port'])]
+    for name in ('grille','screws'):
+        spec=cfg[name]
+        holes.extend((x,name,spec['radius'],spec['radius'],spec) for x in spec['centers'])
+    holes.sort()
+    bounds=[left]+[(a[0]+a[2]+b[0]-b[2])/2 for a,b in zip(holes,holes[1:])]+[right]
+    def ring(x,z,theta,hx,hz,level,ny=1,radial=0):
+        # A capsule is the Minkowski sum of a horizontal segment and circle.
+        u=np.cos(theta); v=np.sin(theta); half=hx-hz
+        # Intersect rays from the capsule centre with its boundary.
+        disc=np.maximum(hz*hz-half*half*v*v,0)
+        end=half*np.abs(u)+np.sqrt(disc)
+        middle=hz/np.maximum(np.abs(v),1e-9)
+        r=np.where(middle*np.abs(u)<=half,middle,end)
+        dx=r*u; dz=r*v
+        nx=dx-np.clip(dx,-half,half); nz=dz
+        length=np.maximum(np.hypot(nx,nz),1e-9)
+        return mesh.add(np.column_stack((x+dx,np.full(len(u),level),z+dz)),
+                        np.column_stack((radial*nx/length,np.full(len(u),ny),radial*nz/length)))
+    def cap(ids,x,z,level,mat):
+        center=mesh.add([(x,level,z)],[(0,1,0)])[0]
+        for i in range(len(ids)):
+            mesh.f.append((center,ids[(i+1)%len(ids)],ids[i],mat))
+    for i,(x,name,hx,hz,spec) in enumerate(holes):
+        a,b=bounds[i:i+2]
+        assert a<x-hx and x+hx<b and low<zc-hz and zc+hz<high, 'Overlapping bottom aperture cells'
+        corners=[(a,low),(b,low),(b,high),(a,high)]
+        theta=np.unique(np.concatenate((np.arange(96)*2*np.pi/96,
+                 [np.arctan2(z-zc,xx-x)%(2*np.pi) for xx,z in corners])))
+        u,v=np.cos(theta),np.sin(theta)
+        tx=np.where(u>=0,b-x,a-x)/np.where(abs(u)>1e-9,u,1e-9)
+        tz=np.where(v>=0,high-zc,low-zc)/np.where(abs(v)>1e-9,v,1e-9)
+        t=np.minimum(np.where(tx>0,tx,np.inf),np.where(tz>0,tz,np.inf))
+        outer=mesh.add(np.column_stack((x+t*u,np.full(len(u),y),zc+t*v)),
+                       np.tile((0,1,0),(len(u),1)))
+        rim=ring(x,zc,theta,hx,hz,y)
+        mesh.strip(outer,rim,'metal_side')
+        bevel=spec['bevel']; depth=spec['depth']
+        inner=ring(x,zc,theta,hx-bevel,hz-bevel,y-bevel,.45,-.89)
+        mesh.strip(rim,inner,'silver_polished')
+        wall=ring(x,zc,theta,hx-bevel,hz-bevel,y-depth,0,-1)
+        mesh.strip(inner,wall,'port_wall')
+        floor=ring(x,zc,theta,hx-bevel,hz-bevel,y-depth)
+        cap(floor,x,zc,y-depth,'port_floor')
+        if name=='port':
+            tw=spec['tongueWidth']/2; th=spec['tongueHeight']/2
+            base=ring(x,zc,theta,tw,th,y-depth,0,1)
+            tip=ring(x,zc,theta,tw,th,y-8,0,1)
+            mesh.strip(base,tip,'port_tongue')
+            cap(ring(x,zc,theta,tw,th,y-8),x,zc,y-8,'port_tongue')
+        elif name=='screws':
+            head=ring(x,zc,theta,hx-4,hz-4,y-4)
+            # Six-lobe recessed drive, with a dark recessed floor.
+            r=3.5+1.4*np.cos(6*theta)
+            pts=lambda level: np.column_stack((x+r*u,np.full(len(u),level),zc+r*v))
+            drive=mesh.add(pts(y-4),np.tile((0,1,0),(len(u),1)))
+            mesh.strip(head,drive,'screw_head')
+            inset=mesh.add(pts(y-6),np.tile((0,1,0),(len(u),1)))
+            mesh.strip(drive,inset,'port_wall')
+            cap(inset,x,zc,y-6,'port_floor')
+
 def create_mesh(include_screen=True):
     m=Mesh()
     # Main body dimensions exclude side-key travel.
@@ -87,7 +156,18 @@ def create_mesh(include_screen=True):
                (33,38,0,'dark_glass'), (40,33,0,'dark_glass')]
     rings=[body_ring(d,z,a) for d,z,a,_ in profile]
     for i in range(len(rings)-1):
-        m.strip(rings[i],rings[i+1],profile[i+1][3])
+        if i==2:
+            # The long straight bottom segment is between bottom corner arcs.
+            a,b=rings[i],rings[i+1]; k=73
+            for j in range(len(a)):
+                if j==k:continue
+                nxt=(j+1)%len(a)
+                m.f.extend([(a[j],a[nxt],b[nxt],profile[i+1][3]),
+                            (a[j],b[nxt],b[j],profile[i+1][3])])
+            bottom_face(m,m.v[a[k+1]][0],m.v[a[k]][0],m.v[a[k]][1],
+                        profile[i][1],profile[i+1][1])
+        else:
+            m.strip(rings[i],rings[i+1],profile[i+1][3])
     m.cap(rings[0],(0,0),profile[0][1],(0,0,-1),'metal_side')
     sr=rr(m,(S['x'],S['y'],S['width'],S['height']),S['cornerRadius'],33,0,exponent=S['cornerExponent'])
     m.strip(rings[-1],sr,'dark_glass')
@@ -272,10 +352,12 @@ def shade(pos,n,view,mat,panels=PANELS,rig=None):
     rgb=np.where(mapped<=.0031308,12.92*mapped,1.055*np.maximum(mapped,0)**(1/2.4)-.055)
     return np.rint(np.clip(rgb,0,1)*255).astype(np.uint8)
 
-def render(mesh,width,height,scale,rotation):
+def render(mesh,width,height,scale,rotation,focus=None):
     v=np.asarray(mesh.v,np.float32); normals=np.asarray(mesh.n,np.float32)
     cam=v@rotation.T; view=rotation[2].astype(np.float32)
     xy=cam[:,:2]*scale+np.array([width/2,height/2],dtype=np.float32)
+    if focus is not None:
+        xy-=(np.asarray(focus,dtype=np.float32)@rotation.T)[:2]*scale
     depth=np.full((height,width),-np.inf,np.float32)
     rgba=np.zeros((height,width,4),np.uint8)
     # Front-most geometry sorted for fewer shaded hidden pixels.

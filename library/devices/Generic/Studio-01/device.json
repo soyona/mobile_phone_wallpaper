@@ -43,7 +43,10 @@
     "sceneComposer": "source/compose-scenes.py",
     "sceneVerifier": "source/verify-scenes.py",
     "publicationComposer": "source/compose-publication.py",
-    "lightingVerifier": "source/verify-lighting.py"
+    "lightingVerifier": "source/verify-lighting.py",
+    "lockscreenConfig": "lockscreen.json",
+    "lockscreenRenderer": "source/lockscreen.py",
+    "lockscreenVerifier": "source/verify-lockscreen.py"
   },
   "composition": {
     "defaultFit": "cover",
@@ -74,7 +77,12 @@
         2160,
         3840
       ]
-    }
+    },
+    "screenModes": [
+      "wallpaper",
+      "lockscreen"
+    ],
+    "defaultScreenMode": "wallpaper"
   },
   "material": {
     "finish": "fine bead-blasted satin metal (Silver, Black, Glacier, Burgundy); deterministic isotropic 3D micrograin, roughness and surface-normal variation, restrained oxide reflection, softened machined bevels, neutral graphite gasket and optical glass",
@@ -103,6 +111,13 @@
     }
   },
   "defaultColor": "silver",
+  "bottomAssembly": {
+    "depthCenter": -54,
+    "port": {"width": 198, "height": 64, "depth": 19, "bevel": 5, "tongueWidth": 148, "tongueHeight": 12},
+    "grille": {"centers": [-426, -379, -332, -285, -238, 238, 285, 332, 379, 426], "radius": 16, "depth": 15, "bevel": 2},
+    "screws": {"centers": [-151, 151], "radius": 14, "depth": 8, "bevel": 2},
+    "units": "model canvas pixels; original generic reference proportions"
+  },
   "supportedColors": [
     "silver",
     "black",

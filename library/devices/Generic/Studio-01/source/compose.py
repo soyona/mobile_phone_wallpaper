@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from PIL import Image, ImageColor, ImageOps
+import lockscreen
 
 ROOT = Path(__file__).resolve().parent.parent
 D = json.loads((ROOT / "device.json").read_text(encoding="utf-8-sig"))
@@ -11,7 +12,7 @@ S = D["screen"]
 DISPLAY = (S["width"], S["height"])
 
 
-def compose(wallpaper, output, fit="cover", background="#000000", color="silver"):
+def compose(wallpaper, output, fit="cover", background="#000000", color="silver", **screen_options):
     frame = Image.open(ROOT / D["colorAssets"][color.lower()]["front"]).convert("RGBA")
     mask = Image.open(ROOT / D["assets"]["mask"]).convert("L")
     assert frame.size == mask.size == SIZE, "Asset dimensions mismatch"
@@ -26,6 +27,7 @@ def compose(wallpaper, output, fit="cover", background="#000000", color="silver"
             screen.paste(fitted, ((DISPLAY[0] - fitted.width) // 2,
                                   (DISPLAY[1] - fitted.height) // 2))
         icc_profile = original.info.get("icc_profile")
+    screen = lockscreen.apply(screen, **screen_options)
     canvas = Image.new("RGBA", SIZE, ImageColor.getcolor(background, "RGBA"))
     wallpaper_layer = Image.new("RGBA", SIZE)
     wallpaper_layer.paste(screen, (S["x"], S["y"]))
@@ -49,5 +51,6 @@ if __name__ == "__main__":
     parser.add_argument("--fit", choices=("cover", "contain"), default="cover")
     parser.add_argument("--background", default="#000000")
     parser.add_argument("--color", type=str.lower, choices=D["supportedColors"], default="silver")
+    lockscreen.add_arguments(parser)
     args = parser.parse_args()
-    compose(args.wallpaper, args.output, args.fit, args.background, args.color)
+    compose(args.wallpaper, args.output, args.fit, args.background, args.color, **lockscreen.options(args))

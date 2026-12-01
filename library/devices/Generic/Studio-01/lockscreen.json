@@ -1,0 +1,65 @@
+{
+  "defaultMode": "wallpaper",
+  "account": "ZAC",
+  "date": "Mon Apr 22",
+  "time": "10:00",
+  "foreground": "auto",
+  "statusBar": {
+    "enabled": true,
+    "signal": 4,
+    "wifi": true,
+    "battery": 100
+  },
+  "shortcuts": {
+    "flashlight": true,
+    "camera": true
+  },
+  "layout": {
+    "accountCenter": [
+      0.19,
+      0.034
+    ],
+    "statusRight": 0.855,
+    "statusY": 0.034,
+    "dateCenter": [
+      0.5,
+      0.125
+    ],
+    "timeCenter": [
+      0.5,
+      0.215
+    ],
+    "shortcutCenters": [
+      [
+        0.19,
+        0.91
+      ],
+      [
+        0.81,
+        0.91
+      ]
+    ],
+    "accountFont": 66,
+    "dateFont": 76,
+    "timeFont": 390,
+    "accountWeight": 2,
+    "dateWeight": 2,
+    "timeWeight": 8,
+    "shortcutDiameter": 184,
+    "statusIconSizes": {
+      "signal": [
+        64,
+        48
+      ],
+      "wifi": [
+        65,
+        46
+      ],
+      "battery": [
+        100,
+        46
+      ]
+    },
+    "statusGap": 25
+  }
+}

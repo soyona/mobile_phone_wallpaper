@@ -13,6 +13,7 @@ import os, tempfile, time
 sys.dont_write_bytecode=True
 import numpy as np
 from PIL import Image, ImageColor, ImageOps
+import lockscreen
 
 ROOT=Path(__file__).resolve().parent.parent
 D=json.loads((ROOT/'device.json').read_text(encoding='utf-8-sig'))
@@ -192,16 +193,16 @@ def project_texture(texture,view):
         return texture.transform((W,H),Image.Transform.PERSPECTIVE,perspective_inverse(view),Image.Resampling.BICUBIC,fillcolor=(0,0,0))
     return texture.transform((W,H),Image.Transform.AFFINE,inverse_projection(view),Image.Resampling.BICUBIC,fillcolor=(0,0,0))
 
-def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver'):
+def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',**screen_options):
     view=VIEWS[view_id]
     if view.get('layout')=='hand-grip':
-        return handheld_layer(wallpaper,view,fit,centering,color)
+        return handheld_layer(wallpaper,view,fit,centering,color,**screen_options)
     with Image.open(bezel_path(view,color)) as img:
         frame=np.asarray(img.convert('RGBA'))
     with Image.open(ROOT/view['mask']) as img:
         mask=np.asarray(img.convert('L'))
     assert frame.shape==(H,W,4) and mask.shape==(H,W)
-    texture=np.asarray(project_texture(fit_texture(wallpaper,fit,centering),view))
+    texture=np.asarray(project_texture(lockscreen.apply(fit_texture(wallpaper,fit,centering),**screen_options),view))
     # Pixel coverage is complementary: blend both surfaces, not two overlapping alpha layers.
     # This avoids a dark seam at the antialiased screen edge.
     a=frame[:,:,3].astype(np.float32)/255
@@ -215,9 +216,9 @@ def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver'):
     out[:,:,3]=np.rint(total*255).astype(np.uint8)
     return Image.fromarray(out)
 
-def handheld_device(wallpaper,view,fit,centering=(.5,.5),color='silver'):
+def handheld_device(wallpaper,view,fit,centering=(.5,.5),color='silver',**screen_options):
     """Place the unchanged device and screen with one uniform scale."""
-    im=layer(wallpaper,view['deviceView'],fit,centering,color)
+    im=layer(wallpaper,view['deviceView'],fit,centering,color,**screen_options)
     scale=view['deviceScale']; pos=tuple(view['deviceOffset'])
     im=im.resize((round(W*scale),round(H*scale)),Image.Resampling.LANCZOS)
     bbox=im.getchannel('A').getbbox()
@@ -226,18 +227,18 @@ def handheld_device(wallpaper,view,fit,centering=(.5,.5),color='silver'):
     return out
 
 
-def handheld_layer(wallpaper,view,fit,centering=(.5,.5),color='silver'):
+def handheld_layer(wallpaper,view,fit,centering=(.5,.5),color='silver',**screen_options):
     """The independent hand overlay only obscures the physical grip area."""
     with Image.open(ROOT/view['handUnderlay']) as asset:
         out=asset.convert('RGBA');assert out.size==(W,H)
-    out.alpha_composite(handheld_device(wallpaper,view,fit,centering,color))
+    out.alpha_composite(handheld_device(wallpaper,view,fit,centering,color,**screen_options))
     with Image.open(ROOT/view['handOverlay']) as asset:
         hand=asset.convert('RGBA');assert hand.size==(W,H)
         out.alpha_composite(hand)
     return out
 
 
-def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000',color='silver',colors=None):
+def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000',color='silver',colors=None,**screen_options):
     paths=[Path(p) for p in wallpapers]; output=Path(output)
     if len(paths)!=VIEWS[view]['count']:raise ValueError(f'{view} requires {VIEWS[view]["count"]} wallpaper(s)')
     if any(output.resolve()==p.resolve() for p in paths):raise ValueError('Output must not overwrite input')
@@ -245,19 +246,19 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
     chosen=resolve_colors(color,colors,len(paths))
     # Exact backward compatibility for the accepted single-device front.
     if view=='front':
-        load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0])
+        load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0],**screen_options)
         return
     canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(background,'RGBA'))
     if view=='multi-device':
         for slot in VIEWS[view]['layers']:
-            img=layer(paths[slot['input']],slot['view'],fit,slot.get('textureCentering',(.5,.5)),chosen[slot['input']])
+            img=layer(paths[slot['input']],slot['view'],fit,slot.get('textureCentering',(.5,.5)),chosen[slot['input']],**screen_options)
             scale=slot['scale']; w,h=round(W*scale),round(H*scale)
             img=img.resize((w,h),Image.Resampling.LANCZOS)
             cx,cy=slot['center']; pos=(round(cx-w/2),round(cy-h/2))
             bbox=img.getbbox()
             assert bbox and bbox[0]+pos[0]>=0 and bbox[1]+pos[1]>=0 and bbox[2]+pos[0]<=W and bbox[3]+pos[1]<=H,"Device clipped by canvas"
             canvas.alpha_composite(img,pos)
-    else:canvas.alpha_composite(layer(paths[0],view,fit,color=chosen[0]))
+    else:canvas.alpha_composite(layer(paths[0],view,fit,color=chosen[0],**screen_options))
     output.parent.mkdir(parents=True,exist_ok=True)
     canvas.convert('RGB').save(output)
     print(f'{output} | {view} | {W} x {H} RGB PNG | fit={fit}')
@@ -279,6 +280,7 @@ if __name__=='__main__':
     p.add_argument('--build-color',action='store_true',help='Rebuild all seven independent views for --color')
     p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right'),help='Rebuild selected independent views for --color')
     p.add_argument('--rebuild-all-colors',action='store_true',help='Rebuild all 28 color/view assets, preserving geometry and masks')
+    lockscreen.add_arguments(p)
     a=p.parse_args()
     all_views=('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right')
     if a.rebuild_all_colors or a.build_colors:
@@ -291,5 +293,5 @@ if __name__=='__main__':
     elif a.build_fan:build_views(('fan-left','fan-right'),a.color)
     if a.wallpapers:
         if not a.output:p.error('--output is required')
-        compose_scene(a.wallpapers,a.output,a.view,a.fit,a.background,a.color,a.colors)
+        compose_scene(a.wallpapers,a.output,a.view,a.fit,a.background,a.color,a.colors,**lockscreen.options(a))
     elif not (a.build_assets or a.build_fan or a.build_flat or a.build_colors or a.rebuild_all_colors or a.build_color or a.build_views):p.error('provide wallpapers or --build-assets')

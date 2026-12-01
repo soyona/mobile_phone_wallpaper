@@ -65,3 +65,24 @@ Silver（银色，默认）、Black（黑色）、Glacier（冰川蓝）、Burgu
 - 透视渲染从实际相机位置计算各表面点观察方向；只改变材质着色，不修改网格、投影蒙版、手部和原壁纸。
 - 金属表面反射分为原有矩形灯反射、有限面积柔光反射及法线相关的填充照明，保持喷砂微粒和暗色层次。
 - 四色逐视角验收：`python source/verify-lighting.py`。检查纯黑背景的设备轮廓、实际 4K 金属样本、平放反射差异、小红书缩放后的可读性；输出 `previews/lighting-audit.png` 与 `previews/flat-right-material-audit.png`。
+
+## 独立锁屏显示
+
+`lockscreen.json` 管理布局与默认内容，`source/lockscreen.py` 在屏幕本地坐标中绘制，与模型、材质、光线、边框及场景配置解耦。默认纯壁纸；选择 `--screen-mode lockscreen` 后显示账号 Zac、信号、Wi-Fi、满电、Mon Apr 22、10:00、手电筒、相机。可使用 `--account`、`--date`、`--time` 覆盖合成内容。前景颜色依据壁纸局部亮度自动选择，快捷按钮使用半透明深色底及白色图标。使用 Pillow 内置可缩放字体（Pillow >= 10.1），无需复制系统字体。顶部状态栏与账号统一位于屏幕高度 3.4% 处，文字按可见字形居中，账号、日期、时间分别配置字号和字重；屏幕圆角与摄像头安全区须通过蒙版检查。
+
+适用于全部颜色和已支持场景，包括 `master-9x16`、`master-3x4`、`xhs`。预览位于 `previews/lockscreen-*.png`；运行 `python source/verify-lockscreen.py` 验证锁屏及场景兼容性。原始壁纸、屏幕蒙版和预渲染资产不变。
+
+## 底部三维结构
+
+`device.json#bottomAssembly` 统一管理原创通用底部的 USB-C 开口、舌片、两组各五个圆孔及两颗内嵌螺丝。参数采用模型内部像素单位，以用户提供的底部参考图为外观比例参考，不作为官方精密尺寸。底部直边采用真实开孔网格，含倒角、孔壁与封闭腔底；四种机身色共用几何，孔内材质独立，沿用平放灯组。正面、屏幕及锁屏参数保持不变。
+
+- 重建：`python source/render-3d.py` 后执行 `python source/compose-scenes.py --rebuild-all-colors`。
+- 专项验收：`python source/verify-bottom.py` 生成 `previews/bottom-detail.png`，检查四种颜色底部正视及左右斜视、孔洞深度、遮挡、暗色及浅色背景。
+- 平放左右场景重点验收，其他角度按实际视线隐藏底部孔洞；不得将孔洞画在壁纸或屏幕蒙版中。
+
+
+### 状态栏布局参考
+
+参考 Apple 官方 [iOS 27 UI Kit — iPhone 18 Pro Max / Dark Background](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/f/E56598F0-1F13-4C76-B3D6-2B4BDFCA0046#Inspect)，Inspect 实测画板 440 × 62、右组中心 Y=32.495、图标间距 8；Cellular 20.32 × 16.33（含顶部内边距）、Wi-Fi 20.67 × 15.33、Battery 32 × 15，图标组右缘距画板右边 43.76。以上为设计稿单位，仅作比例参考，不作为设备物理像素或官方锁屏规范。
+
+Studio-01 使用原创图标，独立校准屏幕局部坐标：中心 Y=3.4%（约 105 px），右缘 X=85.5%（约 1218 px），信号 64 × 48、Wi-Fi 65 × 46、电量 100 × 46、间距 25 px；为右上角镜头保留至少 30 px 横向安全距离。图标实际可见包围框居中对齐，原字体、日期、时间、快捷按钮及屏幕投影不变。测试校验各图标尺寸、中心、间距及蒙版安全区。
