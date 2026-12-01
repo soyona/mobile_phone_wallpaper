@@ -31,8 +31,10 @@
       "scale": 0.95,
       "bezel": "scenes/three-quarter/bezel.png",
       "mask": "scenes/three-quarter/screen-mask.png",
-      "mapping": "orthographic",
-      "screenPlaneZ": 33
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 8600,
+      "cameraY": 0
     },
     "three-quarter-mirror": {
       "internal": true,
@@ -45,8 +47,10 @@
       "scale": 0.95,
       "bezel": "scenes/three-quarter-mirror/bezel.png",
       "mask": "scenes/three-quarter-mirror/screen-mask.png",
-      "mapping": "orthographic",
-      "screenPlaneZ": 33
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 8600,
+      "cameraY": 0
     },
     "multi-device": {
       "count": 3,

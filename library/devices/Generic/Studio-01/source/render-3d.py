@@ -422,20 +422,19 @@ def render_front(color='silver'):
     views.build_views(('front',),color=color)
 
 def render_angle():
-    # Independent three-quarter verification view of the same 3D mesh.
-    w,h=1080,1440
-    rot=angle_matrix(-10,-28,8)
-    rig=studio_rig('three-quarter',rot)
-    global shade
-    original=shade
-    shade=lambda pos,n,view,mat:original(pos,n,view,mat,rig=rig)
-    try:hi=render(create_mesh(True),w*2,h*2,.73,rot)
-    finally:shade=original
-    a=np.asarray(Image.fromarray(hi).resize((w,h),Image.Resampling.LANCZOS))
+    # Independent geometry preview uses the same finite camera as production.
+    from importlib.util import spec_from_file_location, module_from_spec
+    from types import SimpleNamespace
+    spec=spec_from_file_location('studio_views',ROOT/'source/compose-scenes.py')
+    views=module_from_spec(spec);spec.loader.exec_module(views)
+    v=views.VIEWS['three-quarter']; w,h=1080,1440
+    rot=views.rotation(v).astype(np.float32); rig=studio_rig('three-quarter',rot)
+    renderer=SimpleNamespace(shade=lambda pos,n,view,mat:shade(pos,n,view,mat,rig=rig))
+    hi=views.render_perspective(renderer,create_mesh(True),w*2,h*2,.73,rot,v['cameraDistance'],v.get('cameraY',0))
     bg=Image.new('RGBA',(w,h),'#18191c')
-    bg.alpha_composite(Image.fromarray(a))
+    bg.alpha_composite(Image.fromarray(hi).resize((w,h),Image.Resampling.LANCZOS))
     bg.convert('RGB').save(ROOT/'previews/three-quarter-geometry.png')
-    print('Three-quarter geometry verification render: 1080x1440')
+    print('Three-quarter perspective geometry verification render: 1080x1440')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

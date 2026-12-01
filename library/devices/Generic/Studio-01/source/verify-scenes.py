@@ -12,10 +12,58 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 p=argparse.ArgumentParser()
 p.add_argument('wallpapers',nargs=3,type=Path)
 p.add_argument('--colors-only',action='store_true',help='Validate all color assets and render a publication contact sheet')
+p.add_argument('--quarter-only',action='store_true',help='Validate both perspective three-quarter views, shared masks and projected texture')
 p.add_argument('--front-reference',type=Path)
 p.add_argument('--sample-directory',type=Path,default=root/'previews')
 args=p.parse_args()
 W,H=m.W,m.H;S=m.S;views=m.VIEWS
+if args.quarter_only:
+    import tempfile
+    pub=m.load_module('studio_publication','compose-publication.py')
+    sw,sh=m.DISPLAY
+    points=np.array([[0,0],[sw,0],[sw,sh],[0,sh]],dtype=float)
+    samples=np.array([[130,180],[sw-130,180],[710,1583],[130,sh-180]],dtype=float)
+    source=m.fit_texture(args.wallpapers[0],'cover')
+    for key in ('three-quarter','three-quarter-mirror'):
+        v=views[key]; assert v['mapping']=='perspective' and v['cameraDistance']>0
+        r=m.rotation(v); d=v['cameraDistance']; eye=v.get('cameraY',0); scale=v['scale']
+        def direct(uv):
+            local=np.column_stack((uv[:,0]+S['x']-W/2,uv[:,1]+S['y']-H/2,np.full(len(uv),v['screenPlaneZ'])))
+            cam=local@r.T
+            return (cam[:,:2]-[0,eye])*scale*d/(d-cam[:,2,None])+[W/2,H/2+eye*scale]
+        corners=direct(points); length=np.linalg.norm(np.roll(corners,-1,axis=0)-corners,axis=1)
+        assert 1.05 < max(length[1],length[3])/min(length[1],length[3]) < 1.15
+        assert 1.02 < max(length[0],length[2])/min(length[0],length[2]) < 1.10
+        assert (length[1]>length[3]) == (key=='three-quarter'), 'Near and far sides reversed'
+        inv=np.linalg.inv(m.projection_matrix(v)); q=direct(samples)
+        back=np.column_stack((q,np.ones(len(q))))@inv.T
+        assert np.allclose(back[:,:2]/back[:,2,None],samples,atol=1e-6)
+        mask=np.asarray(Image.open(root/v['mask']).convert('L'))
+        base=np.asarray(Image.open(m.bezel_path(v)).convert('RGBA'))
+        bbox=Image.fromarray(np.maximum(base[:,:,3],mask)).getbbox()
+        assert bbox and 0<bbox[0]<bbox[2]<W and 0<bbox[1]<bbox[3]<H
+        for x,y in q: assert mask[round(y),round(x)]==255
+        camera=np.array([[S['camera']['cx']-S['x'],S['camera']['cy']-S['y']]])
+        x,y=direct(camera)[0]; assert mask[round(y),round(x)]==0 and base[round(y),round(x),3]==255
+        inside=(mask==255)&(base[:,:,3]==0)
+        for color in m.COLORS:
+            frame=np.asarray(Image.open(m.bezel_path(v,color)).convert('RGBA'))
+            assert np.array_equal(frame[:,:,3],base[:,:,3]), (key,color,'silhouette mismatch')
+            for mode in ('wallpaper','lockscreen'):
+                expected=np.asarray(m.project_texture(m.lockscreen.apply(source,screen_mode=mode),v))
+                actual=np.asarray(m.layer(args.wallpapers[0],key,'cover',color=color,screen_mode=mode))
+                assert np.array_equal(actual[inside,:3],expected[inside]),(key,color,mode,'texture mismatch')
+                assert np.array_equal(actual[frame[:,:,3]==255,:3],frame[frame[:,:,3]==255,:3])
+            print(f'PASS: {key}/{color}: shared geometry, wallpaper and lockscreen mapping')
+        print(f'PASS: {key}: right/left={length[1]/length[3]:.4f}, top/bottom={length[0]/length[2]:.4f}, camera occluded, body fully in canvas')
+    with tempfile.TemporaryDirectory() as tmp:
+        for profile,size in pub.PROFILES.items():
+            out=Path(tmp)/f'{profile}.png'
+            pub.compose(args.wallpapers[:1],out,'three-quarter',profile=profile,screen_mode='lockscreen')
+            with Image.open(out) as im:assert im.size==size and im.mode=='RGB'
+    print('PASS: both perspective views, eight color assets, wallpaper/lockscreen and all publication profiles')
+    sys.exit(0)
+
 if args.colors_only:
     import tempfile
     from PIL import ImageDraw, ImageFont, ImageFilter
