@@ -11,6 +11,7 @@
 | `Workflow.md` | 壁纸制作六阶段工作流、启动指令、阶段指令与人工确认规则。 |
 | `Mobile Wallpaper Prompt_cn.md` | 壁纸生成的中文提示词模板。 |
 | `Cover Prompt.md` | 宣传图生成的唯一提示词模板。 |
+| `script/` | 项目级工作流自动化脚本，如作品组初始化。 |
 | `library/devices/Apple/` | Apple 设备参考资产，当前包含 `iPhone-18-Pro/` 和 `iPhone-18-Pro-Max/`。各型号目录保存来源说明及许可文件。 |
 | `library/devices/Apple/[型号]/official/` | 官方 PNG、PSD 设备边框素材。 |
 | `library/devices/Apple/[型号]/references/` | 对应型号的补充参考素材目录。 |
