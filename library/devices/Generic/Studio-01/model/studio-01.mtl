@@ -33,12 +33,40 @@ Pm 0
 Pr 0.17
 Ns 249.000
 
-newmtl lens
-Kd 0.008 0.016 0.025
+newmtl camera_seal
+Kd 0.012 0.012 0.014
 Ks 0.6 0.6 0.6
 Pm 0
-Pr 0.11
-Ns 267.000
+Pr 0.5
+Ns 150.000
+
+newmtl camera_baffle
+Kd 0.006 0.007 0.009
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.46
+Ns 162.000
+
+newmtl camera_recess
+Kd 0.003 0.004 0.006
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.38
+Ns 186.000
+
+newmtl camera_glass
+Kd 0.004 0.006 0.012
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.12
+Ns 264.000
+
+newmtl camera_window
+Kd 0.001 0.001 0.0015
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.58
+Ns 126.000
 
 newmtl recess
 Kd 0.009 0.011 0.014

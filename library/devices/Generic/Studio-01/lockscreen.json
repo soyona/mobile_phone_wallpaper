@@ -16,18 +16,18 @@
   },
   "layout": {
     "accountCenter": [
-      0.19,
-      0.034
+      0.18,
+      0.0344
     ],
-    "statusRight": 0.855,
-    "statusY": 0.034,
+    "statusRight": 0.9,
+    "statusY": 0.0344,
     "dateCenter": [
       0.5,
-      0.125
+      0.115
     ],
     "timeCenter": [
       0.5,
-      0.215
+      0.205
     ],
     "shortcutCenters": [
       [

@@ -1,10 +1,30 @@
 {
   "default": "silver",
   "bottomInterior": {
-    "port_wall": [0.012, 0.014, 0.017, 0.45],
-    "port_floor": [0.003, 0.004, 0.006, 0.65],
-    "port_tongue": [0.055, 0.06, 0.067, 0.38],
-    "screw_head": [0.42, 0.43, 0.45, 0.24]
+    "port_wall": [
+      0.012,
+      0.014,
+      0.017,
+      0.45
+    ],
+    "port_floor": [
+      0.003,
+      0.004,
+      0.006,
+      0.65
+    ],
+    "port_tongue": [
+      0.055,
+      0.06,
+      0.067,
+      0.38
+    ],
+    "screw_head": [
+      0.42,
+      0.43,
+      0.45,
+      0.24
+    ]
   },
   "presets": {
     "silver": {
@@ -116,5 +136,37 @@
       }
     },
     "description": "Isotropic fine bead-blasted anodized aluminum; deterministic 3D grain, satin body and softer machined edge; weak neutral oxide reflection."
+  },
+  "cameraOptics": {
+    "camera_seal": [
+      0.012,
+      0.012,
+      0.014,
+      0.5
+    ],
+    "camera_baffle": [
+      0.006,
+      0.007,
+      0.009,
+      0.46
+    ],
+    "camera_recess": [
+      0.003,
+      0.004,
+      0.006,
+      0.38
+    ],
+    "camera_glass": [
+      0.004,
+      0.006,
+      0.012,
+      0.12
+    ],
+    "camera_window": [
+      0.001,
+      0.001,
+      0.0015,
+      0.58
+    ]
   }
 }

@@ -23,7 +23,7 @@ MAT = {
     **{key:tuple(value) for key,value in MATERIALS['silver'].items()},
     'graphite_gasket': (.024, .024, .025, .40),
     'dark_glass': (.008, .008, .009, .17),
-    'lens': (.008, .016, .025, .11),
+    **{key:tuple(value) for key,value in MATERIAL_CONFIG['cameraOptics'].items()},
     'recess': (.009, .011, .014, .48),
     **{key:tuple(value) for key,value in MATERIAL_CONFIG['bottomInterior'].items()},
 }
@@ -190,14 +190,22 @@ def create_mesh(include_screen=True):
         for u,y,lift in key.v: m.v.append((side*(B['width']/2+lift),y,-51-side*u))
         for u,y,lift in key.n: m.n.append((side*lift,y,-side*u))
         m.f.extend((a+base,b+base,c+base,mat) for a,b,c,mat in key.f)
+    # The horizontal optical window is an opaque part of the same mesh;
+    # its projected visibility also defines the display exclusion mask.
+    ap=D['cameraAssembly']['aperture']
+    ar=(ap['x'],ap['y'],ap['width'],ap['height'])
+    base=rr(m,ar,ap['radius'],33.05,0)
+    top=rr(m,ar,ap['radius'],ap['planeZ'],0)
+    m.strip(base,top,'camera_window')
+    m.cap(top,(ap['x']+ap['width']/2-W/2,ap['y']+ap['height']/2-H/2),ap['planeZ'],(0,0,1),'camera_window')
     c=S['camera']; x,y,r=c['cx'],c['cy'],c['radius']
     lens=[]
-    for rad,z,ang,mat in [(r,33.8,0,'graphite_gasket'),(21.2,35,35,'graphite_gasket'),
-                         (19.2,35.4,0,'dark_glass'),(17.5,34.3,-35,'recess'),
-                         (13.8,34,0,'lens'),(8,36.2,24,'lens'),(1.0,37.5,0,'lens')]:
+    profile=D['cameraAssembly']['profile']
+    assert profile[0][0]==r
+    for rad,z,ang,mat in profile:
         lens.append((circle(m,x,y,rad,z,ang),mat))
     for i in range(len(lens)-1):m.strip(lens[i][0],lens[i+1][0],lens[i+1][1])
-    m.cap(lens[-1][0],(x-W/2,y-H/2),37.5,(0,0,1),'lens')
+    m.cap(lens[-1][0],(x-W/2,y-H/2),profile[-1][1],(0,0,1),'camera_glass')
     v=np.asarray(m.v,dtype=np.float32)
     m.f=[f for f in m.f if np.linalg.norm(np.cross(v[f[1]]-v[f[0]],v[f[2]]-v[f[0]]))>1e-6]
     return m
@@ -345,17 +353,28 @@ def shade(pos,n,view,mat,panels=PANELS,rig=None):
     else:
         fresnel=.04+.28*(1-ndv)**5
         linear=np.array([r,g,b],dtype=np.float32)[None,:]*(.25+.45*ndv[:,None])+env[:,None]*fresnel[:,None]*.13
-        if mat=='lens':linear+=env[:,None]*np.array([.007,.011,.017],dtype=np.float32)
+        if mat=='camera_glass':
+            # Generic anti-reflection coating: split broad reflected light into
+            # cool cyan and violet lobes. Both follow the 3D normal/view ray.
+            cyan=np.exp(-((R[:,0]+.16)**2+(R[:,1]+.29)**2)/.075)
+            violet=np.exp(-((R[:,0]-.13)**2+(R[:,1]-.27)**2)/.065)
+            linear+=cyan[:,None]*np.array([.002,.025,.034],np.float32)
+            linear+=violet[:,None]*np.array([.020,.004,.043],np.float32)
+            linear+=panel_reflection[:,None]*np.array([.002,.004,.009],np.float32)
+        elif mat in ('camera_baffle','camera_recess','camera_seal','camera_window'):
+            # Matte optical-black surfaces suppress broad specular wash.
+            linear*=.42
     # Filmic tone mapping then sRGB encoding.
     linear=np.clip(linear,0,None)
     mapped=(linear*(2.51*linear+.03))/(linear*(2.43*linear+.59)+.14)
     rgb=np.where(mapped<=.0031308,12.92*mapped,1.055*np.maximum(mapped,0)**(1/2.4)-.055)
     return np.rint(np.clip(rgb,0,1)*255).astype(np.uint8)
 
-def render(mesh,width,height,scale,rotation,focus=None):
+def render(mesh,width,height,scale,rotation,focus=None,canvas=None,offset=(0,0)):
     v=np.asarray(mesh.v,np.float32); normals=np.asarray(mesh.n,np.float32)
     cam=v@rotation.T; view=rotation[2].astype(np.float32)
-    xy=cam[:,:2]*scale+np.array([width/2,height/2],dtype=np.float32)
+    cw,ch=canvas or (width,height)
+    xy=cam[:,:2]*scale+np.array([cw/2,ch/2],dtype=np.float32)
     if focus is not None:
         xy-=(np.asarray(focus,dtype=np.float32)@rotation.T)[:2]*scale
     depth=np.full((height,width),-np.inf,np.float32)
@@ -366,14 +385,14 @@ def render(mesh,width,height,scale,rotation,focus=None):
         ids=np.array([ia,ib,ic]); q=xy[ids]; z=cam[ids,2]
         # Per-triangle interpolated surface normals with Z-buffer visibility.
         if np.max(normals[ids]@view)<-.001:continue
-        x0=max(0,int(np.floor(q[:,0].min()))); x1=min(width-1,int(np.ceil(q[:,0].max())))
-        y0=max(0,int(np.floor(q[:,1].min()))); y1=min(height-1,int(np.ceil(q[:,1].max())))
+        x0=max(0,int(np.floor(q[:,0].min()))-offset[0]); x1=min(width-1,int(np.ceil(q[:,0].max()))-offset[0])
+        y0=max(0,int(np.floor(q[:,1].min()))-offset[1]); y1=min(height-1,int(np.ceil(q[:,1].max()))-offset[1])
         if x1<x0 or y1<y0:continue
         ax,ay=q[0]; bx,by=q[1]; cx,cy=q[2]
         den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
         if abs(den)<1e-6:continue
-        X=np.arange(x0,x1+1,dtype=np.float32)[None,:]+.5
-        Y=np.arange(y0,y1+1,dtype=np.float32)[:,None]+.5
+        X=np.arange(x0+offset[0],x1+offset[0]+1,dtype=np.float32)[None,:]+.5
+        Y=np.arange(y0+offset[1],y1+offset[1]+1,dtype=np.float32)[:,None]+.5
         wa=((by-cy)*(X-cx)+(cx-bx)*(Y-cy))/den
         wb=((cy-ay)*(X-cx)+(ax-cx)*(Y-cy))/den
         wc=1-wa-wb

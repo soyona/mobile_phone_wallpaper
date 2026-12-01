@@ -25,9 +25,9 @@
     "height": 3096,
     "cornerRadius": 246,
     "camera": {
-      "cx": 1650,
-      "cy": 487,
-      "radius": 23
+      "cx": 1172,
+      "cy": 479,
+      "radius": 37
     },
     "cornerExponent": 2.5
   },
@@ -46,7 +46,8 @@
     "lightingVerifier": "source/verify-lighting.py",
     "lockscreenConfig": "lockscreen.json",
     "lockscreenRenderer": "source/lockscreen.py",
-    "lockscreenVerifier": "source/verify-lockscreen.py"
+    "lockscreenVerifier": "source/verify-lockscreen.py",
+    "cameraVerifier": "source/verify-camera.py"
   },
   "composition": {
     "defaultFit": "cover",
@@ -113,9 +114,40 @@
   "defaultColor": "silver",
   "bottomAssembly": {
     "depthCenter": -54,
-    "port": {"width": 198, "height": 64, "depth": 19, "bevel": 5, "tongueWidth": 148, "tongueHeight": 12},
-    "grille": {"centers": [-426, -379, -332, -285, -238, 238, 285, 332, 379, 426], "radius": 16, "depth": 15, "bevel": 2},
-    "screws": {"centers": [-151, 151], "radius": 14, "depth": 8, "bevel": 2},
+    "port": {
+      "width": 198,
+      "height": 64,
+      "depth": 19,
+      "bevel": 5,
+      "tongueWidth": 148,
+      "tongueHeight": 12
+    },
+    "grille": {
+      "centers": [
+        -426,
+        -379,
+        -332,
+        -285,
+        -238,
+        238,
+        285,
+        332,
+        379,
+        426
+      ],
+      "radius": 16,
+      "depth": 15,
+      "bevel": 2
+    },
+    "screws": {
+      "centers": [
+        -151,
+        151
+      ],
+      "radius": 14,
+      "depth": 8,
+      "bevel": 2
+    },
     "units": "model canvas pixels; original generic reference proportions"
   },
   "supportedColors": [
@@ -143,5 +175,61 @@
       "modelMaterial": "model/studio-01-burgundy.mtl"
     }
   },
-  "lightingConfig": "lighting.json"
+  "lightingConfig": "lighting.json",
+  "cameraAssembly": {
+    "description": "Front optical module: horizontal capsule with internal circular lens. Dimensions in model canvas pixels.",
+    "profile": [
+      [
+        37.0,
+        33.8,
+        0,
+        "camera_seal"
+      ],
+      [
+        34.104,
+        35,
+        35,
+        "camera_seal"
+      ],
+      [
+        30.887,
+        35.4,
+        0,
+        "camera_baffle"
+      ],
+      [
+        28.152,
+        34.3,
+        -35,
+        "camera_recess"
+      ],
+      [
+        22.2,
+        34,
+        0,
+        "camera_glass"
+      ],
+      [
+        12.87,
+        36.2,
+        24,
+        "camera_glass"
+      ],
+      [
+        1.609,
+        37.5,
+        0,
+        "camera_glass"
+      ]
+    ],
+    "reference": "Apple/iPhone-18-Pro-Max/official/front-silver.png: approximate capsule bounds (595,110)-(875,216), lens center (821,164), outer optical diameter 69 px, normalized to Studio-01 body. Independent model and shader, no official pixels used.",
+    "aperture": {
+      "x": 931,
+      "y": 421,
+      "width": 300,
+      "height": 115,
+      "radius": 57.5,
+      "planeZ": 33.4
+    }
+  }
 }

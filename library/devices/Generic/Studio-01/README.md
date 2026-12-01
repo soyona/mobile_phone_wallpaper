@@ -1,4 +1,4 @@
-# Studio-01 银色样机
+# Studio-01 通用样机
 
 默认生产视角为 front、three-quarter、multi-device、flat（flat-left）、flat-right、handheld。使用 source/compose-publication.py，参数与 Cover Prompt 一致。
 
@@ -6,7 +6,7 @@
 
 - 标称机身宽、高、厚取 78.0、163.4、8.75 mm。网格以宽 1524 个内部单位建立，OBJ 导出时再除以 100。按键突出部分单独计算。[Apple 技术规格](https://support.apple.com/en-asia/148591)
 - 参考项目内 Apple/iPhone-18-Pro-Max/official/front-silver.png 的不透明边界，分别拟合机身与屏幕的超椭圆肩部。模型半轴分别为 299、246 个内部单位，指数分别为 2.425、2.5。这些是图像拟合参数。
-- 左侧三键、右侧一键的位置及长度取自正视轮廓。键帽在侧面平面内建模，分为暗色底座、斜边与按压面。键帽厚度、玻璃截面及银色表面受光为原创近似。前摄使用 Studio-01 的单圆孔设计。
+- 左侧三键、右侧一键的位置及长度取自正视轮廓。键帽在侧面平面内建模，分为暗色底座、斜边与按压面。键帽厚度、玻璃截面及银色表面受光为原创近似。前摄使用独立胶囊形光学模块，详见「前置摄像头光学结构」。
 - 模型范围为当前正面及前侧视角的展示面。屏幕、镜头遮挡、银框均通过同一网格的深度测试生成。Apple 样机仅作测量参考，运行合成不需要该文件。
 
 ## 重建
@@ -68,9 +68,15 @@ Silver（银色，默认）、Black（黑色）、Glacier（冰川蓝）、Burgu
 
 ## 独立锁屏显示
 
-`lockscreen.json` 管理布局与默认内容，`source/lockscreen.py` 在屏幕本地坐标中绘制，与模型、材质、光线、边框及场景配置解耦。默认纯壁纸；选择 `--screen-mode lockscreen` 后显示账号 Zac、信号、Wi-Fi、满电、Mon Apr 22、10:00、手电筒、相机。可使用 `--account`、`--date`、`--time` 覆盖合成内容。前景颜色依据壁纸局部亮度自动选择，快捷按钮使用半透明深色底及白色图标。使用 Pillow 内置可缩放字体（Pillow >= 10.1），无需复制系统字体。顶部状态栏与账号统一位于屏幕高度 3.4% 处，文字按可见字形居中，账号、日期、时间分别配置字号和字重；屏幕圆角与摄像头安全区须通过蒙版检查。
+`lockscreen.json` 管理布局与默认内容，`source/lockscreen.py` 在屏幕本地坐标中绘制，与模型、材质、光线、边框及场景配置解耦。默认纯壁纸；选择 `--screen-mode lockscreen` 后显示 `lockscreen.json` 中的默认账号、信号、Wi-Fi、满电、Mon Apr 22、10:00、手电筒、相机。可使用 `--account`、`--date`、`--time` 覆盖合成内容。前景颜色依据壁纸局部亮度自动选择，快捷按钮使用半透明深色底及白色图标。使用 Pillow 内置可缩放字体（Pillow >= 10.1），无需复制系统字体。顶部状态栏与账号对齐胶囊开孔中心，文字按可见字形居中，账号、日期、时间分别配置字号和字重；屏幕圆角与摄像头安全区须通过蒙版检查。默认内容及实际布局参数以 `lockscreen.json` 为准。
 
 适用于全部颜色和已支持场景，包括 `master-9x16`、`master-3x4`、`xhs`。预览位于 `previews/lockscreen-*.png`；运行 `python source/verify-lockscreen.py` 验证锁屏及场景兼容性。原始壁纸、屏幕蒙版和预渲染资产不变。
+
+### 状态栏布局参考
+
+参考 Apple 官方 [iOS 27 UI Kit — iPhone 18 Pro Max / Dark Background](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/f/E56598F0-1F13-4C76-B3D6-2B4BDFCA0046#Inspect)，Inspect 实测画板 440 × 62、右组中心 Y=32.495、图标间距 8；Cellular 20.32 × 16.33（含顶部内边距）、Wi-Fi 20.67 × 15.33、Battery 32 × 15，图标组右缘距画板右边 43.76。以上为设计稿单位，仅作比例参考，不作为设备物理像素或官方锁屏规范。
+
+Studio-01 使用原创图标，独立校准屏幕局部坐标：中心 Y=3.44%（约 107 px），右缘 X=90%（约 1282 px），信号 64 × 48、Wi-Fi 65 × 46、电量 100 × 46、间距 25 px；账号中心 X=18%，与状态栏均对齐胶囊开孔中心；状态组位于开孔右侧，横向间隔至少 30 px。日期中心 Y=11.5%，时间中心 Y=20.5%，底部快捷按钮保持 Y=91%。图标实际可见包围框居中对齐，原字体及屏幕投影不变。测试校验各图标尺寸、中心、间距及蒙版安全区。
 
 ## 底部三维结构
 
@@ -80,9 +86,10 @@ Silver（银色，默认）、Black（黑色）、Glacier（冰川蓝）、Burgu
 - 专项验收：`python source/verify-bottom.py` 生成 `previews/bottom-detail.png`，检查四种颜色底部正视及左右斜视、孔洞深度、遮挡、暗色及浅色背景。
 - 平放左右场景重点验收，其他角度按实际视线隐藏底部孔洞；不得将孔洞画在壁纸或屏幕蒙版中。
 
+## 前置摄像头光学结构
 
-### 状态栏布局参考
-
-参考 Apple 官方 [iOS 27 UI Kit — iPhone 18 Pro Max / Dark Background](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/f/E56598F0-1F13-4C76-B3D6-2B4BDFCA0046#Inspect)，Inspect 实测画板 440 × 62、右组中心 Y=32.495、图标间距 8；Cellular 20.32 × 16.33（含顶部内边距）、Wi-Fi 20.67 × 15.33、Battery 32 × 15，图标组右缘距画板右边 43.76。以上为设计稿单位，仅作比例参考，不作为设备物理像素或官方锁屏规范。
-
-Studio-01 使用原创图标，独立校准屏幕局部坐标：中心 Y=3.4%（约 105 px），右缘 X=85.5%（约 1218 px），信号 64 × 48、Wi-Fi 65 × 46、电量 100 × 46、间距 25 px；为右上角镜头保留至少 30 px 横向安全距离。图标实际可见包围框居中对齐，原字体、日期、时间、快捷按钮及屏幕投影不变。测试校验各图标尺寸、中心、间距及蒙版安全区。
+- 参考项目内 Apple iPhone-18-Pro-Max 官方正面 PNG 的胶囊形黑色光学区域、镜头位置、遮光环、镜片层次及冷色镀膜反射；采用独立三维网格和材质，不使用官方像素素材。
+- `device.json#cameraAssembly.aperture` 管理横向胶囊开孔，矩形包围框 (931, 421, 300, 115)，圆角半径 57.5 px；内部镜头中心 (1172, 479)，直径 74 px。参数按参考 PNG 机身归一化比例测量换算。
+- `device.json#cameraAssembly.profile` 管理内部镜头七级三维剖面，`materials.json#cameraOptics` 管理黑色光学区域、遮光环、内凹暗面及镜片材质。冷青、蓝紫反射随三维法线和视角变化。
+- 四种机身色、七个原生视角使用同一光学模块；开孔蒙版由三维深度测试生成，保留屏幕外轮廓与锁屏安全区。
+- 快速重建：`python source/verify-camera.py --rebuild`；验收：`python source/verify-camera.py`。检查图：`previews/camera-detail.png`、`previews/camera-lockscreen.png`。

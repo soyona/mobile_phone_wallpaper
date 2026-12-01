@@ -21,7 +21,7 @@
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
 | 背景颜色 | `#000000`（纯黑） | 可指定其他纯色，例如 `#FFFFFF`；以实际程序能力为准 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
-| 屏幕显示 | `wallpaper`（纯壁纸） | `lockscreen`（锁屏：Zac、Mon Apr 22、10:00、状态栏及快捷按钮） |
+| 屏幕显示 | `wallpaper`（纯壁纸） | `lockscreen`（锁屏：默认内容取设备 `lockscreen.json`，含状态栏及快捷按钮） |
 | 屏幕适配 | `cover`（等比例全屏填充） | `contain`（等比例保留完整构图，剩余屏幕区域补黑） |
 | 输出规格 | 随发布平台选择；小红书默认 1080 × 1440，3:4，RGB PNG | 详见第 5 节；壁纸母版与宣传图尺寸独立 |
 | 发布平台 | 必填 | 小红书 `xhs`、抖音 `douyin` 等；使用对应目录 |
@@ -125,7 +125,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 | 验收项 | PASS 条件 |
 | --- | --- |
 | 输入 | 实际检查壁纸像素、格式及验收记录，选用已验收的 4K 源文件 |
-| 设备 | 资产 ID、版本、颜色、视角正确，边框及开孔符合定版资产 |
+| 设备 | 资产 ID、版本、颜色、视角正确，边框、摄像头及底部结构符合定版资产；平放需检查可见开孔的纵深、光照及自然遮挡，不额外绘制接口、孔洞；专项验收见设备 README |
 | 输出规格 | 依据平台 profile 检测实际像素、宽高比与 RGB PNG；小红书严格 1080 × 1440、3:4 |
 | 壁纸保真 | 等比例适配后，有效屏幕区域像素与适配后的原图一致；无重绘、变形或意外裁切 |
 | 背景与机身 | 机身完整、边缘无明显溢色或错位；未被设备／屏幕覆盖的区域符合背景设定；默认无投影、无倒影 |
@@ -190,11 +190,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 
 ## 锁屏显示（Studio-01）
 
-- 默认 `--screen-mode wallpaper`，保持纯壁纸；明确选择 `--screen-mode lockscreen` 时，左上角显示 Zac，右上角显示信号、Wi-Fi、满电，日期 Mon Apr 22、时间 10:00，左下手电筒、右下相机；不显示底部导航条。
-- `--account`、`--date`、`--time` 可覆盖默认内容；未指定取 `lockscreen.json`。四种机身颜色和全部已支持视角共用同一锁屏模块。图标为程序原创绘制，字体由 Pillow 提供。账号与状态栏在屏幕高度 3.4% 处水平对齐，字号及字重由锁屏配置控制，不复制 Apple 字体或图标。
+- 默认 `--screen-mode wallpaper`，保持纯壁纸；明确选择 `--screen-mode lockscreen` 时，显示配置中的账号、日期、时间、状态栏及两个快捷按钮；不显示底部导航条。
+- `--account`、`--date`、`--time` 可覆盖默认内容；未指定取 `lockscreen.json`。四种机身颜色和全部已支持视角共用同一锁屏模块。图标为程序原创绘制，字体由 Pillow 提供。布局、字号及默认值以 `lockscreen.json` 为准；具体校准与专项测试见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)，不复制 Apple 字体或图标。
 - 锁屏仅合成于适配后的屏幕纹理，随屏幕投影、蒙版、遮挡及平台缩放变化；不修改壁纸母版或机身资产。验收需检查文字可读性、开孔安全区、三机及手持遮挡；记录实际屏幕模式、账号、日期、时间。
 - 示例：`python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --account Zac --date "Mon Apr 22" --time "10:00" --output "锁屏宣传图.png"`
-
-### 底部结构验收
-
-Studio-01 平放左右倾斜展示须使用包含 USB-C 接口、两组孔洞、固定螺丝的统一三维模型渲染素材；按视角自然遮挡，不在 PNG 或壁纸上额外绘制接口、孔洞。检查开孔纵深、倒角、反射及四种颜色一致性，专项参考 `library/devices/Generic/Studio-01/previews/bottom-detail.png`。

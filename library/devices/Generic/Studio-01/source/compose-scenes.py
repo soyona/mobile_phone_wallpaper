@@ -71,13 +71,14 @@ def perspective_inverse(view):
     inv/=inv[2,2]
     return tuple(inv.flatten()[:8])
 
-def render_perspective(R,mesh,width,height,scale,rot,distance,eye_y=0):
+def render_perspective(R,mesh,width,height,scale,rot,distance,eye_y=0,canvas=None,offset=(0,0)):
     # Perspective camera, z-buffer and perspective-correct interpolated 3D surfaces.
     v=np.asarray(mesh.v,np.float32); normals=np.asarray(mesh.n,np.float32)
     cam=v@rot.T; view=rot[2].astype(np.float32)
     eye=np.array([0,eye_y,distance],np.float32)@rot
     recip=1/(distance-cam[:,2])
-    xy=(cam[:,:2]-np.array([0,eye_y],np.float32))*(distance*scale*recip[:,None])+np.array([width/2,height/2+eye_y*scale],np.float32)
+    cw,ch=canvas or (width,height)
+    xy=(cam[:,:2]-np.array([0,eye_y],np.float32))*(distance*scale*recip[:,None])+np.array([cw/2,ch/2+eye_y*scale],np.float32)
     depth=np.full((height,width),-np.inf,np.float32)
     rgba=np.zeros((height,width,4),np.uint8)
     faces=sorted(mesh.f,key=lambda f:float(np.mean(cam[list(f[:3]),2])),reverse=True)
@@ -85,14 +86,14 @@ def render_perspective(R,mesh,width,height,scale,rot,distance,eye_y=0):
         ids=np.array([ia,ib,ic]);q=xy[ids];z=recip[ids]
         # A visible-facing triangle may be oblique to the central view; depth handles occlusion.
         if np.max(normals[ids]@view)<-.35:continue
-        x0=max(0,int(np.floor(q[:,0].min())));x1=min(width-1,int(np.ceil(q[:,0].max())))
-        y0=max(0,int(np.floor(q[:,1].min())));y1=min(height-1,int(np.ceil(q[:,1].max())))
+        x0=max(0,int(np.floor(q[:,0].min()))-offset[0]);x1=min(width-1,int(np.ceil(q[:,0].max()))-offset[0])
+        y0=max(0,int(np.floor(q[:,1].min()))-offset[1]);y1=min(height-1,int(np.ceil(q[:,1].max()))-offset[1])
         if x1<x0 or y1<y0:continue
         ax,ay=q[0];bx,by=q[1];cx,cy=q[2]
         den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
         if abs(den)<1e-6:continue
-        X=np.arange(x0,x1+1,dtype=np.float32)[None,:]+.5
-        Y=np.arange(y0,y1+1,dtype=np.float32)[:,None]+.5
+        X=np.arange(x0+offset[0],x1+offset[0]+1,dtype=np.float32)[None,:]+.5
+        Y=np.arange(y0+offset[1],y1+offset[1]+1,dtype=np.float32)[:,None]+.5
         wa=((by-cy)*(X-cx)+(cx-bx)*(Y-cy))/den
         wb=((cy-ay)*(X-cx)+(ax-cx)*(Y-cy))/den;wc=1-wa-wb
         zz=wa*z[0]+wb*z[1]+wc*z[2]

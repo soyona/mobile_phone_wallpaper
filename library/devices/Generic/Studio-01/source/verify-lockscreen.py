@@ -44,8 +44,18 @@ def main():
             assert yy.max()-yy.min()+1==ih, name
             assert not delta[:round(.07*h),left+iw:left+iw+gap].any(), name
             left+=iw+gap
-        camera=screen["camera"]
-        assert right+30 <= camera["cx"]-screen["x"]-camera["radius"]
+        aperture=lockscreen.DEVICE["cameraAssembly"]["aperture"]
+        status_left=right-sum(v[0] for v in sizes.values())-2*gap
+        aperture_left=aperture["x"]-screen["x"]
+        aperture_right=aperture_left+aperture["width"]
+        aperture_top=aperture["y"]-screen["y"]
+        aperture_bottom=aperture_top+aperture["height"]
+        assert abs(cy-(aperture_top+aperture["height"]/2))<=2
+        assert aperture_right+30 <= status_left
+        ay,ax=np.nonzero(delta[:round(.07*h),:aperture_left])
+        assert len(ax) and ax.max()+30<=aperture_left
+        dy,dx=np.nonzero(delta[round(.07*h):round(.16*h),int(.25*w):int(.75*w)])
+        assert len(dy) and dy.min()+round(.07*h)>=aperture_bottom+30
 
         assert not delta[round(.4*h):round(.8*h)].any()
         assert not np.array_equal(a,np.asarray(lockscreen.apply(base,screen_mode='lockscreen',account='Other',date='Tue Apr 23',time='11:30')))
