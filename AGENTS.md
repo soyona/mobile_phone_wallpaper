@@ -14,11 +14,11 @@
 | `library/devices/Apple/` | Apple 设备参考资产，当前包含 `iPhone-18-Pro/` 和 `iPhone-18-Pro-Max/`。各型号目录保存来源说明及许可文件。 |
 | `library/devices/Apple/[型号]/official/` | 官方 PNG、PSD 设备边框素材。 |
 | `library/devices/Apple/[型号]/references/` | 对应型号的补充参考素材目录。 |
-| `library/devices/Generic/Studio-01/` | 当前通用样机资产，包含 `device.json`、`scenes.json`、使用说明和来源说明。 |
+| `library/devices/Generic/Studio-01/` | 当前通用样机资产，包含 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、使用说明和来源说明。 |
 | `library/devices/Generic/Studio-01/model/` | 三维网格 OBJ 和材质 MTL。 |
 | `library/devices/Generic/Studio-01/bezels/` | 正面透明设备边框。 |
 | `library/devices/Generic/Studio-01/masks/` | 正面屏幕蒙版。 |
-| `library/devices/Generic/Studio-01/scenes/` | 斜视场景边框及投影蒙版，包含 `three-quarter/`、`three-quarter-mirror/`、`fan-left/`、`fan-right/`。 |
+| `library/devices/Generic/Studio-01/scenes/` | 展示场景边框、投影蒙版及独立手部素材，包含 `three-quarter/`、`three-quarter-mirror/`、`fan-left/`、`fan-right/`、`flat/`（左倾）、`flat-right/`（右倾）、`handheld/`（独立手部前后景资产）。 |
 | `library/devices/Generic/Studio-01/source/` | 建模、渲染、壁纸合成和场景校验脚本；平台交付入口为 `compose-publication.py`。 |
 | `library/devices/Generic/Studio-01/previews/` | 当前样机的几何检查图和场景预览。 |
 | `sets/_template/` | 新作品组模板，含 `记录.md`、`sources/`、`wallpapers/` 和 `publish/`。 |

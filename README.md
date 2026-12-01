@@ -109,4 +109,6 @@
 
 最简调用：按照《Cover Prompt.md》，制作「[作品组]」的小红书壁纸宣传图并验收归档。
 
-小红书默认输出为 1080 × 1440（3:4）RGB PNG，壁纸母版仍为 2160 × 3840（9:16）、纯黑背景、无投影及倒影、等比例全屏填充。具体参数、视角支持范围、验收规则以 Cover Prompt.md 为准。支持正面 front、三分之四斜视 three-quarter、多手机组合 multi-device（中央主机在前，两侧向内透视并列；主、左、右三张壁纸）。
+小红书默认输出为 1080 × 1440（3:4）RGB PNG，壁纸母版仍为 2160 × 3840（9:16）、纯黑背景、无投影及倒影、等比例全屏填充。具体参数、视角支持范围、验收规则以 Cover Prompt.md 为准。支持正面 front、三分之四斜视 three-quarter、平放展示 flat-left / flat-right（flat 兼容左倾）、手持展示 handheld、多手机组合 multi-device（中央主机在前，两侧向内透视并列；主、左、右三张壁纸）。
+
+Studio-01 支持 Silver（默认）、Black、Glacier、Burgundy 四种机身颜色，全部展示方式共用同一三维模型。宣传图使用 `--color` 选择单色，三机组合用 `--colors` 按主图、左侧、右侧分别指定颜色，详见 [Cover Prompt.md](Cover%20Prompt.md)。

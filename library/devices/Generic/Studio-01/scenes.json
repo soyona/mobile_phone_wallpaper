@@ -129,6 +129,79 @@
       "screenPlaneZ": 33,
       "cameraDistance": 8600,
       "cameraY": 1200
+    },
+    "flat": {
+      "count": 1,
+      "rotation": [
+        51,
+        0,
+        -28
+      ],
+      "scale": 0.78,
+      "bezel": "scenes/flat/bezel.png",
+      "mask": "scenes/flat/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 8500,
+      "cameraY": 0
+    },
+    "flat-left": {
+      "count": 1,
+      "rotation": [
+        51,
+        0,
+        -28
+      ],
+      "scale": 0.78,
+      "bezel": "scenes/flat/bezel.png",
+      "mask": "scenes/flat/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 8500,
+      "cameraY": 0
+    },
+    "flat-right": {
+      "count": 1,
+      "rotation": [
+        51,
+        0,
+        28
+      ],
+      "scale": 0.78,
+      "bezel": "scenes/flat-right/bezel.png",
+      "mask": "scenes/flat-right/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 8500,
+      "cameraY": 0
+    },
+    "handheld": {
+      "count": 1,
+      "layout": "hand-grip",
+      "deviceView": "front",
+      "deviceScale": 0.83,
+      "deviceOffset": [
+        86,
+        -51
+      ],
+      "handOverlay": "scenes/handheld/hand-overlay.png",
+      "source": "scenes/handheld/source.png",
+      "keyPhoneBounds": [
+        114,
+        34,
+        648,
+        1140
+      ],
+      "handUnderlay": "scenes/handheld/hand-underlay.png"
     }
-  }
+  },
+  "defaultColor": "silver",
+  "supportedColors": [
+    "silver",
+    "black",
+    "glacier",
+    "burgundy"
+  ],
+  "bezelPattern": "scenes/{view}/bezel-{color}.png",
+  "lightingConfig": "lighting.json"
 }

@@ -15,9 +15,9 @@
 | 壁纸来源 | 本组 `wallpapers/` 中验收通过的 4K PNG | 可指定一个或多个文件；不将同一壁纸的低分辨率版本重复制作 |
 | 设备样机 | Studio-01 | 指定资产 ID 和版本；不得擅自替换型号、版本 |
 | 样机类型 | 原创三维模型（3D） | 依据资产元数据确认；不能将虚构设备标为真实品牌 |
-| 机身颜色 | Silver（银色） | 只能选择已验收的颜色资产 |
+| 机身颜色 | Silver（银色） | 支持 Silver（银色）、Black（黑色）、Glacier（冰川蓝）、Burgundy（酒红色）；三机组合可分别指定主图、左侧、右侧颜色 |
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
-| 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`multi-device`；只能选用已验收场景 |
+| 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
 | 背景颜色 | `#000000`（纯黑） | 可指定其他纯色，例如 `#FFFFFF`；以实际程序能力为准 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
@@ -45,17 +45,19 @@
 | 设备规格、版本及资产映射 | `device.json` |
 | 使用说明 | `README.md` |
 | 原创三维网格 | `model/studio-01.obj` |
-| 三维材质 | `model/studio-01.mtl` |
-| 银色正面透明边框 | `bezels/front-silver.png` |
+| 三维材质 | `materials.json`、`model/studio-01*.mtl` |
+| 四色正面透明边框 | `bezels/front-{color}.png` |
 | 精准屏幕蒙版 | `masks/screen-mask.png` |
 | 三维摄影棚渲染 | `source/render-3d.py` |
 | 壁纸合成（正面底层） | `source/compose.py` |
 | 场景配置与统一合成 | `scenes.json`、`source/compose-scenes.py` |
 | 平台比例适配 | `source/compose-publication.py` |
+| 手持场景素材 | `scenes/handheld/`、`source/build-handheld.py` |
+| 平放透视边框与蒙版 | `scenes/flat/`（左倾）、`scenes/flat-right/`（右倾） |
 | 斜视角边框与蒙版 | `scenes/three-quarter/`、`scenes/three-quarter-mirror/` |
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
-- 原创虚构设备；正式生产：银色 `Silver`；场景 支持正面、三分之四斜视角、多手机组合。
+- 原创虚构设备；正式生产：`Silver`、`Black`、`Glacier`、`Burgundy`；场景支持正面、三分之四斜视角、多手机组合、平放、手持。
 - 设备资产内部参考画布 2160 × 3840（不限定平台交付画布）；屏幕显示矩形 1424 × 3096，左上角 (368, 372)；精确圆角及摄像头开孔由蒙版处理，以 `device.json` 为准。
 - 可用方式：`pre-rendered` 和 `studio-3d`；相同场景、资产及参数下应验证一致。
 - 三维渲染能力采用自带程序化网格渲染及摄影棚反射，并非完整的路径追踪或实物摄影。
@@ -66,8 +68,9 @@
 | 三分之四斜视角 | `three-quarter` | 已验收，可生产；每张壁纸对应一张宣传图 |
 | 多手机组合 | `multi-device` | 已验收，可生产；中央正视主机在前，左右后层设备各向内转 40°，竖直并列、底部近齐，中央机身占组合宽约 44.2%；三张壁纸生成一张封面 |
 | 向左／右倾斜 | `tilted-left` / `tilted-right` | 待开发及验收 |
-| 平放 | `flat` | 待开发及验收 |
-| 手持 | `handheld` | 待开发及验收 |
+| 平放展示·左倾 | `flat-left`（兼容 `flat`） | 可生产；51° 斜向俯拍，机顶朝左，画面内旋转 -28°；每张壁纸对应一张宣传图 |
+| 平放展示·右倾 | `flat-right` | 可生产；51° 斜向俯拍，机顶朝右，画面内旋转 +28°；每张壁纸对应一张宣传图 |
+| 手持展示 | `handheld` | 可生产；右手正面竖持，使用独立手部前后景资产，腕部延伸至画布下沿，设备完整，屏幕可见面积不低于 95% |
 | 自定义三维旋转 | `rotation-x/y/z` | 模型具备旋转能力，宣传图生产需对应屏幕映射与场景验收 |
 
 ## 3. 壁纸嵌入
@@ -81,20 +84,23 @@
 
 ## 4. 展示及渲染方式
 
-保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。背景、投影和倒影按调用参数设置，不擅自改变。确保无文字、Logo、水印及无关装饰。
+保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。背景、投影和倒影按调用参数设置，不擅自改变。确保无文字、Logo、水印及无关装饰。
 
 | 模式 | 执行步骤 | 使用条件 |
 | --- | --- | --- |
 | `pre-rendered` | 加载锁定版本的对应 PNG 边框与蒙版 → 合成原壁纸 | 推荐默认方式；三种正式场景，快速、稳定 |
 | `studio-3d` | 在隔离工作目录中调用锁定的三维模型参数及渲染器 → 渲染新边框 → 验证几何及蒙版 → 合成原壁纸 | 用户明确指定三维摄影棚重渲，或对应已验收三维场景 |
 
-Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
+Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 Silver 重渲染需先复制已验收的 Silver 边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
 
 依赖：Python 3、Pillow、NumPy。使用实际可用的 Python 解释器。示例（项目根目录，PowerShell）：
 
 ```powershell
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front --output "正面.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view three-quarter --output "斜视角.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-left --output "平放左倾.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-right --output "平放右倾.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld --output "手持.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --output "组合封面.png"
 ```
 
@@ -169,5 +175,13 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 视角调用示例：
 
 - 单机斜视：展示视角：三分之四斜视角（three-quarter）。
+- 单机平放：展示视角：平放展示·左倾（flat-left）或平放展示·右倾（flat-right）；屏幕朝上斜向俯拍，默认无投影及倒影。仅指定平放（flat）时默认左倾；右倾为独立三维透视，壁纸不得镜像。
+- 手持展示：展示视角：手持展示（handheld）；使用已校准的独立手部资产，禁止重新生成手机及壁纸，允许手指合理遮挡边缘、腕部出画。
 - 系列封面：展示视角：多手机组合（multi-device）；壁纸顺序：主图、左侧图、右侧图（指定三张源图）。仅生成一张多机封面，不自动覆盖原单机版本，按本次指定的发布清单归档。
 
+
+## 机身颜色调用
+
+- `--color silver|black|glacier|burgundy`（选择其一），缺省为 Silver。
+- 三机组合可使用 `--colors silver black burgundy`，顺序与壁纸输入一致：主图、左侧、右侧。不可与 `--color` 同时使用。
+- 所有颜色共用原始几何、屏幕蒙版、手部资产和布局；只能使用对应颜色的预渲染边框。金属采用独立程序化细颗粒喷砂材质、按视角配置的三维柔光和受限的中性反射（`lighting.json`）；黑底使用已验收的定版光照，禁止后期描边或直接提高 Black 底色；禁止将官方照片纹理粘贴到边框，禁止给壁纸或屏幕添加材质噪声。

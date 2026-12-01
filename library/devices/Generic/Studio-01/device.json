@@ -42,7 +42,8 @@
     "sceneConfig": "scenes.json",
     "sceneComposer": "source/compose-scenes.py",
     "sceneVerifier": "source/verify-scenes.py",
-    "publicationComposer": "source/compose-publication.py"
+    "publicationComposer": "source/compose-publication.py",
+    "lightingVerifier": "source/verify-lighting.py"
   },
   "composition": {
     "defaultFit": "cover",
@@ -54,7 +55,11 @@
     "supportedViews": [
       "front",
       "three-quarter",
-      "multi-device"
+      "multi-device",
+      "flat",
+      "flat-left",
+      "flat-right",
+      "handheld"
     ],
     "publicationProfiles": {
       "xhs": [
@@ -72,35 +77,15 @@
     }
   },
   "material": {
-    "finish": "fine-grain satin silver; object-space microfacet grain and roughness variation, softened machined bevels, graphite gasket, optical glass",
-    "frontRim": "22 canvas px metal, 3 px graphite gasket, remaining inset neutral dark glass; body and screen outlines unchanged",
-    "studioLighting": "finite rectangular panels with roughness rolloff and smooth fourth-power reflection blending; fan views retain dedicated rear strip lights; filmic tone mapping",
+    "finish": "fine bead-blasted satin metal (Silver, Black, Glacier, Burgundy); deterministic isotropic 3D micrograin, roughness and surface-normal variation, restrained oxide reflection, softened machined bevels, neutral graphite gasket and optical glass",
+    "frontRim": "22 canvas px colored metal, 3 px graphite gasket, remaining inset neutral dark glass; body and screen outlines unchanged",
+    "studioLighting": "finite camera-relative area-light rigs per view, mirrored counterparts; directional fill and soft oxide reflection calibrated by metal color; perspective eye direction evaluated per surface point; original panel reflections retained at reduced weight",
     "rendering": "true 3D mesh with interpolated normals and depth-tested rasterization; direct analytic reflection, not full path tracing",
     "microtexture": {
-      "coordinates": "object-space, deterministic trilinear value noise",
-      "frequencies": [
-        0.42,
-        0.93
-      ],
-      "weights": [
-        0.72,
-        0.28
-      ],
-      "roughness": {
-        "silver_satin": 0.35,
-        "silver_polished": 0.2,
-        "metal_side": 0.43
-      },
-      "roughnessVariation": 0.025,
-      "normalVariation": {
-        "metal_side": 0.014,
-        "front": 0.009
-      },
-      "albedoVariation": {
-        "metal_side": 0.1,
-        "silver_satin": 0.07,
-        "silver_polished": 0.02
-      }
+      "coordinates": "deterministic isotropic 3D value noise in object space",
+      "configuration": "materials.json#surface",
+      "roughnessByColor": "materials.json#presets",
+      "scope": "metal side, satin front and buttons, machined edge; excludes screen, gasket and lens"
     }
   },
   "model3d": {
@@ -116,5 +101,32 @@
       "height": 163.4,
       "depth": 8.75
     }
-  }
+  },
+  "defaultColor": "silver",
+  "supportedColors": [
+    "silver",
+    "black",
+    "glacier",
+    "burgundy"
+  ],
+  "materialConfig": "materials.json",
+  "colorAssets": {
+    "silver": {
+      "front": "bezels/front-silver.png",
+      "modelMaterial": "model/studio-01.mtl"
+    },
+    "black": {
+      "front": "bezels/front-black.png",
+      "modelMaterial": "model/studio-01-black.mtl"
+    },
+    "glacier": {
+      "front": "bezels/front-glacier.png",
+      "modelMaterial": "model/studio-01-glacier.mtl"
+    },
+    "burgundy": {
+      "front": "bezels/front-burgundy.png",
+      "modelMaterial": "model/studio-01-burgundy.mtl"
+    }
+  },
+  "lightingConfig": "lighting.json"
 }

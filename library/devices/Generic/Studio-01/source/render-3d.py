@@ -14,15 +14,26 @@ ROOT = Path(__file__).resolve().parent.parent
 D = json.loads((ROOT/'device.json').read_text(encoding='utf-8-sig'))
 B, S = D['body'], D['screen']
 W, H = D['canvas']['width'], D['canvas']['height']
+MATERIAL_CONFIG = json.loads((ROOT/'materials.json').read_text(encoding='utf-8'))
+MATERIALS = MATERIAL_CONFIG['presets']
+SURFACE = MATERIAL_CONFIG['surface']
+LIGHTING = json.loads((ROOT/'lighting.json').read_text(encoding='utf-8'))
+ACTIVE_COLOR = 'silver'
 MAT = {
-    'silver_satin': (0.84, 0.845, 0.85, .35),
-    'silver_polished': (0.90, 0.905, 0.91, .20),
-    'metal_side': (0.79, 0.795, 0.80, .43),
+    **{key:tuple(value) for key,value in MATERIALS['silver'].items()},
     'graphite_gasket': (.024, .024, .025, .40),
     'dark_glass': (.008, .008, .009, .17),
     'lens': (.008, .016, .025, .11),
     'recess': (.009, .011, .014, .48),
 }
+
+def select_material(color='silver'):
+    global ACTIVE_COLOR
+    ACTIVE_COLOR=color.lower()
+    MAT.update({key:tuple(value) for key,value in MATERIALS[color.lower()].items()})
+
+select_material()
+
 class Mesh:
     def __init__(self): self.v=[]; self.n=[]; self.f=[]
     def add(self, p,n):
@@ -111,9 +122,14 @@ def create_mesh(include_screen=True):
     m.f=[f for f in m.f if np.linalg.norm(np.cross(v[f[1]]-v[f[0]],v[f[2]]-v[f[0]]))>1e-6]
     return m
 
-def export_obj(mesh):
+def export_obj(mesh, color='silver'):
     # Coordinates converted to conventional Y-up, Z-forward, scale 1 unit = 100 px.
     model=ROOT/'model'; model.mkdir(exist_ok=True)
+    if color=='silver':
+        write_obj(mesh,model)
+    write_mtl(model,color)
+
+def write_obj(mesh,model):
     with (model/'studio-01.obj').open('w',encoding='utf-8') as out:
         out.write('mtllib studio-01.mtl\no Studio-01\n')
         for x,y,z in mesh.v:out.write(f'v {x/100:.6f} {-y/100:.6f} {z/100:.6f}\n')
@@ -123,7 +139,9 @@ def export_obj(mesh):
             if current!=mat:out.write(f'usemtl {mat}\n');current=mat
             ids=[int(a)+1,int(c)+1,int(b)+1]
             out.write('f '+' '.join(f'{i}//{i}' for i in ids)+'\n')
-    with (model/'studio-01.mtl').open('w',encoding='utf-8') as out:
+def write_mtl(model,color):
+    name='studio-01.mtl' if color=='silver' else f'studio-01-{color}.mtl'
+    with (model/name).open('w',encoding='utf-8') as out:
         for k,(r,g,b,rough) in MAT.items():
             metallic=1 if k.startswith('silver') or k=='metal_side' else 0
             out.write(f'newmtl {k}\nKd {r} {g} {b}\nKs 0.6 0.6 0.6\nPm {metallic}\nPr {rough}\nNs {(1-rough)*300:.3f}\n\n')
@@ -140,34 +158,71 @@ PANELS=[
     (0,1660,(-360,-720),(1750,940),1.05),
 ]
 def metal_noise(pos, frequency):
-    """Smooth, deterministic object-space grain; no screen-space random seed."""
-    q=pos.astype(np.float64)*frequency
-    cell=np.floor(q); f=q-cell; f=f*f*(3-2*f)
-    result=np.zeros(len(pos),np.float64)
-    for x in (0,1):
-        for y in (0,1):
-            for z in (0,1):
-                h=np.sin((cell+np.array([x,y,z]))@np.array([127.1,311.7,74.7]))*43758.5453
-                h=2*(h-np.floor(h))-1
-                weight=np.prod(np.where(np.array([x,y,z]),f,1-f),axis=1)
-                result+=weight*h
-    return result.astype(np.float32)
+    """Fast deterministic isotropic 3D value noise in model coordinates."""
+    q=pos.astype(np.float32)*frequency
+    cells=np.floor(q).astype(np.int32)
+    f=q-cells; f=f*f*(3-2*f)
+    x,y,z=cells.T.astype(np.uint32)
+    fx,fy,fz=f.T.astype(np.float32)
+    result=np.zeros(len(pos),np.float32)
+    for i in (0,1):
+        for j in (0,1):
+            for k in (0,1):
+                h=(x+i)*np.uint32(0x8da6b343)^(y+j)*np.uint32(0xd8163841)^(z+k)*np.uint32(0xcb1ab31f)
+                h^=h>>np.uint32(16);h*=np.uint32(0x7feb352d)
+                h^=h>>np.uint32(15);h*=np.uint32(0x846ca68b);h^=h>>np.uint32(16)
+                v=(h>>np.uint32(8)).astype(np.float32)*(2.0/16777215)-1
+                result+=v*(fx if i else 1-fx)*(fy if j else 1-fy)*(fz if k else 1-fz)
+    return result
 
-def shade(pos,n,view,mat,panels=PANELS):
+def studio_rig(key,rotation):
+    """Resolve a camera-relative softbox rig into object-space light centers."""
+    entry=LIGHTING['views'][key]
+    data=LIGHTING['rigs'][entry['rig']]
+    lights=[]
+    for light in data['lights']:
+        p=np.array(light['position'],np.float32)
+        if entry.get('mirrorX'):p[0]*=-1
+        lights.append((rotation.T@p,float(light['power']),float(light['spread']),float(light['fill'])))
+    return float(data['legacyWeight']),lights
+
+def rig_response(pos,n,reflection,rig):
+    """Angular softbox reflection and Lambertian area-light fill.
+    Finite positions provide smooth spatial falloff; no screen-space edge light.
+    """
+    spec=np.zeros(len(pos),np.float32)
+    fill=np.zeros(len(pos),np.float32)
+    for center,power,spread,diffuse in rig:
+        delta=center[None,:]-pos
+        distance=np.maximum(np.linalg.norm(delta,axis=1),1)
+        direction=delta/distance[:,None]
+        attenuation=np.clip(np.linalg.norm(center)/distance,.45,1.45)**1.35
+        ndl=np.maximum(np.sum(n*direction,axis=1),0)
+        angular=np.clip(np.sum(reflection*direction,axis=1),-1,1)
+        # Broad, soft reflection attenuated on the unlit side of the surface.
+        lobe=np.exp((angular-1)/(spread*spread))
+        spec+=(power*attenuation*lobe*np.sqrt(ndl))**4
+        fill+=diffuse*attenuation*ndl
+    return spec**.25,fill
+
+def shade(pos,n,view,mat,panels=PANELS,rig=None):
     n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-7)
     metal=mat.startswith('silver') or mat=='metal_side'
     grain=np.zeros(len(pos),np.float32)
     if metal:
-        grain=.72*metal_noise(pos,.42)+.28*metal_noise(pos,.93)
+        role=SURFACE['roles'][mat]
+        f1,f2=SURFACE['frequency'];w1,w2=SURFACE['weight']
+        grain=w1*metal_noise(pos,f1)+w2*metal_noise(pos,f2)
         # Microfacet normal variation affects reflection only, never the mesh/mask.
-        bump=np.column_stack((grain,metal_noise(pos+19.3,.67),metal_noise(pos-7.9,.81)))
+        bump=np.column_stack((grain,metal_noise(pos+19.3,f1),metal_noise(pos-7.9,f2)))
         bump-=np.sum(bump*n,axis=1,keepdims=True)*n
-        n+=bump*(.014 if mat=='metal_side' else .009)
+        n+=bump*role['normalVariation']
         n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-7)
-    ndv=np.clip(n@view,0,1)
-    R=2*ndv[:,None]*n-view
+    direction=np.broadcast_to(view,n.shape)
+    ndv=np.clip(np.sum(n*direction,axis=1),0,1)
+    R=2*ndv[:,None]*n-direction
     r,g,b,rough=MAT[mat]
-    rough=rough+(.025*grain if metal else 0)
+    rough=rough+(SURFACE['roughnessVariation']*grain if metal else 0)
     env=.105+.055*np.clip(R[:,2],0,1)
     reflected=np.zeros(len(pos),np.float32)
     for axis,plane,center,extent,power in panels:
@@ -181,14 +236,32 @@ def shade(pos,n,view,mat,panels=PANELS):
         soft=np.exp(-np.sum(excess**2,axis=1)/(2*(.10+rough*.85)**2))
         soft*=.4+.6*np.exp(-.45*np.sum(dist**2,axis=1))
         reflected+=(power*.54*soft*(t>0)*(np.abs(rv)>1e-5))**4
-    env+=reflected**.25
+    panel_reflection=reflected**.25
+    fill=np.zeros(len(pos),np.float32)
+    extra_spec=np.zeros(len(pos),np.float32)
+    if metal and rig is not None:
+        legacy_weight,lights=rig
+        extra_spec,fill=rig_response(pos,n,R,lights)
+        response=LIGHTING['response'];exposure=response['colorExposure'][ACTIVE_COLOR]
+        extra_spec*=exposure;fill*=exposure
+        panel_reflection=(legacy_weight*panel_reflection+extra_spec*response['specularWeight'])
+    env+=panel_reflection
     metal=mat.startswith('silver') or mat=='metal_side'
     if metal:
         fresnel=.84+.16*(1-ndv)**5
         linear=(env*fresnel*.72+.049+.09*ndv)[:,None]*np.array([r,g,b],dtype=np.float32)
-        # Fine satin grain is visible at full size but remains quiet in thumbnails.
-        strength=.10 if mat=='metal_side' else (.070 if mat=='silver_satin' else .020)
-        linear*=1+strength*grain[:,None]
+        # The anodized oxide surface adds a restrained, less tinted reflection.
+        # It preserves dark base metal while allowing visible broad bright edge highlights.
+        tint=np.array([r,g,b],dtype=np.float32)
+        coat=role['coatReflection']*panel_reflection*(.60+.40*(1-ndv)**2)
+        if rig is not None:
+            gain=LIGHTING['darkMetalReflectionGain'][ACTIVE_COLOR]
+            # Fill and oxide-lobe reflection are lighting, not altered pigment.
+            linear+=((response['diffuseWeight']*fill)[:,None]*tint)
+            coat+=gain*(response['oxideSpecular']*extra_spec+response['oxideFill']*fill)*(.65+.35*(1-ndv)**2)
+        linear+=coat[:,None]*(.72+.28*tint)
+        # Microfacets change local diffuse and reflected intensity, not screen or alpha.
+        linear*=1+role['albedoVariation']*grain[:,None]
     else:
         fresnel=.04+.28*(1-ndv)**5
         linear=np.array([r,g,b],dtype=np.float32)[None,:]*(.25+.45*ndv[:,None])+env[:,None]*fresnel[:,None]*.13
@@ -240,17 +313,23 @@ def angle_matrix(rx,ry,rz=0):
     Z=np.array([[np.cos(z),-np.sin(z),0],[np.sin(z),np.cos(z),0],[0,0,1]])
     return (Z@X@Y).astype(np.float32)
 
-def render_front():
+def render_front(color='silver'):
     from importlib.util import spec_from_file_location, module_from_spec
     spec=spec_from_file_location('studio_views',ROOT/'source/compose-scenes.py')
     views=module_from_spec(spec)
     spec.loader.exec_module(views)
-    views.build_views(('front',))
+    views.build_views(('front',),color=color)
 
 def render_angle():
     # Independent three-quarter verification view of the same 3D mesh.
     w,h=1080,1440
-    hi=render(create_mesh(True),w*2,h*2,.73,angle_matrix(-10,-28,8))
+    rot=angle_matrix(-10,-28,8)
+    rig=studio_rig('three-quarter',rot)
+    global shade
+    original=shade
+    shade=lambda pos,n,view,mat:original(pos,n,view,mat,rig=rig)
+    try:hi=render(create_mesh(True),w*2,h*2,.73,rot)
+    finally:shade=original
     a=np.asarray(Image.fromarray(hi).resize((w,h),Image.Resampling.LANCZOS))
     bg=Image.new('RGBA',(w,h),'#18191c')
     bg.alpha_composite(Image.fromarray(a))
@@ -260,8 +339,10 @@ def render_angle():
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--front-only',action='store_true')
+    parser.add_argument('--color',type=str.lower,choices=tuple(MATERIALS),default='silver')
     args=parser.parse_args()
-    mesh=create_mesh(True);export_obj(mesh)
+    select_material(args.color)
+    mesh=create_mesh(True);export_obj(mesh,args.color)
     print('3D mesh:',len(mesh.v),'vertices;',len(mesh.f),'triangles')
-    render_front()
-    if not args.front_only:render_angle()
+    render_front(args.color)
+    if not args.front_only and args.color=='silver':render_angle()

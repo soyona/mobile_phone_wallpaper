@@ -2,22 +2,22 @@ newmtl silver_satin
 Kd 0.84 0.845 0.85
 Ks 0.6 0.6 0.6
 Pm 1
-Pr 0.35
-Ns 195.000
+Pr 0.39
+Ns 183.000
 
 newmtl silver_polished
 Kd 0.9 0.905 0.91
 Ks 0.6 0.6 0.6
 Pm 1
-Pr 0.2
-Ns 240.000
+Pr 0.27
+Ns 219.000
 
 newmtl metal_side
 Kd 0.79 0.795 0.8
 Ks 0.6 0.6 0.6
 Pm 1
-Pr 0.43
-Ns 171.000
+Pr 0.4
+Ns 180.000
 
 newmtl graphite_gasket
 Kd 0.024 0.024 0.025

@@ -1,14 +1,15 @@
 """Reusable Studio-01 scene assets and wallpaper composition.
 
 Build reusable 3D-projected RGBA/visible screen assets; use a mathematically
-matched inverse projection to texture them. The model, material and front
-production assets remain unchanged.
+matched inverse projection to texture them. All colors reuse the original model and screen geometry; the accepted
+screen masks and silhouette remain unchanged.
 """
 import argparse
 import importlib.util
 import json
 from pathlib import Path
 import sys
+import os, tempfile, time
 sys.dont_write_bytecode=True
 import numpy as np
 from PIL import Image, ImageColor, ImageOps
@@ -19,6 +20,20 @@ SC=json.loads((ROOT/'scenes.json').read_text(encoding='utf-8-sig'))
 W,H=SC['canvas']; S=D['screen']; DISPLAY=(S['width'],S['height'])
 VIEWS=SC['views']
 assert SC['deviceVersion']==D['version']=='2.1.0'
+COLORS=tuple(D['supportedColors'])
+
+def resolve_colors(color,colors,count):
+    chosen=[color]*count if colors is None else list(colors)
+    if len(chosen)!=count or any(c.lower() not in COLORS for c in chosen):
+        raise ValueError(f'Expected {count} color(s) from {COLORS}')
+    return [c.lower() for c in chosen]
+
+def bezel_path(view,color='silver'):
+    color=resolve_colors(color,None,1)[0]
+    original=Path(view['bezel'])
+    if color=='silver':return ROOT/original
+    if view['mapping']=='front':return ROOT/D['colorAssets'][color]['front']
+    return ROOT/SC['bezelPattern'].format(view=original.parent.name,color=color)
 
 def load_module(name,file):
     spec=importlib.util.spec_from_file_location(name,ROOT/'source'/file)
@@ -59,6 +74,7 @@ def render_perspective(R,mesh,width,height,scale,rot,distance,eye_y=0):
     # Perspective camera, z-buffer and perspective-correct interpolated 3D surfaces.
     v=np.asarray(mesh.v,np.float32); normals=np.asarray(mesh.n,np.float32)
     cam=v@rot.T; view=rot[2].astype(np.float32)
+    eye=np.array([0,eye_y,distance],np.float32)@rot
     recip=1/(distance-cam[:,2])
     xy=(cam[:,:2]-np.array([0,eye_y],np.float32))*(distance*scale*recip[:,None])+np.array([width/2,height/2+eye_y*scale],np.float32)
     depth=np.full((height,width),-np.inf,np.float32)
@@ -85,14 +101,21 @@ def render_perspective(R,mesh,width,height,scale,rot,distance,eye_y=0):
         iy,ix=np.nonzero(inside)
         weights=np.column_stack((wa[inside],wb[inside],wc[inside]))*z[None,:]
         weights/=weights.sum(axis=1,keepdims=True)
-        col=R.shade(weights@v[ids],weights@normals[ids],view,mat)
+        pos=weights@v[ids]
+        # Actual perspective eye in object coordinates, not one central view vector.
+        direction=eye[None,:]-pos
+        direction/=np.maximum(np.linalg.norm(direction,axis=1,keepdims=True),1e-7)
+        col=R.shade(pos,weights@normals[ids],direction,mat)
         sub[inside]=zz[inside]
         rgba[iy+y0,ix+x0,:3]=col;rgba[iy+y0,ix+x0,3]=255
     return rgba
 
-def build_views(selected=None):
+def build_views(selected=None,color='silver'):
     """Tag true 3D display triangles before depth rendering, not inferred from outline."""
     R=load_module('studio_render','render-3d.py')
+    color=resolve_colors(color,None,1)[0]
+    R.select_material(color)
+    R.write_mtl(ROOT/'model',color)
     mesh=R.create_mesh(True)
     vertices=np.asarray(mesh.v)
     screen_center=np.flatnonzero(np.all(np.isclose(vertices,[0,0,33],atol=1e-6),axis=1))
@@ -103,25 +126,16 @@ def build_views(selected=None):
         if center in (a,b,c) and mat=='dark_glass':
             mesh.f[i]=(a,b,c,'__display__');count+=1
     assert count>100,"Display cap not identified"
-    # Sentinel color cannot arise from the existing neutral metal/black/blue lens palette.
+    # Sentinel color cannot arise from the supported metal and glass material palettes.
     mark=np.array([255,0,255],np.uint8)
     old_shade=R.shade
-    # Grazing rear strip lights are visible in the long outward-facing rails.
-    # Their offset across the reflected ray keeps the broad rail and key bevel
-    # at different exposures. The right rail receives a softer fill.
-    fan_panels = R.PANELS[:6] + [
-        (0, -1550, (-900, -1040), (1900, 400), 2.3),
-        (0, -1550, (920, -840), (1280, 370), .52),
-        (0, 1550, (-1040, -965), (1600, 420), 1.18),
-        (0, 1550, (820, -1100), (1720, 280), .50),
-    ]
     def shade(pos,n,view,mat):
         if mat=='__display__':return np.broadcast_to(mark,(len(pos),3))
-        return old_shade(pos,n,view,mat,panels)
+        return old_shade(pos,n,view,mat,R.PANELS,rig)
     R.shade=shade
-    for key in (selected or ('three-quarter','three-quarter-mirror','fan-left','fan-right')):
+    for key in (selected or ('three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right')):
         v=VIEWS[key]
-        panels = fan_panels if key in ('fan-left', 'fan-right') else R.PANELS
+        rig=R.studio_rig(key,rotation(v).astype(np.float32))
         if v['mapping']=='perspective':
             hi=render_perspective(R,mesh,W*3//2,H*3//2,v['scale']*1.5,rotation(v).astype(np.float32),v['cameraDistance'],v.get('cameraY',0))
         else:
@@ -133,11 +147,32 @@ def build_views(selected=None):
         f=Image.fromarray(hi).resize((W,H),Image.Resampling.LANCZOS)
         mask=high_mask.resize((W,H),Image.Resampling.LANCZOS)
         # RGB and alpha at display boundary independently antialiased; combined by coverage.
-        (ROOT/v['bezel']).parent.mkdir(parents=True,exist_ok=True)
-        f.save(ROOT/v['bezel'],optimize=True)
-        mask.save(ROOT/v['mask'],optimize=True)
+        dest=bezel_path(v,color)
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        mask_path=ROOT/v['mask']
+        if mask_path.exists():
+            with Image.open(mask_path) as existing:
+                assert np.array_equal(np.asarray(mask),np.asarray(existing)), f'{key}: mask changed'
+        elif color=='silver':mask.save(mask_path,optimize=True)
+        else:raise FileNotFoundError(mask_path)
+        previous=dest if dest.exists() else ROOT/v['bezel']
+        if previous.exists():
+            with Image.open(previous) as existing:
+                assert np.array_equal(np.asarray(f.getchannel('A')),np.asarray(existing.getchannel('A'))), f'{key}: silhouette changed'
+        # Write complete PNG first; another color or composer never sees a partial file.
+        fd,tmp=tempfile.mkstemp(prefix=dest.stem+'-',suffix='.png',dir=dest.parent)
+        os.close(fd)
+        try:
+            f.save(tmp,optimize=True)
+            for attempt in range(20):
+                try:os.replace(tmp,dest);break
+                except PermissionError:
+                    if attempt==19:raise
+                    time.sleep(.1)
+        finally:
+            if os.path.exists(tmp):os.unlink(tmp)
         del hi,display,high_mask
-        print(f'Built {key}: depth-tested 3D geometry and projected screen mask')
+        print(f'Built {color}/{key}: depth-tested 3D geometry and projected screen mask')
 
 def fit_texture(path,fit,centering=(.5,.5)):
     with Image.open(path) as im:
@@ -157,9 +192,11 @@ def project_texture(texture,view):
         return texture.transform((W,H),Image.Transform.PERSPECTIVE,perspective_inverse(view),Image.Resampling.BICUBIC,fillcolor=(0,0,0))
     return texture.transform((W,H),Image.Transform.AFFINE,inverse_projection(view),Image.Resampling.BICUBIC,fillcolor=(0,0,0))
 
-def layer(wallpaper,view_id,fit,centering=(.5,.5)):
+def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver'):
     view=VIEWS[view_id]
-    with Image.open(ROOT/view['bezel']) as img:
+    if view.get('layout')=='hand-grip':
+        return handheld_layer(wallpaper,view,fit,centering,color)
+    with Image.open(bezel_path(view,color)) as img:
         frame=np.asarray(img.convert('RGBA'))
     with Image.open(ROOT/view['mask']) as img:
         mask=np.asarray(img.convert('L'))
@@ -178,26 +215,49 @@ def layer(wallpaper,view_id,fit,centering=(.5,.5)):
     out[:,:,3]=np.rint(total*255).astype(np.uint8)
     return Image.fromarray(out)
 
-def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000'):
+def handheld_device(wallpaper,view,fit,centering=(.5,.5),color='silver'):
+    """Place the unchanged device and screen with one uniform scale."""
+    im=layer(wallpaper,view['deviceView'],fit,centering,color)
+    scale=view['deviceScale']; pos=tuple(view['deviceOffset'])
+    im=im.resize((round(W*scale),round(H*scale)),Image.Resampling.LANCZOS)
+    bbox=im.getchannel('A').getbbox()
+    assert bbox and 0<=bbox[0]+pos[0] and bbox[2]+pos[0]<=W and 0<=bbox[1]+pos[1] and bbox[3]+pos[1]<=H, 'Handheld device clipped'
+    out=Image.new('RGBA',(W,H));out.alpha_composite(im,pos)
+    return out
+
+
+def handheld_layer(wallpaper,view,fit,centering=(.5,.5),color='silver'):
+    """The independent hand overlay only obscures the physical grip area."""
+    with Image.open(ROOT/view['handUnderlay']) as asset:
+        out=asset.convert('RGBA');assert out.size==(W,H)
+    out.alpha_composite(handheld_device(wallpaper,view,fit,centering,color))
+    with Image.open(ROOT/view['handOverlay']) as asset:
+        hand=asset.convert('RGBA');assert hand.size==(W,H)
+        out.alpha_composite(hand)
+    return out
+
+
+def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000',color='silver',colors=None):
     paths=[Path(p) for p in wallpapers]; output=Path(output)
     if len(paths)!=VIEWS[view]['count']:raise ValueError(f'{view} requires {VIEWS[view]["count"]} wallpaper(s)')
     if any(output.resolve()==p.resolve() for p in paths):raise ValueError('Output must not overwrite input')
     if output.suffix.lower()!='.png':raise ValueError('Output must be PNG')
+    chosen=resolve_colors(color,colors,len(paths))
     # Exact backward compatibility for the accepted single-device front.
     if view=='front':
-        load_module('studio_compose','compose.py').compose(paths[0],output,fit,background)
+        load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0])
         return
     canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(background,'RGBA'))
     if view=='multi-device':
         for slot in VIEWS[view]['layers']:
-            img=layer(paths[slot['input']],slot['view'],fit,slot.get('textureCentering',(.5,.5)))
+            img=layer(paths[slot['input']],slot['view'],fit,slot.get('textureCentering',(.5,.5)),chosen[slot['input']])
             scale=slot['scale']; w,h=round(W*scale),round(H*scale)
             img=img.resize((w,h),Image.Resampling.LANCZOS)
             cx,cy=slot['center']; pos=(round(cx-w/2),round(cy-h/2))
             bbox=img.getbbox()
             assert bbox and bbox[0]+pos[0]>=0 and bbox[1]+pos[1]>=0 and bbox[2]+pos[0]<=W and bbox[3]+pos[1]<=H,"Device clipped by canvas"
             canvas.alpha_composite(img,pos)
-    else:canvas.alpha_composite(layer(paths[0],view,fit))
+    else:canvas.alpha_composite(layer(paths[0],view,fit,color=chosen[0]))
     output.parent.mkdir(parents=True,exist_ok=True)
     canvas.convert('RGB').save(output)
     print(f'{output} | {view} | {W} x {H} RGB PNG | fit={fit}')
@@ -206,15 +266,30 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('wallpapers',type=Path,nargs='*')
     p.add_argument('--output',type=Path)
-    p.add_argument('--view',choices=('front','three-quarter','multi-device'),default='front')
+    p.add_argument('--view',choices=tuple(k for k,v in VIEWS.items() if not v.get('internal')),default='front')
     p.add_argument('--fit',choices=('cover','contain'),default='cover')
     p.add_argument('--background',default='#000000')
     p.add_argument('--build-assets',action='store_true')
     p.add_argument('--build-fan',action='store_true',help='Only rebuild the two inward-facing perspective views')
+    p.add_argument('--build-flat',action='store_true',help='Only rebuild both flat-lay perspective directions')
+    choices=p.add_mutually_exclusive_group()
+    choices.add_argument('--color',type=str.lower,choices=COLORS,default='silver')
+    choices.add_argument('--colors',type=str.lower,choices=COLORS,nargs='+',help='Per-device colors in hero, left, right input order')
+    p.add_argument('--build-colors',action='store_true',help='Build all non-default color assets, preserving Silver and masks')
+    p.add_argument('--build-color',action='store_true',help='Rebuild all seven independent views for --color')
+    p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right'),help='Rebuild selected independent views for --color')
+    p.add_argument('--rebuild-all-colors',action='store_true',help='Rebuild all 28 color/view assets, preserving geometry and masks')
     a=p.parse_args()
-    if a.build_assets:build_views()
-    elif a.build_fan:build_views(('fan-left','fan-right'))
+    all_views=('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right')
+    if a.rebuild_all_colors or a.build_colors:
+        for color in COLORS:
+            if a.rebuild_all_colors or color!='silver':build_views(all_views,color)
+    elif a.build_views:build_views(a.build_views,a.color)
+    elif a.build_color:build_views(all_views,a.color)
+    elif a.build_assets:build_views(color=a.color)
+    elif a.build_flat:build_views(('flat','flat-right'),a.color)
+    elif a.build_fan:build_views(('fan-left','fan-right'),a.color)
     if a.wallpapers:
         if not a.output:p.error('--output is required')
-        compose_scene(a.wallpapers,a.output,a.view,a.fit,a.background)
-    elif not (a.build_assets or a.build_fan):p.error('provide wallpapers or --build-assets')
+        compose_scene(a.wallpapers,a.output,a.view,a.fit,a.background,a.color,a.colors)
+    elif not (a.build_assets or a.build_fan or a.build_flat or a.build_colors or a.rebuild_all_colors or a.build_color or a.build_views):p.error('provide wallpapers or --build-assets')

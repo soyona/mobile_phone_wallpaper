@@ -12,19 +12,20 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
 PROFILES={'xhs':(1080,1440),'master-3x4':(2160,2880),'master-9x16':(2160,3840)}
 
-def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs'):
+def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color='silver',colors=None):
     paths=[Path(p) for p in wallpapers];output=Path(output)
     if len(paths)!=m.VIEWS[view]['count']:raise ValueError('Invalid wallpaper count')
     if output.suffix.lower()!='.png' or any(output.resolve()==p.resolve() for p in paths):raise ValueError('Require independent PNG output')
+    chosen=m.resolve_colors(color,colors,len(paths))
     if profile=='master-9x16':
-        return m.compose_scene(paths,output,view,fit,background)
+        return m.compose_scene(paths,output,view,fit,background,color,colors)
     # Compose on a 2x publication master, never stretch or crop a device.
     W,H=2160,2880
     canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(background,'RGBA'))
     if view=='multi-device':
         # Preserve the approved inward-fan positions and occlusion; fit group width.
         for slot in m.VIEWS[view]['layers']:
-            im=m.layer(paths[slot['input']],slot['view'],fit,slot.get('textureCentering',(.5,.5)))
+            im=m.layer(paths[slot['input']],slot['view'],fit,slot.get('textureCentering',(.5,.5)),chosen[slot['input']])
             w,h=round(m.W*slot['scale']),round(m.H*slot['scale'])
             im=im.resize((w,h),Image.Resampling.LANCZOS)
             cx,cy=slot['center']
@@ -32,8 +33,19 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
             bb=im.getchannel('A').getbbox()
             assert bb and 0<=x+bb[0] and 0<=y+bb[1] and x+bb[2]<=W and y+bb[3]<=H
             canvas.alpha_composite(im,(x,y))
+    elif view=='handheld':
+        # Keep the complete phone in frame, while the wrist exits the bottom edge.
+        v=m.VIEWS[view]; im=m.layer(paths[0],view,fit,color=chosen[0])
+        device=m.handheld_device(paths[0],v,fit,color=chosen[0]); bb=device.getchannel('A').getbbox()
+        factor=min(W/m.W,H*.82/(bb[3]-bb[1]))
+        width,height=round(m.W*factor),round(m.H*factor)
+        im=im.resize((width,height),Image.Resampling.LANCZOS)
+        x=(W-width)//2; y=round(H*.06-bb[1]*factor)
+        assert 0<=x+bb[0]*factor and x+bb[2]*factor<=W and 0<=y+bb[1]*factor and y+bb[3]*factor<=H
+        assert y+height>=H, 'Wrist must extend to bottom of publication canvas'
+        canvas.alpha_composite(im,(x,y))
     else:
-        im=m.layer(paths[0],view,fit)
+        im=m.layer(paths[0],view,fit,color=chosen[0])
         bb=im.getchannel('A').getbbox()
         assert bb
         im=im.crop(bb)
@@ -50,8 +62,11 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('wallpapers',nargs='+',type=Path)
     p.add_argument('--output',required=True,type=Path)
-    p.add_argument('--view',choices=('front','three-quarter','multi-device'),default='front')
+    p.add_argument('--view',choices=tuple(k for k,v in m.VIEWS.items() if not v.get('internal')),default='front')
     p.add_argument('--fit',choices=('cover','contain'),default='cover')
     p.add_argument('--background',default='#000000')
     p.add_argument('--profile',choices=tuple(PROFILES),default='xhs')
-    a=p.parse_args();compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile)
+    choices=p.add_mutually_exclusive_group()
+    choices.add_argument('--color',type=str.lower,choices=m.COLORS,default='silver')
+    choices.add_argument('--colors',type=str.lower,choices=m.COLORS,nargs='+',help='Per-device colors in hero, left, right input order')
+    a=p.parse_args();compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile,a.color,a.colors)

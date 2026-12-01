@@ -11,8 +11,8 @@ S = D["screen"]
 DISPLAY = (S["width"], S["height"])
 
 
-def compose(wallpaper, output, fit="cover", background="#000000"):
-    frame = Image.open(ROOT / D["assets"]["bezel"]).convert("RGBA")
+def compose(wallpaper, output, fit="cover", background="#000000", color="silver"):
+    frame = Image.open(ROOT / D["colorAssets"][color.lower()]["front"]).convert("RGBA")
     mask = Image.open(ROOT / D["assets"]["mask"]).convert("L")
     assert frame.size == mask.size == SIZE, "Asset dimensions mismatch"
     with Image.open(wallpaper) as original:
@@ -48,5 +48,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--fit", choices=("cover", "contain"), default="cover")
     parser.add_argument("--background", default="#000000")
+    parser.add_argument("--color", type=str.lower, choices=D["supportedColors"], default="silver")
     args = parser.parse_args()
-    compose(args.wallpaper, args.output, args.fit, args.background)
+    compose(args.wallpaper, args.output, args.fit, args.background, args.color)
