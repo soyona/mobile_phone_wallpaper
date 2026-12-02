@@ -13,6 +13,11 @@ if (!$theme -or $theme -match '[<>:"/\\|?*\x00-\x1f]' -or $theme.EndsWith('.') -
 if ($m.count -isnot [long] -and $m.count -isnot [int]) { throw 'count must be a positive integer.' }
 if ($m.count -lt 1 -or [string]::IsNullOrWhiteSpace([string]$m.brief)) { throw 'Confirmed brief and positive count are required.' }
 $date = if ($m.date) { [datetime]::ParseExact([string]$m.date,'yyyy-MM-dd',[cultureinfo]::InvariantCulture).ToString('yyyy-MM-dd') } else { Get-Date -Format yyyy-MM-dd }
+$setId = ([string]$m.setId).Trim()
+$monthDay = $date.Substring(5).Replace('-', '')
+if ($setId -cnotmatch "^[A-Z]${monthDay}$") {
+    throw "setId must be a user-provided uppercase letter followed by $monthDay."
+}
 $platform = if ($m.platform) { [string]$m.platform } else { '小红书' }
 $slug = switch ($platform) {
     '小红书' { 'xhs' }
@@ -29,11 +34,10 @@ if ($record -notmatch '(?s)## 创作简报\r?\n.*?(?=## 实际提示词)' -or $r
 function Cell([string]$value) {
     return ($value -replace '\|','&#124;' -replace '\r?\n','<br>').Trim()
 }
-$name = "$date" + '_' + $theme
+$name = "${date}_${theme}_${setId}"
 $target = Join-Path $sets $name
-$i = 2
-while (Test-Path -LiteralPath $target) {
-    $target = Join-Path $sets ("{0}-{1:00}" -f $name,$i++)
+if (Get-ChildItem -LiteralPath $sets -Directory -Filter "${date}_*_${setId}" -Force) {
+    throw "setId $setId is already in use for $date."
 }
 $rows = [System.Collections.Generic.List[string]]::new()
 $copies = [System.Collections.Generic.List[object]]::new()
@@ -67,7 +71,7 @@ foreach ($item in @($m.sources)) {
 if ($rows.Count -eq 0) { $rows.Add('| 无参考素材 | — | 根据原创意向创作 |') }
 
 $brief = "## 创作简报`n`n- 主题：$theme`n- 数量：$($m.count)`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())`n`n## 当前进度`n`n- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03 生成壁纸。`n`n"
-$record = $record.Replace('# [本组主题]', "# $theme").Replace('### [小红书或抖音，每次发布复制本节]', "### $platform")
+$record = $record.Replace('# [本组主题]', "# $theme").Replace('### [小红书或抖音，每次发布复制本节]', "### $platform").Replace('[作品组编号]', $setId)
 $record = [regex]::Replace($record, '(?s)## 创作简报\r?\n.*?(?=## 实际提示词)', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $brief })
 $record = [regex]::Replace($record, '(?m)(## 素材来源\r?\n\r?\n[^\n]+\n[^\n]+\n)\| \| \| \|[ \t]*\r?$', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + ($rows -join "`n") })
 

@@ -146,7 +146,7 @@ mobile_phone_wallpaper/
 │           └── Studio-01/
 └── sets/
     ├── _template/
-    └── YYYY-MM-DD_主题/
+    └── YYYY-MM-DD_主题_编号/
         ├── 记录.md
         ├── 生成提示词.md
         ├── sources/
