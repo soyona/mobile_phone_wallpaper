@@ -76,6 +76,8 @@ python source/compose-scenes.py --build-assets
 
 适用于全部颜色和已支持场景，包括 `master-9x16`、`master-3x4`、`xhs`。预览位于 `previews/lockscreen-*.png`；运行 `python source/verify-lockscreen.py` 验证锁屏及场景兼容性。原始壁纸、屏幕蒙版和预渲染资产不变。
 
+合成入口会在每张锁屏输出开始时读取一次本地日期和时间，并将同一组值传给各屏幕图层。这让三机组合跨越午夜时仍能使用一致的日期和时间。手动指定日期或时间时，另一项仍可自动生成。
+
 ### 状态栏布局参考
 
 布局以用户提供的 Solid、Glass 真机截图为视觉参考，在 Studio-01 屏幕局部坐标内校准。运营商按左侧边距定位，信号、Wi-Fi 和电池图标作为一组靠右定位。电池图标用填充比例表示电量。专项校验检查图标边界、两种时钟的像素差异、圆角及开孔安全区。实际坐标与材质取值见 `lockscreen.json`。

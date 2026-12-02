@@ -18,7 +18,7 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
     if len(paths)!=m.VIEWS[view]['count']:raise ValueError('Invalid wallpaper count')
     if output.suffix.lower()!='.png' or any(output.resolve()==p.resolve() for p in paths):raise ValueError('Require independent PNG output')
     chosen=m.resolve_colors(color,colors,len(paths))
-    lockscreen.capture_time(screen_options)
+    lockscreen.capture_datetime(screen_options)
     if profile=='master-9x16':
         return m.compose_scene(paths,output,view,fit,background,color,colors,**screen_options)
     # Compose on a 2x publication master, never stretch or crop a device.

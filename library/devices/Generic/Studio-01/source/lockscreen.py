@@ -10,6 +10,8 @@ CONFIG = json.loads((ROOT / "lockscreen.json").read_text(encoding="utf-8-sig"))
 DEVICE = json.loads((ROOT / "device.json").read_text(encoding="utf-8-sig"))
 MODES = ("wallpaper", "lockscreen")
 CLOCK_STYLES = ("solid", "glass")
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 @lru_cache(maxsize=32)
@@ -41,6 +43,21 @@ def text_mask(value, font):
     return mask.crop(bounds) if bounds else None
 
 
+def flashlight_mask(size):
+    mask = Image.new("L", (96, 220))
+    pen = ImageDraw.Draw(mask)
+    # Separate the rounded lamp cap from the tapered body.
+    pen.rounded_rectangle((1, 1, 94, 40), radius=20, fill=255)
+    pen.rectangle((0, 24, 95, 40), fill=0)
+    pen.polygon(((1, 35), (94, 35), (93, 47), (89, 57), (81, 68),
+                 (75, 80), (72, 92), (72, 116), (23, 116), (23, 92),
+                 (20, 80), (14, 68), (6, 57), (2, 47)), fill=255)
+    pen.rounded_rectangle((21, 89, 74, 218), radius=17, fill=255)
+    pen.rounded_rectangle((32, 84, 63, 147), radius=15, fill=0)
+    pen.ellipse((37, 121, 58, 142), fill=255)
+    return mask.resize(size, Image.Resampling.LANCZOS)
+
+
 def add_arguments(parser):
     parser.add_argument("--screen-mode", choices=MODES, default=CONFIG["defaultMode"])
     parser.add_argument("--account", default=None)
@@ -54,13 +71,21 @@ def options(args):
                 time=args.time, clock_style=args.clock_style)
 
 
-def current_time():
-    return datetime.now().strftime("%H:%M")
+def resolve_datetime(date, time):
+    if date is not None and time is not None:
+        return date, time
+    now = datetime.now()
+    if date is None:
+        date = f"{WEEKDAYS[now.weekday()]} {MONTHS[now.month - 1]} {now.day}"
+    if time is None:
+        time = now.strftime("%H:%M")
+    return date, time
 
 
-def capture_time(screen_options):
-    if screen_options.get("screen_mode") == "lockscreen" and screen_options.get("time") is None:
-        screen_options["time"] = current_time()
+def capture_datetime(screen_options):
+    if screen_options.get("screen_mode") == "lockscreen":
+        screen_options["date"], screen_options["time"] = resolve_datetime(
+            screen_options.get("date"), screen_options.get("time"))
 
 
 def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, clock_style=None,
@@ -69,6 +94,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         return screen
     if screen_mode != "lockscreen":
         raise ValueError("Unknown screen mode")
+    date, time = resolve_datetime(date, time)
     c = CONFIG
     style = c["defaultClockStyle"] if clock_style is None else clock_style
     if style not in CLOCK_STYLES:
@@ -156,9 +182,9 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
 
     label(c["account"] if account is None else account, layout["accountLeft"],
           layout["accountFont"], layout["accountMaxWidth"], left_aligned=True)
-    label(c["date"] if date is None else date, layout["dateCenter"],
+    label(date, layout["dateCenter"],
           layout["dateFont"], min(layout["dateMaxWidth"], side_width))
-    clock(current_time() if time is None else time)
+    clock(time)
 
     status = c["statusBar"]
     if status["enabled"]:
@@ -217,9 +243,8 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         draw.ellipse((x-r,y-r,x+r,y+r),fill=(28,28,28,145),outline=(255,255,255,85),width=px(2))
         def p(a,b): return x+px(a) if a>=0 else x-px(-a),y+px(b) if b>=0 else y-px(-b)
         if name=="flashlight":
-            draw.polygon([p(-28,-37),p(28,-37),p(17,-13),p(15,46),p(-15,46),p(-17,-13)],fill="white")
-            draw.line([p(-29,-25),p(29,-25)],fill="#30343B",width=px(5))
-            draw.ellipse((*p(-5,1),*p(5,11)),fill="#30343B")
+            glyph = flashlight_mask((px(48), px(110)))
+            composite(glyph, (x-glyph.width//2, y-glyph.height//2), "#F4F4F4")
         else:
             draw.rounded_rectangle((*p(-49,-29),*p(49,36)),radius=px(12),fill="white")
             draw.rounded_rectangle((*p(-25,-43),*p(12,-22)),radius=px(5),fill="white")

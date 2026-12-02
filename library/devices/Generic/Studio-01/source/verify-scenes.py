@@ -50,8 +50,10 @@ if args.quarter_only:
             frame=np.asarray(Image.open(m.bezel_path(v,color)).convert('RGBA'))
             assert np.array_equal(frame[:,:,3],base[:,:,3]), (key,color,'silhouette mismatch')
             for mode in ('wallpaper','lockscreen'):
-                expected=np.asarray(m.project_texture(m.lockscreen.apply(source,screen_mode=mode),v))
-                actual=np.asarray(m.layer(args.wallpapers[0],key,'cover',color=color,screen_mode=mode))
+                screen_options = {"screen_mode": mode}
+                m.lockscreen.capture_datetime(screen_options)
+                expected=np.asarray(m.project_texture(m.lockscreen.apply(source,**screen_options),v))
+                actual=np.asarray(m.layer(args.wallpapers[0],key,'cover',color=color,**screen_options))
                 assert np.array_equal(actual[inside,:3],expected[inside]),(key,color,mode,'texture mismatch')
                 assert np.array_equal(actual[frame[:,:,3]==255,:3],frame[frame[:,:,3]==255,:3])
             print(f'PASS: {key}/{color}: shared geometry, wallpaper and lockscreen mapping')

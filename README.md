@@ -81,7 +81,7 @@
 | 纯壁纸 | 锁屏显示 |
 | :---: | :---: |
 | ![纯壁纸](library/devices/Generic/Studio-01/previews/screen-wallpaper.png) | ![锁屏显示](library/devices/Generic/Studio-01/previews/screen-lockscreen.png) |
-| 仅显示壁纸 | 显示日期、时间、状态栏、快捷按钮和手势指示条 |
+| 仅显示壁纸 | 显示生成时的本地日期和 24 小时时间，以及状态栏、快捷按钮和手势指示条 |
 
 两种预览使用同一张壁纸、同一台 `Silver`（银色）样机及相同构图，仅切换屏幕显示模式；默认使用纯壁纸。
 
