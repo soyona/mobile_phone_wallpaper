@@ -2,6 +2,7 @@
   "defaultMode": "wallpaper",
   "defaultClockStyle": "solid",
   "account": "",
+  "dateSuffix": "Zac in Beijing",
   "foreground": "auto",
   "statusBar": {
     "enabled": true,

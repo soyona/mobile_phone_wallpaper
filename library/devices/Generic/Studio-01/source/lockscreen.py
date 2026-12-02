@@ -77,6 +77,9 @@ def resolve_datetime(date, time):
     now = datetime.now()
     if date is None:
         date = f"{WEEKDAYS[now.weekday()]} {MONTHS[now.month - 1]} {now.day}"
+        suffix = CONFIG.get("dateSuffix", "")
+        if suffix:
+            date = f"{date} · {suffix}"
     if time is None:
         time = now.strftime("%H:%M")
     return date, time
