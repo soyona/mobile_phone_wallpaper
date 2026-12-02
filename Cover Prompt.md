@@ -103,7 +103,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-left --output "平放左倾.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-right --output "平放右倾.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld --output "手持.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --output "组合封面.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --screen-mode lockscreen --output "组合封面.png"
 ```
 
 上例为预渲染资产合成入口；正式任务应先输出至隔离工作目录，验收后再归档，避免直接覆盖既有发布记录。三维重渲后将同一命令中的脚本路径指向已验证的隔离资产目录。
@@ -190,7 +190,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 
 ## 锁屏显示（Studio-01）
 
-- 默认 `--screen-mode wallpaper`，保持纯壁纸；明确选择 `--screen-mode lockscreen` 时，显示配置中的账号、日期、时间、状态栏及两个快捷按钮；不显示底部导航条。
+- 默认 `--screen-mode wallpaper`，保持纯壁纸；明确选择 `--screen-mode lockscreen` 时，默认显示日期、时间、状态栏及两个快捷按钮，左上角账号留空；不显示底部导航条。
 - `--account`、`--date`、`--time` 可覆盖默认内容；未指定取 `lockscreen.json`。四种机身颜色和全部已支持视角共用同一锁屏模块。图标为程序原创绘制，字体由 Pillow 提供。布局、字号及默认值以 `lockscreen.json` 为准；具体校准与专项测试见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)，不复制 Apple 字体或图标。
 - 锁屏仅合成于适配后的屏幕纹理，随屏幕投影、蒙版、遮挡及平台缩放变化；不修改壁纸母版或机身资产。验收需检查文字可读性、开孔安全区、三机及手持遮挡；记录实际屏幕模式、账号、日期、时间。
-- 示例：`python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --account Zac --date "Mon Apr 22" --time "10:00" --output "锁屏宣传图.png"`
+- 示例：`python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --date "Mon Apr 22" --time "10:00" --output "锁屏宣传图.png"`
