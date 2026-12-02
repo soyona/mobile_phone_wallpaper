@@ -46,6 +46,7 @@
 | 设备规格、版本及资产映射 | `device.json` |
 | 使用说明 | `README.md` |
 | 原创三维网格 | `model/studio-01.obj` |
+| 摄影棚灯光 | `lighting.json` |
 | 三维材质 | `materials.json`、`model/studio-01*.mtl` |
 | 四色正面透明边框 | `bezels/front-{color}.png` |
 | 精准屏幕蒙版 | `masks/screen-mask.png` |
@@ -59,22 +60,21 @@
 | 斜视角边框与蒙版 | `scenes/three-quarter/`、`scenes/three-quarter-mirror/`、`scenes/three-quarter-upright-right/`、`scenes/three-quarter-upright-left/` |
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
-- 原创虚构设备；正式生产：`Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；场景支持正面、三分之四斜视角、多手机组合、平放、手持。
-- 设备资产内部参考画布 2160 × 3840（不限定平台交付画布）；屏幕显示矩形 1424 × 3096，左上角 (368, 372)；精确圆角及摄像头开孔由蒙版处理，以 `device.json` 为准。
-- 可用方式：`pre-rendered` 和 `studio-3d`；相同场景、资产及参数下应验证一致。
-- 三维渲染能力采用自带程序化网格渲染及摄影棚反射，并非完整的路径追踪或实物摄影。
+- **机身颜色**：`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）。单机用 `--color`，三机可用 `--colors` 按主图（中间）、左侧、右侧分别指定。
+- **屏幕显示**：`wallpaper`（纯壁纸，默认）和 `lockscreen`（锁屏）。锁屏支持 `solid`（实色，默认）和 `glass`（玻璃）时钟，默认按生成时的本地日期和时间显示。详见[锁屏显示](#锁屏显示studio-01)。
+- **合成与交付**：支持等比填充 `cover` 和完整适配 `contain`，默认使用 `pre-rendered`，可按需使用 `studio-3d` 重渲。输出支持 `xhs`、`master-3x4`、`master-9x16`，尺寸与验收见第 5 节。资产内部几何以 `device.json` 为准。
 
-| 视角／场景 | 参数标识 | Studio-01 状态 |
+| 视角／场景 | 参数标识 | 可用方式及特点 |
 | --- | --- | --- |
 | 正面 | `front` | 已验收，可生产 |
 | 三分之四斜视·倾斜 | `three-quarter`（露右侧）、`three-quarter-mirror`（露左侧） | 透视投影，带画面内旋转 |
 | 三分之四斜视·近直立 | `three-quarter-upright-right`（露右侧）、`three-quarter-upright-left`（露左侧） | 透视投影，机身长边接近竖直 |
 | 多手机组合 | `multi-device` | 已验收，可生产；中央正视主机在前，左右后层设备各向内转 40°，竖直并列、底部近齐，中央机身占组合宽约 44.2%；三张壁纸生成一张封面 |
-| 正面画面内左／右旋转 | `tilted-left` / `tilted-right` | 待开发及验收 |
 | 平放展示·左倾 | `flat-left`（兼容 `flat`） | 可生产；51° 斜向俯拍，机顶朝左，画面内旋转 -28°；每张壁纸对应一张宣传图 |
 | 平放展示·右倾 | `flat-right` | 可生产；51° 斜向俯拍，机顶朝右，画面内旋转 +28°；每张壁纸对应一张宣传图 |
 | 手持展示 | `handheld` | 可生产；右手正面竖持，使用独立手部前后景资产，腕部延伸至画布下沿，设备完整，屏幕可见面积不低于 95% |
-| 自定义三维旋转 | `rotation-x/y/z` | 模型具备旋转能力，宣传图生产需对应屏幕映射与场景验收 |
+
+左右方向以画面中可见的机身侧边为准。单独的正面画面内旋转和任意角度旋转暂未提供发布参数。各展示方式预览见 [README.md 的「4.3 展示方式」](README.md#43-展示方式)。
 
 ## 3. 壁纸嵌入
 
