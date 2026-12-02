@@ -1,5 +1,6 @@
 {
   "defaultMode": "wallpaper",
+  "defaultClockStyle": "solid",
   "account": "",
   "date": "Mon Apr 22",
   "time": "10:00",
@@ -15,53 +16,65 @@
     "camera": true
   },
   "layout": {
-    "accountCenter": [
-      0.18,
-      0.0344
+    "accountLeft": [
+      0.08,
+      0.026
     ],
-    "statusRight": 0.9,
-    "statusY": 0.0344,
+    "statusRight": 0.936,
+    "statusY": 0.026,
     "dateCenter": [
       0.5,
-      0.115
+      0.127
     ],
     "timeCenter": [
       0.5,
-      0.205
+      0.201
     ],
     "shortcutCenters": [
       [
-        0.19,
-        0.91
+        0.194,
+        0.906
       ],
       [
-        0.81,
-        0.91
+        0.806,
+        0.906
       ]
     ],
-    "accountFont": 66,
-    "dateFont": 76,
-    "timeFont": 390,
-    "accountWeight": 2,
-    "dateWeight": 2,
-    "timeWeight": 8,
-    "dateOpacity": 0.78,
-    "timeOpacity": 0.78,
-    "shortcutDiameter": 184,
+    "accountFont": 48,
+    "accountMaxWidth": 0.27,
+    "dateFont": 70,
+    "dateMaxWidth": 0.82,
+    "clockHeight": 0.1,
+    "clockReferenceWidth": 0.71,
+    "clockMaxWidth": 0.86,
+    "sideTextMaxWidth": 0.60,
+    "shortcutDiameter": 195,
+    "homeIndicator": {
+      "centerY": 0.989,
+      "width": 0.36,
+      "height": 0.005
+    },
     "statusIconSizes": {
       "signal": [
         64,
         48
       ],
       "wifi": [
-        65,
-        46
+        56,
+        42
       ],
       "battery": [
-        100,
+        92,
         46
       ]
     },
-    "statusGap": 25
+    "statusGap": 20
+  },
+  "clockMaterial": {
+    "solidOpacity": 0.98,
+    "glassFillOpacity": 0.24,
+    "glassEdgeOpacity": 0.22,
+    "glassEdgeWidth": 2,
+    "glassBlurRadius": 5
   }
 }

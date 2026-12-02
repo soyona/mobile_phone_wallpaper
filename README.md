@@ -79,9 +79,11 @@
 | 纯壁纸 | 锁屏显示 |
 | :---: | :---: |
 | ![纯壁纸](library/devices/Generic/Studio-01/previews/screen-wallpaper.png) | ![锁屏显示](library/devices/Generic/Studio-01/previews/screen-lockscreen.png) |
-| 仅显示壁纸 | 显示壁纸、账号、日期、时间、状态栏及快捷按钮 |
+| 仅显示壁纸 | 显示日期、时间、状态栏、快捷按钮和手势指示条 |
 
 两种预览使用同一张壁纸、同一台 `Silver`（银色）样机及相同构图，仅切换屏幕显示模式；默认使用纯壁纸。
+
+锁屏时钟支持 Solid（实色，默认）和 Glass（玻璃）。使用同一张壁纸对照 [Solid 预览](library/devices/Generic/Studio-01/previews/lockscreen-front.png) 和 [Glass 预览](library/devices/Generic/Studio-01/previews/lockscreen-glass.png)。
 
 **场景预览**
 

@@ -1,12 +1,43 @@
 """Original Studio-01 lock-screen graphics in local display coordinates."""
 import json
+from functools import lru_cache
 from pathlib import Path
-from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageStat
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageFont, ImageStat
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((ROOT / "lockscreen.json").read_text(encoding="utf-8-sig"))
 DEVICE = json.loads((ROOT / "device.json").read_text(encoding="utf-8-sig"))
 MODES = ("wallpaper", "lockscreen")
+CLOCK_STYLES = ("solid", "glass")
+
+
+@lru_cache(maxsize=32)
+def load_font(role, size):
+    candidates = {
+        "clock": ("timesbd.ttf", "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+                  "LiberationSerif-Bold.ttf", "DejaVuSerif-Bold.ttf"),
+        "label": ("segoeuib.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf"),
+        "cjk": ("msyhbd.ttc", "/System/Library/Fonts/PingFang.ttc",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+                "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Bold.ttc"),
+    }
+    for name in candidates[role]:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    if role == "label":
+        return ImageFont.load_default(size=size)
+    raise RuntimeError(f"No {role} font found. Install Times New Roman Bold or Liberation Serif Bold "
+                       "for the clock, and a supported CJK font for Chinese labels.")
+
+
+def text_mask(value, font):
+    left, top, right, bottom = font.getbbox(value)
+    mask = Image.new("L", (max(1, right-left), max(1, bottom-top)))
+    ImageDraw.Draw(mask).text((-left, -top), value, font=font, fill=255)
+    bounds = mask.getbbox()
+    return mask.crop(bounds) if bounds else None
 
 
 def add_arguments(parser):
@@ -14,19 +45,27 @@ def add_arguments(parser):
     parser.add_argument("--account", default=None)
     parser.add_argument("--date", default=None)
     parser.add_argument("--time", default=None)
+    parser.add_argument("--clock-style", choices=CLOCK_STYLES, default=None)
 
 
 def options(args):
-    return dict(screen_mode=args.screen_mode, account=args.account, date=args.date, time=args.time)
+    return dict(screen_mode=args.screen_mode, account=args.account, date=args.date,
+                time=args.time, clock_style=args.clock_style)
 
 
-def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None):
+def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, clock_style=None,
+          side_slot=False):
     if screen_mode == "wallpaper":
         return screen
     if screen_mode != "lockscreen":
         raise ValueError("Unknown screen mode")
     c = CONFIG
+    style = c["defaultClockStyle"] if clock_style is None else clock_style
+    if style not in CLOCK_STYLES:
+        raise ValueError(f"Unknown clock style: {style}")
     layout = c["layout"]
+    side_width = layout["sideTextMaxWidth"] if side_slot else 1
+    material = c["clockMaterial"]
     w, h = screen.size
     scale = w / DEVICE["screen"]["width"]
     base = screen.convert("RGBA")
@@ -47,34 +86,69 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None):
         crop = base.crop((max(0,a),max(0,b),min(w,e),min(h,f))).convert("L")
         return "#15191E" if ImageStat.Stat(crop).mean[0] > 150 else "#FFFFFF"
 
-    def label(value, xy, size, max_width, stroke=0, opacity=1.0):
-        if not value:
+    def composite(mask, position, paint, opacity=1.0):
+        alpha = mask.point(lambda value: round(value * opacity))
+        layer = Image.new("RGBA", mask.size, paint) if isinstance(paint, str) else paint
+        layer.putalpha(alpha)
+        overlay.alpha_composite(layer, position)
+
+    def label(value, xy, size, max_width, left_aligned=False):
+        if not value or not value.strip():
             return
         x, y = point(xy)
-        size = px(size)
-        font = ImageFont.load_default(size=size)
-        while draw.textlength(value, font=font) > max_width*w and size > 12:
-            size -= 2
-            font = ImageFont.load_default(size=size)
-        # Align the visible glyph bounds, not the font's ascender metrics.
-        weight = px(stroke)
-        l,t,r,b = draw.textbbox((0,0),value,font=font,anchor="mm",stroke_width=weight)
-        pos = (x-round((l+r)/2), y-round((t+b)/2))
-        box = draw.textbbox(pos,value,font=font,anchor="mm",stroke_width=weight+px(1))
-        fg = color(box)
-        edge = (0,0,0,105) if fg == "#FFFFFF" else (255,255,255,115)
-        fill = (*ImageColor.getcolor(fg, "RGB"), round(255 * opacity))
-        edge = (*edge[:3], round(edge[3] * opacity))
-        # The built-in original typeface retains its proportions; a same-color
-        # stroke tunes visual weight, with a fine contrasting outer edge.
-        draw.text(pos,value,font=font,anchor="mm",fill=fill,
-                  stroke_width=weight+px(1),stroke_fill=edge)
-        draw.text(pos,value,font=font,anchor="mm",fill=fill,
-                  stroke_width=weight,stroke_fill=fill)
+        role = "cjk" if any("\u2e80" <= char <= "\uffef" for char in value) else "label"
+        mask = text_mask(value, load_font(role, px(size)))
+        if mask is None:
+            return
+        ratio = min(1, max_width*w / mask.width)
+        mask = mask.resize((max(1, round(mask.width*ratio)), max(1, round(mask.height*ratio))),
+                           Image.Resampling.LANCZOS)
+        left = x if left_aligned else x-mask.width//2
+        top = y-mask.height//2
+        composite(mask, (left, top), color((left, top, left+mask.width, top+mask.height)))
 
-    label(c["account"] if account is None else account, layout["accountCenter"], layout["accountFont"], .22, layout["accountWeight"])
-    label(c["date"] if date is None else date, layout["dateCenter"], layout["dateFont"], .76, layout["dateWeight"], layout.get("dateOpacity", 1.0))
-    label(c["time"] if time is None else time, layout["timeCenter"], layout["timeFont"], .85, layout["timeWeight"], layout.get("timeOpacity", 1.0))
+    def clock(value):
+        if not value or not value.strip():
+            return
+        font = load_font("clock", px(420))
+        mask = text_mask(value, font)
+        if mask is None:
+            return
+        reference = text_mask("19:14", font)
+        target_width = layout["clockReferenceWidth"] * w * mask.width / reference.width
+        target_height = layout["clockHeight"] * h * mask.height / reference.height
+        ratio = min(1, min(layout["clockMaxWidth"], side_width) * w / target_width,
+                    layout["clockHeight"] * h / target_height)
+        mask = mask.resize((max(1, round(target_width*ratio)), max(1, round(target_height*ratio))),
+                           Image.Resampling.LANCZOS)
+        x, y = point(layout["timeCenter"])
+        left, top = x-mask.width//2, y-mask.height//2
+        box = (left, top, left+mask.width, top+mask.height)
+        fg = color(box)
+        if style == "solid":
+            composite(mask, (left, top), fg, material["solidOpacity"])
+            return
+
+        edge_width = px(material["glassEdgeWidth"])
+        blur_radius = px(material["glassBlurRadius"])
+        padding = edge_width + 3*blur_radius
+        padded = Image.new("L", (mask.width+2*padding, mask.height+2*padding))
+        padded.paste(mask, (padding, padding))
+        position = (left-padding, top-padding)
+        backdrop = base.crop((*position, box[2]+padding, box[3]+padding))
+        backdrop = backdrop.filter(ImageFilter.GaussianBlur(blur_radius))
+        tinted = Image.blend(backdrop, Image.new("RGBA", backdrop.size, fg),
+                             material["glassFillOpacity"])
+        composite(padded, position, tinted)
+        inner = padded.filter(ImageFilter.MinFilter(2*edge_width+1))
+        edge = ImageChops.subtract(padded, inner)
+        composite(edge, position, fg, material["glassEdgeOpacity"])
+
+    label(c["account"] if account is None else account, layout["accountLeft"],
+          layout["accountFont"], layout["accountMaxWidth"], left_aligned=True)
+    label(c["date"] if date is None else date, layout["dateCenter"],
+          layout["dateFont"], min(layout["dateMaxWidth"], side_width))
+    clock(c["time"] if time is None else time)
 
     status = c["statusBar"]
     if status["enabled"]:
@@ -104,21 +178,25 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None):
         x += widths[0]+gap
 
         if status["wifi"]:
-            icon = Image.new("RGBA",(120,100))
+            icon = Image.new("RGBA",(320,240))
             pen = ImageDraw.Draw(icon)
-            for r in (32,22,12):
-                pen.arc((60-r,50-r,60+r,50+r),220,320,fill=fg,width=6)
-            pen.ellipse((56,50,64,58),fill=fg)
+            cx, cy = 160, 210
+            for radius in (180, 120):
+                pen.arc((cx-radius, cy-radius, cx+radius, cy+radius),
+                        225, 315, fill=fg, width=29)
+            pen.pieslice((cx-60, cy-60, cx+60, cy+60), 225, 315, fill=fg)
             place(icon,"wifi",x)
         x += widths[1]+gap
 
         icon = Image.new("RGBA",(120,80))
         pen = ImageDraw.Draw(icon)
-        pen.rounded_rectangle((4,20,95,60),radius=10,outline=fg,width=4)
+        pen.rounded_rectangle((4,20,95,60),radius=12,fill="#818181")
         pen.rounded_rectangle((99,33,105,47),radius=3,fill=fg)
         charge = max(0,min(100,status["battery"]))
         if charge:
-            pen.rounded_rectangle((12,28,12+75*charge/100,52),radius=4,fill=fg)
+            fill = Image.new("RGBA", icon.size)
+            ImageDraw.Draw(fill).rectangle((4,20,4+91*charge/100,60),fill=fg)
+            icon.paste(fill, (0,0), ImageChops.multiply(icon.getchannel("A"), fill.getchannel("A")))
         place(icon,"battery",x)
 
     for name, location in zip(("flashlight","camera"),layout["shortcutCenters"]):
@@ -126,7 +204,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None):
             continue
         x,y = point(location)
         r = px(layout["shortcutDiameter"]/2)
-        draw.ellipse((x-r,y-r,x+r,y+r),fill=(25,29,35,150),outline=(255,255,255,125),width=px(3))
+        draw.ellipse((x-r,y-r,x+r,y+r),fill=(28,28,28,145),outline=(255,255,255,85),width=px(2))
         def p(a,b): return x+px(a) if a>=0 else x-px(-a),y+px(b) if b>=0 else y-px(-b)
         if name=="flashlight":
             draw.polygon([p(-28,-37),p(28,-37),p(17,-13),p(15,46),p(-15,46),p(-17,-13)],fill="white")
@@ -136,5 +214,13 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None):
             draw.rounded_rectangle((*p(-49,-29),*p(49,36)),radius=px(12),fill="white")
             draw.rounded_rectangle((*p(-25,-43),*p(12,-22)),radius=px(5),fill="white")
             draw.ellipse((*p(-22,-20),*p(22,24)),fill="#30343B")
-            draw.ellipse((*p(-13,-11),*p(13,15)),outline="white",width=px(3))
+            draw.ellipse((*p(-9,-7),*p(9,11)),fill="white")
+            draw.ellipse((*p(25,-18),*p(34,-9)),fill="#30343B")
+
+    home = layout["homeIndicator"]
+    x, y = point((.5, home["centerY"]))
+    half_width = round(w*home["width"]/2)
+    half_height = max(1, round(h*home["height"]/2))
+    box = (x-half_width, y-half_height, x+half_width, y+half_height)
+    draw.rounded_rectangle(box, radius=half_height, fill=color(box))
     return Image.alpha_composite(base,overlay).convert("RGB")

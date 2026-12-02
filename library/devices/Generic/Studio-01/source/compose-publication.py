@@ -26,7 +26,7 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
     if view=='multi-device':
         # Preserve the approved inward-fan positions and occlusion; fit group width.
         for slot in m.VIEWS[view]['layers']:
-            im=m.layer(paths[slot['input']],slot['view'],fit,slot.get('textureCentering',(.5,.5)),chosen[slot['input']],**screen_options)
+            im=m.slot_layer(paths,slot,fit,chosen,**screen_options)
             w,h=round(m.W*slot['scale']),round(m.H*slot['scale'])
             im=im.resize((w,h),Image.Resampling.LANCZOS)
             cx,cy=slot['center']

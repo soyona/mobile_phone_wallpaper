@@ -70,15 +70,15 @@ python source/compose-scenes.py --build-assets
 
 ## 独立锁屏显示
 
-`lockscreen.json` 管理布局与默认内容，`source/lockscreen.py` 在屏幕本地坐标中绘制，与模型、材质、光线、边框及场景配置解耦。默认纯壁纸；选择 `--screen-mode lockscreen` 后显示 `lockscreen.json` 中的默认账号、信号、Wi-Fi、满电、Mon Apr 22、10:00、手电筒、相机。可使用 `--account`、`--date`、`--time` 覆盖合成内容。前景颜色依据壁纸局部亮度自动选择，快捷按钮使用半透明深色底及白色图标。使用 Pillow 内置可缩放字体（Pillow >= 10.1），无需复制系统字体。顶部状态栏与账号对齐胶囊开孔中心，文字按可见字形居中，账号、日期、时间分别配置字号和字重，日期与时间可分别配置不透明度，让壁纸纹理透过字形；屏幕圆角与摄像头安全区须通过蒙版检查。默认内容及实际布局参数以 `lockscreen.json` 为准。
+`lockscreen.json` 管理布局、时钟材质和默认内容，`source/lockscreen.py` 在屏幕局部坐标内绘制，再由场景合成脚本投影。时钟按实际可见字形校准，以 `19:14` 为宽高基准，其他数字按字形比例排版。Solid 使用高对比度填充，Glass 在字形内混合局部模糊的壁纸与前景色，再叠加细轮廓。日期、运营商、状态栏、快捷按钮和手势指示条在两种样式中共用。
+
+时钟优先使用系统 Times New Roman Bold，回退到 Liberation Serif Bold 或 DejaVu Serif Bold。日期及运营商优先使用 Segoe UI Bold，含中文时使用系统 Microsoft YaHei Bold、PingFang 或 Noto Sans CJK Bold。Linux 环境需安装可用的衬线字库，使用中文参数时还需安装 Noto Sans CJK Bold。字体从本机读取。三机组合在两侧设备上收窄日期与时钟，给中间机身的遮挡留出余量。宣传图选项见 [Cover Prompt](../../../../Cover%20Prompt.md)。
 
 适用于全部颜色和已支持场景，包括 `master-9x16`、`master-3x4`、`xhs`。预览位于 `previews/lockscreen-*.png`；运行 `python source/verify-lockscreen.py` 验证锁屏及场景兼容性。原始壁纸、屏幕蒙版和预渲染资产不变。
 
 ### 状态栏布局参考
 
-参考 Apple 官方 [iOS 27 UI Kit — iPhone 18 Pro Max / Dark Background](https://www.sketch.com/s/04c24d8b-38fb-4afb-8836-36617e022f02/f/E56598F0-1F13-4C76-B3D6-2B4BDFCA0046#Inspect)，Inspect 实测画板 440 × 62、右组中心 Y=32.495、图标间距 8；Cellular 20.32 × 16.33（含顶部内边距）、Wi-Fi 20.67 × 15.33、Battery 32 × 15，图标组右缘距画板右边 43.76。以上为设计稿单位，仅作比例参考，不作为设备物理像素或官方锁屏规范。
-
-Studio-01 使用原创图标，独立校准屏幕局部坐标：中心 Y=3.44%（约 107 px），右缘 X=90%（约 1282 px），信号 64 × 48、Wi-Fi 65 × 46、电量 100 × 46、间距 25 px；账号中心 X=18%，与状态栏均对齐胶囊开孔中心；状态组位于开孔右侧，横向间隔至少 30 px。日期中心 Y=11.5%，时间中心 Y=20.5%，底部快捷按钮保持 Y=91%。图标实际可见包围框居中对齐，原字体及屏幕投影不变。测试校验各图标尺寸、中心、间距及蒙版安全区。
+布局以用户提供的 Solid、Glass 真机截图为视觉参考，在 Studio-01 屏幕局部坐标内校准。运营商按左侧边距定位，信号、Wi-Fi 和电池图标作为一组靠右定位。电池图标用填充比例表示电量。专项校验检查图标边界、两种时钟的像素差异、圆角及开孔安全区。实际坐标与材质取值见 `lockscreen.json`。
 
 ## 底部三维结构
 
