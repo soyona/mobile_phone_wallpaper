@@ -59,6 +59,9 @@
     "supportedViews": [
       "front",
       "three-quarter",
+      "three-quarter-mirror",
+      "three-quarter-upright-right",
+      "three-quarter-upright-left",
       "multi-device",
       "flat",
       "flat-left",

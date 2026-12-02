@@ -275,6 +275,13 @@
     "flat-right": {
       "rig": "flat",
       "mirrorX": true
+    },
+    "three-quarter-upright-right": {
+      "rig": "three-quarter"
+    },
+    "three-quarter-upright-left": {
+      "rig": "three-quarter",
+      "mirrorX": true
     }
   },
   "response": {

@@ -37,7 +37,6 @@
       "cameraY": 0
     },
     "three-quarter-mirror": {
-      "internal": true,
       "count": 1,
       "rotation": [
         -10,
@@ -197,6 +196,36 @@
         1140
       ],
       "handUnderlay": "scenes/handheld/hand-underlay.png"
+    },
+    "three-quarter-upright-right": {
+      "count": 1,
+      "rotation": [
+        0,
+        -34,
+        0
+      ],
+      "scale": 0.95,
+      "bezel": "scenes/three-quarter-upright-right/bezel.png",
+      "mask": "scenes/three-quarter-upright-right/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 8600,
+      "cameraY": 0
+    },
+    "three-quarter-upright-left": {
+      "count": 1,
+      "rotation": [
+        0,
+        34,
+        0
+      ],
+      "scale": 0.95,
+      "bezel": "scenes/three-quarter-upright-left/bezel.png",
+      "mask": "scenes/three-quarter-upright-left/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 8600,
+      "cameraY": 0
     }
   },
   "defaultColor": "silver",
