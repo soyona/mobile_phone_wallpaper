@@ -1,0 +1,238 @@
+{
+  "id": "Studio-01",
+  "version": "2.1.0",
+  "brand": "Generic",
+  "fictional": true,
+  "variant": "front-silver",
+  "orientation": "portrait",
+  "view": "orthographic-front",
+  "canvas": {
+    "width": 2160,
+    "height": 3840
+  },
+  "body": {
+    "x": 318,
+    "y": 323.7,
+    "width": 1524,
+    "height": 3192.6,
+    "cornerRadius": 299,
+    "cornerExponent": 2.425
+  },
+  "screen": {
+    "x": 368,
+    "y": 372,
+    "width": 1424,
+    "height": 3096,
+    "cornerRadius": 246,
+    "camera": {
+      "cx": 1172,
+      "cy": 479,
+      "radius": 37
+    },
+    "cornerExponent": 2.5
+  },
+  "assets": {
+    "bezel": "bezels/front-silver.png",
+    "mask": "masks/screen-mask.png",
+    "preview": "previews/scene-front.png",
+    "renderer": "source/render-3d.py",
+    "model": "model/studio-01.obj",
+    "modelMaterial": "model/studio-01.mtl",
+    "geometryPreview": "previews/three-quarter-geometry.png",
+    "sceneConfig": "scenes.json",
+    "sceneComposer": "source/compose-scenes.py",
+    "sceneVerifier": "source/verify-scenes.py",
+    "publicationComposer": "source/compose-publication.py",
+    "lightingVerifier": "source/verify-lighting.py",
+    "lockscreenConfig": "lockscreen.json",
+    "lockscreenRenderer": "source/lockscreen.py",
+    "lockscreenVerifier": "source/verify-lockscreen.py",
+    "cameraVerifier": "source/verify-camera.py"
+  },
+  "composition": {
+    "defaultFit": "cover",
+    "alternativeFit": "contain",
+    "background": "#000000",
+    "resampling": "Lanczos",
+    "screenMask": "white=wallpaper, black=excluded, gray=antialiased edge",
+    "sceneVersion": "1.2.0",
+    "supportedViews": [
+      "front",
+      "three-quarter",
+      "three-quarter-mirror",
+      "three-quarter-upright-right",
+      "three-quarter-upright-left",
+      "multi-device",
+      "flat",
+      "flat-left",
+      "flat-right",
+      "handheld"
+    ],
+    "publicationProfiles": {
+      "xhs": [
+        1080,
+        1440
+      ],
+      "master-3x4": [
+        2160,
+        2880
+      ],
+      "master-9x16": [
+        2160,
+        3840
+      ]
+    },
+    "screenModes": [
+      "wallpaper",
+      "lockscreen"
+    ],
+    "defaultScreenMode": "wallpaper"
+  },
+  "material": {
+    "finish": "fine bead-blasted satin metal (Silver, Black, Glacier, Burgundy); deterministic isotropic 3D micrograin, roughness and surface-normal variation, restrained oxide reflection, softened machined bevels, neutral graphite gasket and optical glass",
+    "frontRim": "22 canvas px colored metal, 3 px graphite gasket, remaining inset neutral dark glass; body and screen outlines unchanged",
+    "studioLighting": "finite camera-relative area-light rigs per view, mirrored counterparts; directional fill and soft oxide reflection calibrated by metal color; perspective eye direction evaluated per surface point; original panel reflections retained at reduced weight",
+    "rendering": "true 3D mesh with interpolated normals and depth-tested rasterization; direct analytic reflection, not full path tracing",
+    "microtexture": {
+      "coordinates": "deterministic isotropic 3D value noise in object space",
+      "configuration": "materials.json#surface",
+      "roughnessByColor": "materials.json#presets",
+      "scope": "metal side, satin front and buttons, machined edge; excludes screen, gasket and lens"
+    }
+  },
+  "model3d": {
+    "meshFormat": "OBJ/MTL",
+    "coordinates": "Y-up, Z-forward, 1 unit = 100 canvas px",
+    "bodyThickness": 170.96,
+    "bodyWidth": 1524,
+    "frontCamera": "orthographic",
+    "frontSupersampling": 1.5,
+    "angledVerificationSupersampling": 2,
+    "referenceMillimeters": {
+      "width": 78,
+      "height": 163.4,
+      "depth": 8.75
+    }
+  },
+  "defaultColor": "silver",
+  "bottomAssembly": {
+    "depthCenter": -54,
+    "port": {
+      "width": 198,
+      "height": 64,
+      "depth": 19,
+      "bevel": 5,
+      "tongueWidth": 148,
+      "tongueHeight": 12
+    },
+    "grille": {
+      "centers": [
+        -426,
+        -379,
+        -332,
+        -285,
+        -238,
+        238,
+        285,
+        332,
+        379,
+        426
+      ],
+      "radius": 16,
+      "depth": 15,
+      "bevel": 2
+    },
+    "screws": {
+      "centers": [
+        -151,
+        151
+      ],
+      "radius": 14,
+      "depth": 8,
+      "bevel": 2
+    },
+    "units": "model canvas pixels; original generic reference proportions"
+  },
+  "supportedColors": [
+    "silver",
+    "black",
+    "glacier",
+    "burgundy"
+  ],
+  "materialConfig": "materials.json",
+  "colorAssets": {
+    "silver": {
+      "front": "bezels/front-silver.png",
+      "modelMaterial": "model/studio-01.mtl"
+    },
+    "black": {
+      "front": "bezels/front-black.png",
+      "modelMaterial": "model/studio-01-black.mtl"
+    },
+    "glacier": {
+      "front": "bezels/front-glacier.png",
+      "modelMaterial": "model/studio-01-glacier.mtl"
+    },
+    "burgundy": {
+      "front": "bezels/front-burgundy.png",
+      "modelMaterial": "model/studio-01-burgundy.mtl"
+    }
+  },
+  "lightingConfig": "lighting.json",
+  "cameraAssembly": {
+    "description": "Front optical module: horizontal capsule with internal circular lens. Dimensions in model canvas pixels.",
+    "profile": [
+      [
+        37.0,
+        33.8,
+        0,
+        "camera_seal"
+      ],
+      [
+        34.104,
+        35,
+        35,
+        "camera_seal"
+      ],
+      [
+        30.887,
+        35.4,
+        0,
+        "camera_baffle"
+      ],
+      [
+        28.152,
+        34.3,
+        -35,
+        "camera_recess"
+      ],
+      [
+        22.2,
+        34,
+        0,
+        "camera_glass"
+      ],
+      [
+        12.87,
+        36.2,
+        24,
+        "camera_glass"
+      ],
+      [
+        1.609,
+        37.5,
+        0,
+        "camera_glass"
+      ]
+    ],
+    "reference": "Apple/iPhone-18-Pro-Max/official/front-silver.png: approximate capsule bounds (595,110)-(875,216), lens center (821,164), outer optical diameter 69 px, normalized to Studio-01 body. Independent model and shader, no official pixels used.",
+    "aperture": {
+      "x": 931,
+      "y": 421,
+      "width": 300,
+      "height": 115,
+      "radius": 57.5,
+      "planeZ": 33.4
+    }
+  }
+}

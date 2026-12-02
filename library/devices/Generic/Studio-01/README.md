@@ -1,6 +1,6 @@
 # Studio-01 通用样机
 
-默认生产视角为 front、three-quarter、multi-device、flat（flat-left）、flat-right、handheld。使用 source/compose-publication.py，参数与 Cover Prompt 一致。
+生产视角包括 front、四种三分之四斜视、multi-device、flat（flat-left）、flat-right、handheld。使用 source/compose-publication.py，参数与 Cover Prompt 一致。
 
 ## 几何基准
 
@@ -9,7 +9,7 @@
 - 左侧三键、右侧一键的位置及长度取自正视轮廓。键帽在侧面平面内建模，分为暗色底座、斜边与按压面。键帽厚度、玻璃截面及银色表面受光为原创近似。前摄使用独立胶囊形光学模块，详见「前置摄像头光学结构」。
 - 模型范围为当前正面及前侧视角的展示面。屏幕、镜头遮挡、银框均通过同一网格的深度测试生成。Apple 样机仅作测量参考，运行合成不需要该文件。
 
-- 三分之四斜视及内部镜像视角使用有限距离透视投影，旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡及平台输出。
+- 四种三分之四斜视使用有限距离透视投影，倾斜方向沿用原预设，近直立方向仅绕竖轴转 ±34°。旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡及平台输出。
 
 ## 重建
 
@@ -95,5 +95,5 @@ python source/compose-scenes.py --build-assets
 - 参考项目内 Apple iPhone-18-Pro-Max 官方正面 PNG 的胶囊形黑色光学区域、镜头位置、遮光环、镜片层次及冷色镀膜反射；采用独立三维网格和材质，不使用官方像素素材。
 - `device.json#cameraAssembly.aperture` 管理横向胶囊开孔，矩形包围框 (931, 421, 300, 115)，圆角半径 57.5 px；内部镜头中心 (1172, 479)，直径 74 px。参数按参考 PNG 机身归一化比例测量换算。
 - `device.json#cameraAssembly.profile` 管理内部镜头七级三维剖面，`materials.json#cameraOptics` 管理黑色光学区域、遮光环、内凹暗面及镜片材质。冷青、蓝紫反射随三维法线和视角变化。
-- 四种机身色、七个原生视角使用同一光学模块；开孔蒙版由三维深度测试生成，保留屏幕外轮廓与锁屏安全区。
+- 四种机身色、九个原生视角使用同一光学模块；开孔蒙版由三维深度测试生成，保留屏幕外轮廓与锁屏安全区。
 - 快速重建：`python source/verify-camera.py --rebuild`；验收：`python source/verify-camera.py`。检查图：`previews/camera-detail.png`、`previews/camera-lockscreen.png`。

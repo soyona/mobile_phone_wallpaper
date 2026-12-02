@@ -19,7 +19,7 @@
 | `library/devices/Generic/Studio-01/model/` | 三维网格 OBJ 和材质 MTL。 |
 | `library/devices/Generic/Studio-01/bezels/` | 正面透明设备边框。 |
 | `library/devices/Generic/Studio-01/masks/` | 正面屏幕蒙版。 |
-| `library/devices/Generic/Studio-01/scenes/` | 展示场景边框、投影蒙版及独立手部素材，包含 `three-quarter/`、`three-quarter-mirror/`、`fan-left/`、`fan-right/`、`flat/`（左倾）、`flat-right/`（右倾）、`handheld/`（独立手部前后景资产）。 |
+| `library/devices/Generic/Studio-01/scenes/` | 展示场景边框、投影蒙版及独立手部素材，包含 `three-quarter/`、`three-quarter-mirror/`、`three-quarter-upright-right/`、`three-quarter-upright-left/`、`fan-left/`、`fan-right/`、`flat/`（左倾）、`flat-right/`（右倾）、`handheld/`（独立手部前后景资产）。 |
 | `library/devices/Generic/Studio-01/source/` | 建模、渲染、壁纸合成和场景校验脚本；平台交付入口为 `compose-publication.py`。 |
 | `library/devices/Generic/Studio-01/previews/` | 当前样机的几何检查图和场景预览。 |
 | `sets/_template/` | 新作品组模板，含 `记录.md`、`sources/`、`wallpapers/` 和 `publish/`。 |

@@ -205,11 +205,13 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
             glyph = icon.crop(bounds).resize((width,height),Image.Resampling.LANCZOS)
             overlay.alpha_composite(glyph,(left,y-height//2))
 
-        icon = Image.new("RGBA",(120,80))
+        icon = Image.new("RGBA",(172,120))
         pen = ImageDraw.Draw(icon)
-        for i in range(4):
-            pen.rounded_rectangle((4+i*15,65-(13+i*10),14+i*15,65),
-                radius=3,fill=fg if i<status["signal"] else (128,128,128,150))
+        for i, height in enumerate((36, 48, 61, 76)):
+            left = 46*i
+            fill = fg if i < status["signal"] else (128, 128, 128, 150)
+            pen.rounded_rectangle((left, 76-height, left+32, 75), radius=10, fill=fill)
+            pen.rounded_rectangle((left, 90, left+32, 119), radius=9, fill=fill)
         place(icon,"signal",x)
         x += widths[0]+gap
 

@@ -57,7 +57,7 @@
 | --- | --- |
 | 4.1 机身颜色 | `Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色） |
 | 4.2 屏幕显示 | 纯壁纸、锁屏显示 |
-| 4.3 展示方式 | 正面、三分之四斜视、多手机组合、平放（左倾／右倾）、手持 |
+| 4.3 展示方式 | 正面、三分之四斜视（倾斜／近直立，均支持左右侧）、多手机组合、平放（左倾／右倾）、手持 |
 | 4.4 渲染方式 | 预渲染资产合成、三维摄影棚渲染 |
 
 ### 4.1 机身颜色
@@ -89,11 +89,22 @@
 
 ### 4.3 展示方式
 
-| 正面 | 三分之四斜视 | 多手机组合 |
+三分之四斜视同时展示正面屏幕与一侧机身。侧边方向按成图中可见的机身侧边命名。近直立视角保留左右透视，机身长边更接近竖直。
+
+| 三分之四斜视 | 露右侧 | 露左侧 |
+| --- | :---: | :---: |
+| 近直立 | `three-quarter-upright-right` | `three-quarter-upright-left` |
+| | ![近直立露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-upright-right.png) | ![近直立露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-upright-left.png) |
+| 倾斜 | `three-quarter` | `three-quarter-mirror` |
+| | ![倾斜露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter.png) | ![倾斜露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-mirror.png) |
+
+| 正面 | 多手机组合 | 手持 |
 | :---: | :---: | :---: |
-| ![正面](library/devices/Generic/Studio-01/previews/lockscreen-front.png) | ![三分之四斜视](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter.png) | ![多手机组合](library/devices/Generic/Studio-01/previews/lockscreen-multi-device.png) |
-| 平放左倾 | 平放右倾 | 手持 |
-| ![平放左倾](library/devices/Generic/Studio-01/previews/lockscreen-flat-left.png) | ![平放右倾](library/devices/Generic/Studio-01/previews/lockscreen-flat-right.png) | ![手持](library/devices/Generic/Studio-01/previews/lockscreen-handheld.png) |
+| ![正面](library/devices/Generic/Studio-01/previews/lockscreen-front.png) | ![多手机组合](library/devices/Generic/Studio-01/previews/lockscreen-multi-device.png) | ![手持](library/devices/Generic/Studio-01/previews/lockscreen-handheld.png) |
+
+| 平放左倾 | 平放右倾 |
+| :---: | :---: |
+| ![平放左倾](library/devices/Generic/Studio-01/previews/lockscreen-flat-left.png) | ![平放右倾](library/devices/Generic/Studio-01/previews/lockscreen-flat-right.png) |
 
 单独制作宣传图时，可发送：
 

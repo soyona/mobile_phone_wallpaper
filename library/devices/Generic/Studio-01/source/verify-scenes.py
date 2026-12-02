@@ -12,11 +12,13 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 p=argparse.ArgumentParser()
 p.add_argument('wallpapers',nargs=3,type=Path)
 p.add_argument('--colors-only',action='store_true',help='Validate all color assets and render a publication contact sheet')
-p.add_argument('--quarter-only',action='store_true',help='Validate both perspective three-quarter views, shared masks and projected texture')
+p.add_argument('--quarter-only',action='store_true',help='Validate all perspective three-quarter views, shared masks and projected texture')
 p.add_argument('--front-reference',type=Path)
 p.add_argument('--sample-directory',type=Path,default=root/'previews')
 args=p.parse_args()
 W,H=m.W,m.H;S=m.S;views=m.VIEWS
+QUARTER_VIEWS=('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left')
+
 if args.quarter_only:
     import tempfile
     pub=m.load_module('studio_publication','compose-publication.py')
@@ -24,7 +26,7 @@ if args.quarter_only:
     points=np.array([[0,0],[sw,0],[sw,sh],[0,sh]],dtype=float)
     samples=np.array([[130,180],[sw-130,180],[710,1583],[130,sh-180]],dtype=float)
     source=m.fit_texture(args.wallpapers[0],'cover')
-    for key in ('three-quarter','three-quarter-mirror'):
+    for key in QUARTER_VIEWS:
         v=views[key]; assert v['mapping']=='perspective' and v['cameraDistance']>0
         r=m.rotation(v); d=v['cameraDistance']; eye=v.get('cameraY',0); scale=v['scale']
         def direct(uv):
@@ -33,8 +35,12 @@ if args.quarter_only:
             return (cam[:,:2]-[0,eye])*scale*d/(d-cam[:,2,None])+[W/2,H/2+eye*scale]
         corners=direct(points); length=np.linalg.norm(np.roll(corners,-1,axis=0)-corners,axis=1)
         assert 1.05 < max(length[1],length[3])/min(length[1],length[3]) < 1.15
-        assert 1.02 < max(length[0],length[2])/min(length[0],length[2]) < 1.10
-        assert (length[1]>length[3]) == (key=='three-quarter'), 'Near and far sides reversed'
+        if 'upright' in key:
+            assert np.isclose(length[0],length[2])
+            assert np.max(np.abs(corners[[2,3],0]-corners[[1,0],0]))/max(length[1],length[3]) < .03
+        else:
+            assert 1.02 < max(length[0],length[2])/min(length[0],length[2]) < 1.10
+        assert (length[1]>length[3]) == (key in ('three-quarter','three-quarter-upright-right')), 'Near and far sides reversed'
         inv=np.linalg.inv(m.projection_matrix(v)); q=direct(samples)
         back=np.column_stack((q,np.ones(len(q))))@inv.T
         assert np.allclose(back[:,:2]/back[:,2,None],samples,atol=1e-6)
@@ -59,11 +65,12 @@ if args.quarter_only:
             print(f'PASS: {key}/{color}: shared geometry, wallpaper and lockscreen mapping')
         print(f'PASS: {key}: right/left={length[1]/length[3]:.4f}, top/bottom={length[0]/length[2]:.4f}, camera occluded, body fully in canvas')
     with tempfile.TemporaryDirectory() as tmp:
-        for profile,size in pub.PROFILES.items():
-            out=Path(tmp)/f'{profile}.png'
-            pub.compose(args.wallpapers[:1],out,'three-quarter',profile=profile,screen_mode='lockscreen')
-            with Image.open(out) as im:assert im.size==size and im.mode=='RGB'
-    print('PASS: both perspective views, eight color assets, wallpaper/lockscreen and all publication profiles')
+        for key in QUARTER_VIEWS:
+            for profile,size in pub.PROFILES.items():
+                out=Path(tmp)/f'{key}-{profile}.png'
+                pub.compose(args.wallpapers[:1],out,key,profile=profile,screen_mode='lockscreen')
+                with Image.open(out) as im:assert im.size==size and im.mode=='RGB'
+    print('PASS: four perspective views, sixteen color assets, wallpaper/lockscreen and all publication profiles')
     sys.exit(0)
 
 if args.colors_only:
@@ -74,7 +81,7 @@ if args.colors_only:
     lighting_qa.run(args.sample_directory)
     for wallpaper in args.wallpapers:
         with Image.open(wallpaper) as im:assert im.size==(W,H) and im.mode=='RGB'
-    for key in ('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right'):
+    for key in ('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','fan-left','fan-right','flat','flat-right'):
         view=views[key]
         with Image.open(m.bezel_path(view)) as image:
             silver=np.asarray(image.convert('RGBA'))
@@ -190,7 +197,7 @@ if args.colors_only:
             except ValueError:pass
             else:raise AssertionError('Invalid colors accepted')
     grid.save(args.sample_directory/'color-scenes.png')
-    print('PASS: 28 bezel assets, 24 XHS scenes, mixed colors, default Silver, 4K screen pixels, invalid-color rejection')
+    print('PASS: 36 bezel assets, 24 XHS scenes, mixed colors, default Silver, 4K screen pixels, invalid-color rejection')
     sys.exit(0)
 
 assert views['flat-left']==views['flat'], 'flat must remain compatible with flat-left'
@@ -203,7 +210,7 @@ for key in ['front','three-quarter','multi-device','flat','flat-right','handheld
 if args.front_reference:
     assert (args.sample_directory/'scene-front.png').read_bytes()==args.front_reference.read_bytes()
     print('PASS: front output bit-identical to accepted production reference')
-for key in ('three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right'):
+for key in ('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','fan-left','fan-right','flat','flat-right'):
     view=views[key]
     f=np.asarray(Image.open(root/view['bezel']).convert('RGBA'))
     mask=np.asarray(Image.open(root/view['mask']).convert('L'))

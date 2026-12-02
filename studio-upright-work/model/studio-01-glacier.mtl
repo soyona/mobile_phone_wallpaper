@@ -1,0 +1,105 @@
+newmtl silver_satin
+Kd 0.65 0.78 0.99
+Ks 0.6 0.6 0.6
+Pm 1
+Pr 0.39
+Ns 183.000
+
+newmtl silver_polished
+Kd 0.83 0.93 1.0
+Ks 0.6 0.6 0.6
+Pm 1
+Pr 0.27
+Ns 219.000
+
+newmtl metal_side
+Kd 0.61 0.73 0.94
+Ks 0.6 0.6 0.6
+Pm 1
+Pr 0.4
+Ns 180.000
+
+newmtl graphite_gasket
+Kd 0.024 0.024 0.025
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.4
+Ns 180.000
+
+newmtl dark_glass
+Kd 0.008 0.008 0.009
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.17
+Ns 249.000
+
+newmtl camera_seal
+Kd 0.012 0.012 0.014
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.5
+Ns 150.000
+
+newmtl camera_baffle
+Kd 0.006 0.007 0.009
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.46
+Ns 162.000
+
+newmtl camera_recess
+Kd 0.003 0.004 0.006
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.38
+Ns 186.000
+
+newmtl camera_glass
+Kd 0.004 0.006 0.012
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.12
+Ns 264.000
+
+newmtl camera_window
+Kd 0.001 0.001 0.0015
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.58
+Ns 126.000
+
+newmtl recess
+Kd 0.009 0.011 0.014
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.48
+Ns 156.000
+
+newmtl port_wall
+Kd 0.012 0.014 0.017
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.45
+Ns 165.000
+
+newmtl port_floor
+Kd 0.003 0.004 0.006
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.65
+Ns 105.000
+
+newmtl port_tongue
+Kd 0.055 0.06 0.067
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.38
+Ns 186.000
+
+newmtl screw_head
+Kd 0.42 0.43 0.45
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.24
+Ns 228.000
+

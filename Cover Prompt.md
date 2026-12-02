@@ -17,7 +17,7 @@
 | 样机类型 | 原创三维模型（3D） | 依据资产元数据确认；不能将虚构设备标为真实品牌 |
 | 机身颜色 | `Silver`（银色） | 支持 `Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；三机组合可分别指定中间（主图）、左侧、右侧颜色 |
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
-| 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`；只能选用已验收场景 |
+| 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
 | 背景颜色 | `#000000`（纯黑） | 可指定其他纯色，例如 `#FFFFFF`；以实际程序能力为准 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
@@ -56,7 +56,7 @@
 | 平台比例适配 | `source/compose-publication.py` |
 | 手持场景素材 | `scenes/handheld/`、`source/build-handheld.py` |
 | 平放透视边框与蒙版 | `scenes/flat/`（左倾）、`scenes/flat-right/`（右倾） |
-| 斜视角边框与蒙版 | `scenes/three-quarter/`、`scenes/three-quarter-mirror/` |
+| 斜视角边框与蒙版 | `scenes/three-quarter/`、`scenes/three-quarter-mirror/`、`scenes/three-quarter-upright-right/`、`scenes/three-quarter-upright-left/` |
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
 - 原创虚构设备；正式生产：`Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；场景支持正面、三分之四斜视角、多手机组合、平放、手持。
@@ -67,9 +67,10 @@
 | 视角／场景 | 参数标识 | Studio-01 状态 |
 | --- | --- | --- |
 | 正面 | `front` | 已验收，可生产 |
-| 三分之四斜视角 | `three-quarter` | 已验收，可生产；真实透视投影，设备、壁纸和锁屏映射一致；每张壁纸对应一张宣传图 |
+| 三分之四斜视·倾斜 | `three-quarter`（露右侧）、`three-quarter-mirror`（露左侧） | 透视投影，带画面内旋转 |
+| 三分之四斜视·近直立 | `three-quarter-upright-right`（露右侧）、`three-quarter-upright-left`（露左侧） | 透视投影，机身长边接近竖直 |
 | 多手机组合 | `multi-device` | 已验收，可生产；中央正视主机在前，左右后层设备各向内转 40°，竖直并列、底部近齐，中央机身占组合宽约 44.2%；三张壁纸生成一张封面 |
-| 向左／右倾斜 | `tilted-left` / `tilted-right` | 待开发及验收 |
+| 正面画面内左／右旋转 | `tilted-left` / `tilted-right` | 待开发及验收 |
 | 平放展示·左倾 | `flat-left`（兼容 `flat`） | 可生产；51° 斜向俯拍，机顶朝左，画面内旋转 -28°；每张壁纸对应一张宣传图 |
 | 平放展示·右倾 | `flat-right` | 可生产；51° 斜向俯拍，机顶朝右，画面内旋转 +28°；每张壁纸对应一张宣传图 |
 | 手持展示 | `handheld` | 可生产；右手正面竖持，使用独立手部前后景资产，腕部延伸至画布下沿，设备完整，屏幕可见面积不低于 95% |
@@ -176,7 +177,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 
 视角调用示例：
 
-- 单机斜视：展示视角：三分之四斜视角（three-quarter）。
+- 单机斜视：展示视角：三分之四斜视·近直立露右侧（three-quarter-upright-right）。倾斜或另一侧使用上表对应参数。
 - 单机平放：展示视角：平放展示·左倾（flat-left）或平放展示·右倾（flat-right）；屏幕朝上斜向俯拍，默认无投影及倒影。仅指定平放（flat）时默认左倾；右倾为独立三维透视，壁纸不得镜像。
 - 手持展示：展示视角：手持展示（handheld）；使用已校准的独立手部资产，禁止重新生成手机及壁纸，允许手指合理遮挡边缘、腕部出画。
 - 系列封面：展示视角：多手机组合（multi-device）；壁纸顺序：主图、左侧图、右侧图（指定三张源图）。仅生成一张多机封面，不自动覆盖原单机版本，按本次指定的发布清单归档。

@@ -1,0 +1,299 @@
+{
+  "description": "Camera-relative finite-area lighting for each independent view; mirrored counterparts share mirrored light positions. Metal-only supplemental illumination preserves glass and display.",
+  "darkMetalReflectionGain": {
+    "silver": 1.0,
+    "black": 1.65,
+    "glacier": 1.0,
+    "burgundy": 1.35
+  },
+  "rigs": {
+    "front": {
+      "legacyWeight": 0.6,
+      "lights": [
+        {
+          "name": "left vertical softbox",
+          "position": [
+            -2350,
+            -600,
+            1700
+          ],
+          "power": 1.05,
+          "spread": 0.48,
+          "fill": 0.32
+        },
+        {
+          "name": "right vertical softbox",
+          "position": [
+            2350,
+            600,
+            1700
+          ],
+          "power": 0.9,
+          "spread": 0.48,
+          "fill": 0.32
+        },
+        {
+          "name": "upper rim",
+          "position": [
+            0,
+            -2700,
+            450
+          ],
+          "power": 0.75,
+          "spread": 0.45,
+          "fill": 0.22
+        },
+        {
+          "name": "lower rim",
+          "position": [
+            0,
+            2700,
+            450
+          ],
+          "power": 0.75,
+          "spread": 0.45,
+          "fill": 0.22
+        },
+        {
+          "name": "large frontal fill",
+          "position": [
+            0,
+            0,
+            3400
+          ],
+          "power": 0.28,
+          "spread": 0.65,
+          "fill": 0.22
+        }
+      ]
+    },
+    "three-quarter": {
+      "legacyWeight": 0.58,
+      "lights": [
+        {
+          "name": "upper key",
+          "position": [
+            -1600,
+            -1700,
+            2800
+          ],
+          "power": 0.85,
+          "spread": 0.47,
+          "fill": 0.22
+        },
+        {
+          "name": "visible rail strip",
+          "position": [
+            2600,
+            100,
+            -100
+          ],
+          "power": 1.3,
+          "spread": 0.48,
+          "fill": 0.36
+        },
+        {
+          "name": "opposite rim",
+          "position": [
+            -2600,
+            450,
+            650
+          ],
+          "power": 0.82,
+          "spread": 0.49,
+          "fill": 0.32
+        },
+        {
+          "name": "lower edge",
+          "position": [
+            600,
+            2600,
+            900
+          ],
+          "power": 0.8,
+          "spread": 0.47,
+          "fill": 0.22
+        },
+        {
+          "name": "front fill",
+          "position": [
+            0,
+            0,
+            3500
+          ],
+          "power": 0.3,
+          "spread": 0.65,
+          "fill": 0.22
+        }
+      ]
+    },
+    "fan-left": {
+      "legacyWeight": 0.58,
+      "lights": [
+        {
+          "name": "visible rail strip",
+          "position": [
+            -2650,
+            -400,
+            -450
+          ],
+          "power": 1.38,
+          "spread": 0.48,
+          "fill": 0.35
+        },
+        {
+          "name": "upper softbox",
+          "position": [
+            -500,
+            -2500,
+            2200
+          ],
+          "power": 0.9,
+          "spread": 0.49,
+          "fill": 0.24
+        },
+        {
+          "name": "near lower rim",
+          "position": [
+            -1500,
+            2200,
+            500
+          ],
+          "power": 0.78,
+          "spread": 0.48,
+          "fill": 0.23
+        },
+        {
+          "name": "opposite edge",
+          "position": [
+            2400,
+            300,
+            500
+          ],
+          "power": 0.8,
+          "spread": 0.5,
+          "fill": 0.28
+        },
+        {
+          "name": "front fill",
+          "position": [
+            0,
+            0,
+            3500
+          ],
+          "power": 0.3,
+          "spread": 0.65,
+          "fill": 0.22
+        }
+      ]
+    },
+    "flat": {
+      "legacyWeight": 0.55,
+      "lights": [
+        {
+          "name": "large overhead key",
+          "position": [
+            -900,
+            -1400,
+            2900
+          ],
+          "power": 0.72,
+          "spread": 0.54,
+          "fill": 0.25
+        },
+        {
+          "name": "bottom long softbox",
+          "position": [
+            1450,
+            2250,
+            1250
+          ],
+          "power": 1.38,
+          "spread": 0.52,
+          "fill": 0.38
+        },
+        {
+          "name": "bottom grazing reflector",
+          "position": [
+            -1600,
+            2600,
+            -500
+          ],
+          "power": 1.1,
+          "spread": 0.43,
+          "fill": 0.35
+        },
+        {
+          "name": "left edge",
+          "position": [
+            -2500,
+            -200,
+            650
+          ],
+          "power": 0.8,
+          "spread": 0.48,
+          "fill": 0.26
+        },
+        {
+          "name": "right edge",
+          "position": [
+            2500,
+            300,
+            700
+          ],
+          "power": 0.8,
+          "spread": 0.48,
+          "fill": 0.26
+        }
+      ]
+    }
+  },
+  "views": {
+    "bottom-detail": {
+      "rig": "flat"
+    },
+    "front": {
+      "rig": "front"
+    },
+    "three-quarter": {
+      "rig": "three-quarter"
+    },
+    "three-quarter-mirror": {
+      "rig": "three-quarter",
+      "mirrorX": true
+    },
+    "fan-left": {
+      "rig": "fan-left"
+    },
+    "fan-right": {
+      "rig": "fan-left",
+      "mirrorX": true
+    },
+    "flat": {
+      "rig": "flat"
+    },
+    "flat-right": {
+      "rig": "flat",
+      "mirrorX": true
+    },
+    "three-quarter-upright-right": {
+      "rig": "three-quarter"
+    },
+    "three-quarter-upright-left": {
+      "rig": "three-quarter",
+      "mirrorX": true
+    }
+  },
+  "response": {
+    "specularWeight": 0.32,
+    "diffuseWeight": 0.07,
+    "oxideSpecular": 0.017,
+    "oxideFill": 0.006,
+    "colorExposure": {
+      "silver": 0.72,
+      "black": 1.0,
+      "glacier": 0.72,
+      "burgundy": 0.9
+    }
+  }
+}

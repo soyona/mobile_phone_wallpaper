@@ -135,7 +135,7 @@ def build_views(selected=None,color='silver'):
         if mat=='__display__':return np.broadcast_to(mark,(len(pos),3))
         return old_shade(pos,n,view,mat,R.PANELS,rig)
     R.shade=shade
-    for key in (selected or ('three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right')):
+    for key in (selected or ('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','fan-left','fan-right','flat','flat-right')):
         v=VIEWS[key]
         rig=R.studio_rig(key,rotation(v).astype(np.float32))
         if v['mapping']=='perspective':
@@ -286,12 +286,12 @@ if __name__=='__main__':
     choices.add_argument('--color',type=str.lower,choices=COLORS,default='silver')
     choices.add_argument('--colors',type=str.lower,choices=COLORS,nargs='+',help='Per-device colors in hero, left, right input order')
     p.add_argument('--build-colors',action='store_true',help='Build all non-default color assets, preserving Silver and masks')
-    p.add_argument('--build-color',action='store_true',help='Rebuild all seven independent views for --color')
-    p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right'),help='Rebuild selected independent views for --color')
-    p.add_argument('--rebuild-all-colors',action='store_true',help='Rebuild all 28 color/view assets, preserving geometry and masks')
+    p.add_argument('--build-color',action='store_true',help='Rebuild all independent views for --color')
+    p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','fan-left','fan-right','flat','flat-right'),help='Rebuild selected independent views for --color')
+    p.add_argument('--rebuild-all-colors',action='store_true',help='Rebuild all color/view assets, preserving geometry and masks')
     lockscreen.add_arguments(p)
     a=p.parse_args()
-    all_views=('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right')
+    all_views=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','fan-left','fan-right','flat','flat-right')
     if a.rebuild_all_colors or a.build_colors:
         for color in COLORS:
             if a.rebuild_all_colors or color!='silver':build_views(all_views,color)
