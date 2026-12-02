@@ -1,7 +1,7 @@
 """Original Studio-01 lock-screen graphics in local display coordinates."""
 import json
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont, ImageStat
+from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageStat
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((ROOT / "lockscreen.json").read_text(encoding="utf-8-sig"))
@@ -47,7 +47,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None):
         crop = base.crop((max(0,a),max(0,b),min(w,e),min(h,f))).convert("L")
         return "#15191E" if ImageStat.Stat(crop).mean[0] > 150 else "#FFFFFF"
 
-    def label(value, xy, size, max_width, stroke=0):
+    def label(value, xy, size, max_width, stroke=0, opacity=1.0):
         if not value:
             return
         x, y = point(xy)
@@ -63,16 +63,18 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None):
         box = draw.textbbox(pos,value,font=font,anchor="mm",stroke_width=weight+px(1))
         fg = color(box)
         edge = (0,0,0,105) if fg == "#FFFFFF" else (255,255,255,115)
+        fill = (*ImageColor.getcolor(fg, "RGB"), round(255 * opacity))
+        edge = (*edge[:3], round(edge[3] * opacity))
         # The built-in original typeface retains its proportions; a same-color
         # stroke tunes visual weight, with a fine contrasting outer edge.
-        draw.text(pos,value,font=font,anchor="mm",fill=fg,
+        draw.text(pos,value,font=font,anchor="mm",fill=fill,
                   stroke_width=weight+px(1),stroke_fill=edge)
-        draw.text(pos,value,font=font,anchor="mm",fill=fg,
-                  stroke_width=weight,stroke_fill=fg)
+        draw.text(pos,value,font=font,anchor="mm",fill=fill,
+                  stroke_width=weight,stroke_fill=fill)
 
     label(c["account"] if account is None else account, layout["accountCenter"], layout["accountFont"], .22, layout["accountWeight"])
-    label(c["date"] if date is None else date, layout["dateCenter"], layout["dateFont"], .76, layout["dateWeight"])
-    label(c["time"] if time is None else time, layout["timeCenter"], layout["timeFont"], .85, layout["timeWeight"])
+    label(c["date"] if date is None else date, layout["dateCenter"], layout["dateFont"], .76, layout["dateWeight"], layout.get("dateOpacity", 1.0))
+    label(c["time"] if time is None else time, layout["timeCenter"], layout["timeFont"], .85, layout["timeWeight"], layout.get("timeOpacity", 1.0))
 
     status = c["statusBar"]
     if status["enabled"]:

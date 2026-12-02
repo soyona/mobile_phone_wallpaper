@@ -45,6 +45,8 @@
     "accountWeight": 2,
     "dateWeight": 2,
     "timeWeight": 8,
+    "dateOpacity": 0.78,
+    "timeOpacity": 0.78,
     "shortcutDiameter": 184,
     "statusIconSizes": {
       "signal": [

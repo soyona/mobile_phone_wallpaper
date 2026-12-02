@@ -70,7 +70,7 @@ python source/compose-scenes.py --build-assets
 
 ## 独立锁屏显示
 
-`lockscreen.json` 管理布局与默认内容，`source/lockscreen.py` 在屏幕本地坐标中绘制，与模型、材质、光线、边框及场景配置解耦。默认纯壁纸；选择 `--screen-mode lockscreen` 后显示 `lockscreen.json` 中的默认账号、信号、Wi-Fi、满电、Mon Apr 22、10:00、手电筒、相机。可使用 `--account`、`--date`、`--time` 覆盖合成内容。前景颜色依据壁纸局部亮度自动选择，快捷按钮使用半透明深色底及白色图标。使用 Pillow 内置可缩放字体（Pillow >= 10.1），无需复制系统字体。顶部状态栏与账号对齐胶囊开孔中心，文字按可见字形居中，账号、日期、时间分别配置字号和字重；屏幕圆角与摄像头安全区须通过蒙版检查。默认内容及实际布局参数以 `lockscreen.json` 为准。
+`lockscreen.json` 管理布局与默认内容，`source/lockscreen.py` 在屏幕本地坐标中绘制，与模型、材质、光线、边框及场景配置解耦。默认纯壁纸；选择 `--screen-mode lockscreen` 后显示 `lockscreen.json` 中的默认账号、信号、Wi-Fi、满电、Mon Apr 22、10:00、手电筒、相机。可使用 `--account`、`--date`、`--time` 覆盖合成内容。前景颜色依据壁纸局部亮度自动选择，快捷按钮使用半透明深色底及白色图标。使用 Pillow 内置可缩放字体（Pillow >= 10.1），无需复制系统字体。顶部状态栏与账号对齐胶囊开孔中心，文字按可见字形居中，账号、日期、时间分别配置字号和字重，日期与时间可分别配置不透明度，让壁纸纹理透过字形；屏幕圆角与摄像头安全区须通过蒙版检查。默认内容及实际布局参数以 `lockscreen.json` 为准。
 
 适用于全部颜色和已支持场景，包括 `master-9x16`、`master-3x4`、`xhs`。预览位于 `previews/lockscreen-*.png`；运行 `python source/verify-lockscreen.py` 验证锁屏及场景兼容性。原始壁纸、屏幕蒙版和预渲染资产不变。
 
