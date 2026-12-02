@@ -1,5 +1,6 @@
 """Original Studio-01 lock-screen graphics in local display coordinates."""
 import json
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageFont, ImageStat
@@ -51,6 +52,15 @@ def add_arguments(parser):
 def options(args):
     return dict(screen_mode=args.screen_mode, account=args.account, date=args.date,
                 time=args.time, clock_style=args.clock_style)
+
+
+def current_time():
+    return datetime.now().strftime("%H:%M")
+
+
+def capture_time(screen_options):
+    if screen_options.get("screen_mode") == "lockscreen" and screen_options.get("time") is None:
+        screen_options["time"] = current_time()
 
 
 def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, clock_style=None,
@@ -148,7 +158,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
           layout["accountFont"], layout["accountMaxWidth"], left_aligned=True)
     label(c["date"] if date is None else date, layout["dateCenter"],
           layout["dateFont"], min(layout["dateMaxWidth"], side_width))
-    clock(c["time"] if time is None else time)
+    clock(current_time() if time is None else time)
 
     status = c["statusBar"]
     if status["enabled"]:

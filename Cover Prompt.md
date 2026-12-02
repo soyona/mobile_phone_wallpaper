@@ -191,8 +191,8 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 ## 锁屏显示（Studio-01）
 
 - 默认 `--screen-mode wallpaper`，显示纯壁纸。选择 `--screen-mode lockscreen` 后画面包含日期、时间、状态栏、两个快捷按钮和底部手势指示条，左上角默认留空。
-- 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。`--account`、`--date`、`--time` 可覆盖默认内容。各机身颜色和视角共用同一锁屏模块，布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
+- 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。锁屏默认在生成时读取运行环境的本地时间，以 24 小时制 `HH:mm` 显示。同一张多机宣传图共用一次取时。可用 `--time` 指定时间，或用 `--account`、`--date` 覆盖对应内容。布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
 - 锁屏合成于适配后的屏幕纹理，随屏幕投影、蒙版、遮挡及平台缩放变化。验收检查文字可读性、开孔安全区、三机侧屏及手持遮挡，记录实际屏幕模式、时钟样式、账号、日期和时间。
 - 调用玻璃时钟可使用以下命令。
 
-  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --date "Wed Dec 2 · Zac in Beijing" --time "19:14" --output "锁屏宣传图.png"`
+  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --date "Wed Dec 2 · Zac in Beijing" --output "锁屏宣传图.png"`

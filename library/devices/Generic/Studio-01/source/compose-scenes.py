@@ -252,6 +252,7 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
     if any(output.resolve()==p.resolve() for p in paths):raise ValueError('Output must not overwrite input')
     if output.suffix.lower()!='.png':raise ValueError('Output must be PNG')
     chosen=resolve_colors(color,colors,len(paths))
+    lockscreen.capture_time(screen_options)
     # Exact backward compatibility for the accepted single-device front.
     if view=='front':
         load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0],**screen_options)
