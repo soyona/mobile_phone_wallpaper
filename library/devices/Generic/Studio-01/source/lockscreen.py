@@ -92,7 +92,7 @@ def capture_datetime(screen_options):
 
 
 def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, clock_style=None,
-          side_slot=False):
+          side_slot=False, clock_opacity=None, clock_edge_opacity=None):
     if screen_mode == "wallpaper":
         return screen
     if screen_mode != "lockscreen":
@@ -104,7 +104,12 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         raise ValueError(f"Unknown clock style: {style}")
     layout = c["layout"]
     side_width = layout["sideTextMaxWidth"] if side_slot else 1
-    material = c["clockMaterial"]
+    material = dict(c["clockMaterial"])
+    if clock_opacity is not None:
+        key = "solidOpacity" if style == "solid" else "glassFillOpacity"
+        material[key] = clock_opacity
+    if clock_edge_opacity is not None:
+        material["glassEdgeOpacity"] = clock_edge_opacity
     w, h = screen.size
     scale = w / DEVICE["screen"]["width"]
     base = screen.convert("RGBA")

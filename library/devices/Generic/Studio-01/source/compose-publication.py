@@ -13,21 +13,40 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
 PROFILES={'xhs':(1080,1440),'master-3x4':(2160,2880),'master-9x16':(2160,3840)}
 
-def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color='silver',colors=None,**screen_options):
+def parse_device_clock(value):
+    style, *values = value.split(',')
+    if style not in lockscreen.CLOCK_STYLES or len(values) > (1 if style == 'solid' else 2):
+        raise argparse.ArgumentTypeError('Use solid[,opacity] or glass[,fill_opacity[,edge_opacity]]')
+    try:
+        opacities = [float(item) for item in values]
+    except ValueError as error:
+        raise argparse.ArgumentTypeError('Clock opacity must be a number from 0 to 1') from error
+    if any(not 0 <= opacity <= 1 for opacity in opacities):
+        raise argparse.ArgumentTypeError('Clock opacity must be a number from 0 to 1')
+    return dict(clock_style=style, **dict(zip(('clock_opacity', 'clock_edge_opacity'), opacities)))
+
+
+def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color='silver',colors=None,device_clocks=None,**screen_options):
     paths=[Path(p) for p in wallpapers];output=Path(output)
     if len(paths)!=m.VIEWS[view]['count']:raise ValueError('Invalid wallpaper count')
     if output.suffix.lower()!='.png' or any(output.resolve()==p.resolve() for p in paths):raise ValueError('Require independent PNG output')
     chosen=m.resolve_colors(color,colors,len(paths))
+    if device_clocks is not None:
+        if len(device_clocks) != len(paths):
+            raise ValueError('Supply one device clock per wallpaper in input order')
+        if len(paths) == 1:
+            screen_options.update(device_clocks[0])
+            device_clocks = None
     lockscreen.capture_datetime(screen_options)
     if profile=='master-9x16':
-        return m.compose_scene(paths,output,view,fit,background,color,colors,**screen_options)
+        return m.compose_scene(paths,output,view,fit,background,color,colors,device_clocks,**screen_options)
     # Compose on a 2x publication master, never stretch or crop a device.
     W,H=2160,2880
     canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(background,'RGBA'))
     if view=='multi-device':
         # Preserve the approved inward-fan positions and occlusion; fit group width.
         for slot in m.VIEWS[view]['layers']:
-            im=m.slot_layer(paths,slot,fit,chosen,**screen_options)
+            im=m.slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)
             w,h=round(m.W*slot['scale']),round(m.H*slot['scale'])
             im=im.resize((w,h),Image.Resampling.LANCZOS)
             cx,cy=slot['center']
@@ -72,4 +91,10 @@ if __name__=='__main__':
     choices.add_argument('--color',type=str.lower,choices=m.COLORS,default='silver')
     choices.add_argument('--colors',type=str.lower,choices=m.COLORS,nargs='+',help='Per-device colors in hero, left, right input order')
     lockscreen.add_arguments(p)
-    a=p.parse_args();compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile,a.color,a.colors,**lockscreen.options(a))
+    p.add_argument('--device-clock', action='append', type=parse_device_clock,
+                   help='Repeat in wallpaper input order: solid[,opacity] or glass[,fill[,edge]]')
+    a = p.parse_args()
+    if a.device_clock is not None and len(a.device_clock) != len(a.wallpapers):
+        p.error('--device-clock requires one value per wallpaper in input order')
+    compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile,a.color,a.colors,
+            device_clocks=a.device_clock,**lockscreen.options(a))

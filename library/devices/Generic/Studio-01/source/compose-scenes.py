@@ -239,14 +239,16 @@ def handheld_layer(wallpaper,view,fit,centering=(.5,.5),color='silver',**screen_
     return out
 
 
-def slot_layer(paths, slot, fit, colors, **screen_options):
+def slot_layer(paths, slot, fit, colors, device_clocks=None, **screen_options):
     index = slot['input']
+    if device_clocks is not None:
+        screen_options.update(device_clocks[index])
     return layer(paths[index], slot['view'], fit, slot.get('textureCentering', (.5, .5)),
                  colors[index], side_slot=slot['view'] in ('fan-left', 'fan-right'),
                  **screen_options)
 
 
-def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000',color='silver',colors=None,**screen_options):
+def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000',color='silver',colors=None,device_clocks=None,**screen_options):
     paths=[Path(p) for p in wallpapers]; output=Path(output)
     if len(paths)!=VIEWS[view]['count']:raise ValueError(f'{view} requires {VIEWS[view]["count"]} wallpaper(s)')
     if any(output.resolve()==p.resolve() for p in paths):raise ValueError('Output must not overwrite input')
@@ -260,7 +262,7 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
     canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(background,'RGBA'))
     if view=='multi-device':
         for slot in VIEWS[view]['layers']:
-            img=slot_layer(paths,slot,fit,chosen,**screen_options)
+            img=slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)
             scale=slot['scale']; w,h=round(W*scale),round(H*scale)
             img=img.resize((w,h),Image.Resampling.LANCZOS)
             cx,cy=slot['center']; pos=(round(cx-w/2),round(cy-h/2))

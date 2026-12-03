@@ -194,6 +194,11 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 - 默认 `--screen-mode wallpaper`，显示纯壁纸。选择 `--screen-mode lockscreen` 后画面包含日期、时间、状态栏、两个快捷按钮和底部手势指示条，左上角默认留空。
 - 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。生成锁屏时从运行环境读取一次本地日期和时间，同一张多机图共用。日期显示英文星期、月份和日，并带设备配置的后缀。传入 `--date` 时会替换整行。时间采用 24 小时制 `HH:mm`。可用 `--account`、`--date`、`--time` 分别指定对应内容。布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
 - 锁屏合成于适配后的屏幕纹理，随屏幕投影、蒙版、遮挡及平台缩放变化。验收检查文字可读性、开孔安全区、三机侧屏及手持遮挡，记录实际屏幕模式、时钟样式、账号、日期和时间。
+- 平台合成入口支持 `--device-clock solid[,opacity]` 或 `--device-clock glass[,fill[,edge]]`。透明度取值为 0–1，省略时使用设备配置值。为每张输入壁纸传一次，三机按主图、左侧、右侧的输入顺序传入。逐屏样式优先于 `--clock-style`。验收时同时检查发布尺寸和缩略图，并记录实际透明度。
 - 调用玻璃时钟可使用以下命令。
 
   `python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --output "锁屏宣传图.png"`
+
+- 三机逐屏设置示例。
+
+  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock glass,0.30,0.28 --device-clock solid,0.90 --device-clock glass --output "三机封面.png"`

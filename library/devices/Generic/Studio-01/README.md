@@ -70,7 +70,7 @@ python source/compose-scenes.py --build-assets
 
 ## 独立锁屏显示
 
-`lockscreen.json` 管理布局、时钟材质和默认内容，`source/lockscreen.py` 在屏幕局部坐标内绘制，再由场景合成脚本投影。时钟按实际可见字形校准，以 `19:14` 为宽高基准，其他数字按字形比例排版。Solid 使用高对比度填充，Glass 在字形内混合局部模糊的壁纸与前景色，再叠加细轮廓。日期、运营商、状态栏、快捷按钮和手势指示条在两种样式中共用。
+`lockscreen.json` 管理布局、时钟材质和默认内容，`source/lockscreen.py` 在屏幕局部坐标内绘制，再由场景合成脚本投影。时钟按实际可见字形校准，以 `19:14` 为宽高基准，其他数字按字形比例排版。Solid 使用高对比度填充，Glass 在字形内混合局部模糊的壁纸与前景色，再叠加细轮廓。日期、运营商、状态栏、快捷按钮和手势指示条在两种样式中共用。平台合成可逐屏覆盖时钟材质的样式及透明度，覆盖值在屏幕投影前生效，调用见 [Cover Prompt.md](../../../../Cover%20Prompt.md)。
 
 时钟优先使用系统 Times New Roman Bold，回退到 Liberation Serif Bold 或 DejaVu Serif Bold。日期及运营商优先使用 Segoe UI Bold，含中文时使用系统 Microsoft YaHei Bold、PingFang 或 Noto Sans CJK Bold。Linux 环境需安装可用的衬线字库，使用中文参数时还需安装 Noto Sans CJK Bold。字体从本机读取。三机组合在两侧设备上收窄日期与时钟，给中间机身的遮挡留出余量。宣传图选项见 [Cover Prompt](../../../../Cover%20Prompt.md)。
 
