@@ -5,11 +5,11 @@
 ## 几何基准
 
 - 标称机身宽、高、厚取 78.0、163.4、8.75 mm。网格以宽 1524 个内部单位建立，OBJ 导出时再除以 100。按键突出部分单独计算。[Apple 技术规格](https://support.apple.com/en-asia/148591)
-- 参考项目内 Apple/iPhone-18-Pro-Max/official/front-silver.png 的不透明边界，分别拟合机身与屏幕的超椭圆肩部。模型半轴分别为 299、246 个内部单位，指数分别为 2.425、2.5。这些是图像拟合参数。
+- 参考项目内 Apple/iPhone-18-Pro-Max/official/front-silver.png 的不透明边界，分别拟合机身与屏幕的超椭圆肩部。模型半轴分别为 299、246 个内部单位，指数分别为 2.425、2.5。这些是图像拟合参数。 以机身宽、高归一并比较左上角的 50% 透明度轮廓，外轮廓与显示开口的横向偏差第 95 百分位分别为 2.23 和 1.13 个画布像素。直边单侧总内缩分别约占机身宽度的 3.26%（参考）和 3.28%（Studio-01）。这些数据对应正面投影，无法由此拆出各层边框的厚度或三维倒角截面。[正面轮廓叠图](previews/front-geometry-reference.png) · [Apple 尺寸图](https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-18-pro-max.pdf)
 - 左侧三键、右侧一键的位置及长度取自正视轮廓。键帽在侧面平面内建模，分为暗色底座、斜边与按压面。键帽厚度、玻璃截面及银色表面受光为原创近似。前摄使用独立胶囊形光学模块，详见「前置摄像头光学结构」。
 - 模型范围为当前正面及前侧视角的展示面。屏幕、镜头遮挡、银框均通过同一网格的深度测试生成。Apple 样机仅作测量参考，运行合成不需要该文件。
 
-- 四种三分之四斜视使用有限距离透视投影，倾斜方向沿用原预设，近直立方向仅绕竖轴转 ±34°。旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡及平台输出。
+- 三分之四斜视使用有限距离透视投影。近直立方向仅绕竖轴转 ±34°。低机位露左侧（`three-quarter-low-left`）同时显示正面、左侧和底面，沿用原设备几何与底部开孔。该视角在 `lighting.json` 使用独立柔光布置，分别控制侧壁和底边的反射。 Silver（银色）通过该视角的 `colorRigs` 使用条形柔光强化倒角反射，并降低侧壁填光。四种机身颜色分别使用 `materials.json` 的表面配置控制微纹理和粗糙度；正面、斜视、多机和平放分别使用对应布光。手持沿用正面机身的材质和布光。旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡、低机位的底面朝向及平台输出。
 
 ## 重建
 
@@ -42,10 +42,10 @@ python source/compose-scenes.py --build-assets
 
 - 保留 22 px 正面金属带、机身和屏幕几何及全部视角。参考用户提供的五张 Apple 官方机身特写，以及项目内 Apple/iPhone-18-Pro-Max/official 四色正面 PNG/PSD。仅参考喷砂、阳极氧化色泽和亮暗变化，不复制官方纹理、摄影像素、背面摄像头或结构。
 - 细致均匀的各向同性喷砂颗粒：两尺度确定性三维值噪声，分别影响金属反射强度、微法线和粗糙度；细颗粒不随视角漂移，不添加到屏幕、相机或胶条上。
-- 柔和宽幅高光及弱中性氧化层反射：保留四色底色，避免暗色边框变成无层次黑塑料；按键与机身采用一致砂面，机加工倒角较细腻。统一参数见 `materials.json` 的 `surface` 和 `presets`。
+- 柔和宽幅高光及弱中性氧化层反射：保留四色底色，避免暗色边框变成无层次黑塑料；按键与机身采用一致砂面，机加工倒角较细腻。统一参数见 `materials.json` 的 `surface`、`surfaceProfiles` 和 `presets`。
 - OBJ/MTL 不依赖官方图片；程序化微纹理由 `source/render-3d.py` 实现，普通 OBJ 查看器仅显示简化材质。
 - 四色全视角重建：`python source/compose-scenes.py --rebuild-all-colors`。单色全部独立视角：`python source/compose-scenes.py --build-color --color black`。重建逐像素检查原有轮廓与屏幕蒙版。
-- 实际 4K 边框局部检查图：`previews/material-details.png`。六场景图：`previews/color-scenes.png`。
+- 实际 4K 边框局部检查图：`previews/material-details.png`。全展示方式对照图：`previews/color-scenes.png`。
 
 
 ## 四色材质
@@ -58,12 +58,12 @@ python source/compose-scenes.py --build-assets
 - 单色调用：`python source/compose-publication.py wallpaper_4K.png --view flat-right --color glacier --output flat-glacier.png`。
 - 混色调用：`python source/compose-publication.py hero.png left.png right.png --view multi-device --colors silver black burgundy --output mixed.png`。颜色顺序固定为中间（主图）、左侧、右侧。
 - 四色验收：`python source/verify-scenes.py hero.png left.png right.png --colors-only`，生成四色场景预览及混色组合，检查屏幕、边框轮廓和平台输出。
-- 对照预览：`previews/color-scenes.png`（四色 × 六场景），`previews/xhs-mixed-colors.png`（中银、左黑、右酒红）。
+- 对照预览：`previews/color-scenes.png`（四色 × 十种展示方式），`previews/xhs-mixed-colors.png`（中银、左黑、右酒红）。
 
 
 ## 独立三维灯光
 
-- `lighting.json` 按正面、斜视、三机侧视和平放分别配置有限距离柔光、边缘条形光和补光；镜像视角自动镜像光位。每色采用受控曝光和氧化层反射，不改基色。
+- `lighting.json` 按正面、斜视、三机侧视和平放分别配置有限距离柔光、边缘条形光和补光；镜像视角自动镜像光位。每色采用受控曝光和氧化层反射，不改基色。 手持沿用正面机身的材质和布光。
 - 透视渲染从实际相机位置计算各表面点观察方向；只改变材质着色，不修改网格、投影蒙版、手部和原壁纸。
 - 金属表面反射分为原有矩形灯反射、有限面积柔光反射及法线相关的填充照明，保持喷砂微粒和暗色层次。
 - 四色逐视角验收：`python source/verify-lighting.py`。检查纯黑背景的设备轮廓、实际 4K 金属样本、平放反射差异、小红书缩放后的可读性；输出 `previews/lighting-audit.png` 与 `previews/flat-right-material-audit.png`。

@@ -17,7 +17,7 @@ p.add_argument('--front-reference',type=Path)
 p.add_argument('--sample-directory',type=Path,default=root/'previews')
 args=p.parse_args()
 W,H=m.W,m.H;S=m.S;views=m.VIEWS
-QUARTER_VIEWS=('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left')
+QUARTER_VIEWS=('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left', 'three-quarter-low-left')
 
 if args.quarter_only:
     import tempfile
@@ -41,6 +41,9 @@ if args.quarter_only:
         else:
             assert 1.02 < max(length[0],length[2])/min(length[0],length[2]) < 1.10
         assert (length[1]>length[3]) == (key in ('three-quarter','three-quarter-upright-right')), 'Near and far sides reversed'
+        if key == 'three-quarter-low-left':
+            bottom_center = r @ np.array([0, m.D['body']['height'] / 2, 0])
+            assert np.dot(r[:, 1], np.array([0, eye, d]) - bottom_center) > 0, 'Camera cannot see the bottom face'
         inv=np.linalg.inv(m.projection_matrix(v)); q=direct(samples)
         back=np.column_stack((q,np.ones(len(q))))@inv.T
         assert np.allclose(back[:,:2]/back[:,2,None],samples,atol=1e-6)
@@ -70,7 +73,7 @@ if args.quarter_only:
                 out=Path(tmp)/f'{key}-{profile}.png'
                 pub.compose(args.wallpapers[:1],out,key,profile=profile,screen_mode='lockscreen')
                 with Image.open(out) as im:assert im.size==size and im.mode=='RGB'
-    print('PASS: four perspective views, sixteen color assets, wallpaper/lockscreen and all publication profiles')
+    print('PASS: all three-quarter views, four colors, wallpaper/lockscreen and all publication profiles')
     sys.exit(0)
 
 if args.colors_only:
@@ -81,7 +84,7 @@ if args.colors_only:
     lighting_qa.run(args.sample_directory)
     for wallpaper in args.wallpapers:
         with Image.open(wallpaper) as im:assert im.size==(W,H) and im.mode=='RGB'
-    for key in ('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','fan-left','fan-right','flat','flat-right'):
+    for key in ('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right'):
         view=views[key]
         with Image.open(m.bezel_path(view)) as image:
             silver=np.asarray(image.convert('RGBA'))
@@ -115,7 +118,7 @@ if args.colors_only:
     # Inspect actual native-resolution corner and rail crops, never resynthesized art.
     detail=Image.new('RGB',(4*450,916),'#111317')
     labels=ImageDraw.Draw(detail); heading=ImageFont.load_default(size=23); small=ImageFont.load_default(size=15)
-    labels.text((15,12),'STUDIO-01 | BEAD-BLASTED METAL / NATIVE 4K ASSET CROPS',font=heading,fill='white')
+    labels.text((15,12),'STUDIO-01 | METAL SURFACE / NATIVE 4K ASSET CROPS',font=heading,fill='white')
     for i,color in enumerate(m.COLORS):
         path=m.bezel_path(views['fan-left'],color)
         with Image.open(path) as im:
@@ -126,7 +129,7 @@ if args.colors_only:
             raw=np.asarray(gray,dtype=np.float32)
             smooth=np.asarray(gray.filter(ImageFilter.GaussianBlur(1.8)),dtype=np.float32)
             grain=float(np.std(raw-smooth))
-            assert 3.5<grain<12.0, (color,'micrograin out of range',grain)
+            assert .5 < grain < 5.0, (color,'micrograin out of range',grain)
             print(f'PASS: {color} native rail micrograin RMS {grain:.2f} levels')
             x=i*450
             labels.text((x+14,48),color.upper(),font=heading,fill='white')
@@ -135,7 +138,7 @@ if args.colors_only:
             detail.paste(patch,(x+18,790),patch)
             labels.text((x+170,806),'Rail texture / 2x',font=small,fill='white')
     detail.save(args.sample_directory/'material-details.png')
-    names=('front','three-quarter','multi-device','flat-left','flat-right','handheld')
+    names=('front', *QUARTER_VIEWS, 'multi-device', 'flat-left', 'flat-right', 'handheld')
     tw,th=270,360
     grid=Image.new('RGB',(len(names)*tw,len(m.COLORS)*(th+34)+28),'#23262b')
     draw=ImageDraw.Draw(grid)
@@ -154,7 +157,7 @@ if args.colors_only:
                 with Image.open(dest) as im:
                     assert im.size==(1080,1440) and im.mode=='RGB' and im.format=='PNG'
                     grid.paste(im.resize((tw,th),Image.Resampling.LANCZOS),(col*tw,y+34))
-            print(f'PASS: {color}: all six XHS scenes')
+            print(f'PASS: {color}: all {len(names)} XHS scenes')
         mixed=args.sample_directory/'xhs-mixed-colors.png'
         pub.compose(args.wallpapers,mixed,'multi-device',colors=['silver','black','burgundy'])
         with Image.open(mixed) as im:
@@ -197,7 +200,7 @@ if args.colors_only:
             except ValueError:pass
             else:raise AssertionError('Invalid colors accepted')
     grid.save(args.sample_directory/'color-scenes.png')
-    print('PASS: 36 bezel assets, 24 XHS scenes, mixed colors, default Silver, 4K screen pixels, invalid-color rejection')
+    print('PASS: all bezel assets and XHS scenes, mixed colors, default Silver, 4K screen pixels, invalid-color rejection')
     sys.exit(0)
 
 assert views['flat-left']==views['flat'], 'flat must remain compatible with flat-left'
@@ -210,7 +213,7 @@ for key in ['front','three-quarter','multi-device','flat','flat-right','handheld
 if args.front_reference:
     assert (args.sample_directory/'scene-front.png').read_bytes()==args.front_reference.read_bytes()
     print('PASS: front output bit-identical to accepted production reference')
-for key in ('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','fan-left','fan-right','flat','flat-right'):
+for key in ('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right'):
     view=views[key]
     f=np.asarray(Image.open(root/view['bezel']).convert('RGBA'))
     mask=np.asarray(Image.open(root/view['mask']).convert('L'))

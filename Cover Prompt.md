@@ -17,7 +17,7 @@
 | 样机类型 | 原创三维模型（3D） | 依据资产元数据确认；不能将虚构设备标为真实品牌 |
 | 机身颜色 | `Silver`（银色） | 支持 `Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；三机组合可分别指定中间（主图）、左侧、右侧颜色 |
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
-| 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`；只能选用已验收场景 |
+| 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
 | 背景颜色 | `#000000`（纯黑） | 可指定其他纯色，例如 `#FFFFFF`；以实际程序能力为准 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
@@ -57,7 +57,7 @@
 | 平台比例适配 | `source/compose-publication.py` |
 | 手持场景素材 | `scenes/handheld/`、`source/build-handheld.py` |
 | 平放透视边框与蒙版 | `scenes/flat/`（左倾）、`scenes/flat-right/`（右倾） |
-| 斜视角边框与蒙版 | `scenes/three-quarter/`、`scenes/three-quarter-mirror/`、`scenes/three-quarter-upright-right/`、`scenes/three-quarter-upright-left/` |
+| 斜视角边框与蒙版 | `scenes/three-quarter/`、`scenes/three-quarter-mirror/`、`scenes/three-quarter-upright-right/`、`scenes/three-quarter-upright-left/`、`scenes/three-quarter-low-left/` |
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
 - **机身颜色**：`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）。单机用 `--color`，三机可用 `--colors` 按主图（中间）、左侧、右侧分别指定。
@@ -69,6 +69,7 @@
 | 正面 | `front` | 已验收，可生产 |
 | 三分之四斜视·倾斜 | `three-quarter`（露右侧）、`three-quarter-mirror`（露左侧） | 透视投影，带画面内旋转 |
 | 三分之四斜视·近直立 | `three-quarter-upright-right`（露右侧）、`three-quarter-upright-left`（露左侧） | 透视投影，机身长边接近竖直 |
+| 三分之四斜视·低机位 | `three-quarter-low-left`（露左侧和底面） | 同时展示屏幕、左侧壁和底部接口 |
 | 多手机组合 | `multi-device` | 已验收，可生产；中央正视主机在前，左右后层设备各向内转 40°，竖直并列、底部近齐，中央机身占组合宽约 44.2%；三张壁纸生成一张封面 |
 | 平放展示·左倾 | `flat-left`（兼容 `flat`） | 可生产；51° 斜向俯拍，机顶朝左，画面内旋转 -28°；每张壁纸对应一张宣传图 |
 | 平放展示·右倾 | `flat-right` | 可生产；51° 斜向俯拍，机顶朝右，画面内旋转 +28°；每张壁纸对应一张宣传图 |
@@ -91,6 +92,7 @@
 
 | 设计项 | 选型与验收 |
 | --- | --- |
+| 背景 | 默认纯黑。深色壁纸在斜视样机上与屏外背景融合、侧壁层次偏弱时，可用同一构图对比纯黑与局部近黑渐变。渐变只作用于屏外画布，在露出侧壁的一侧或机身底部轻微提亮，平滑过渡至黑色。以平台缩略图检查侧壁与背景是否更易区分、壁纸主体是否仍醒目、边缘是否自然。当前合成入口的 `--background` 仅支持纯色，渐变通过具备背景图层的合成方式制作。 |
 | 机身颜色 | 结合壁纸主色、背景和机身轮廓选色。在缩略图上检查深色边框是否融入背景、亮色边框是否先于壁纸吸引视线。三机可逐台配色，中央主壁纸应最先被看见。 |
 | 展示方式 | 正面适合交代构图和细节，近直立斜视适合展示机身轮廓和空间层次，平放或手持适合有明确情境的画面，多机适合对比多张壁纸。以实际裁切、透视和遮挡核验主体与锁屏信息。 |
 

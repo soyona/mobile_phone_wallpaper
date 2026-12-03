@@ -57,7 +57,7 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 | --- | --- |
 | 4.1 机身颜色 | `Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色） |
 | 4.2 屏幕显示 | 纯壁纸、锁屏显示 |
-| 4.3 展示方式 | 正面、三分之四斜视（倾斜／近直立，均支持左右侧）、多手机组合、平放（左倾／右倾）、手持 |
+| 4.3 展示方式 | 正面、三分之四斜视（倾斜／近直立，均支持左右侧；低机位露左侧）、多手机组合、平放（左倾／右倾）、手持 |
 | 4.4 渲染方式 | 预渲染资产合成、三维摄影棚渲染 |
 
 ### 4.1 机身颜色
@@ -89,12 +89,14 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 
 ### 4.3 展示方式
 
-三分之四斜视同时展示正面屏幕与一侧机身。侧边方向按成图中可见的机身侧边命名。近直立视角保留左右透视，机身长边更接近竖直。
+三分之四斜视同时展示正面屏幕与一侧机身。侧边方向按成图中可见的机身侧边命名。近直立视角保留左右透视，机身长边更接近竖直。低机位露左侧（`three-quarter-low-left`）额外展示底面与接口。
 
 | 三分之四斜视 | 露右侧 | 露左侧 |
 | --- | :---: | :---: |
 | 近直立 | `three-quarter-upright-right` | `three-quarter-upright-left` |
 | | ![近直立露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-upright-right.png) | ![近直立露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-upright-left.png) |
+| 低机位 | | `three-quarter-low-left` |
+| | | ![低机位露左侧和底面](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-low-left.png) |
 | 倾斜 | `three-quarter` | `three-quarter-mirror` |
 | | ![倾斜露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter.png) | ![倾斜露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-mirror.png) |
 

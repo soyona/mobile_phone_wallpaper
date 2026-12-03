@@ -108,6 +108,32 @@
       ]
     }
   },
+    "surfaceProfiles": {
+      "smooth-silver": {
+        "normalVariationScale": 0.28,
+        "albedoVariationScale": 0.27,
+        "roughnessVariationScale": 0.25,
+        "roughnessScale": 0.8
+      },
+      "smooth-black": {
+        "normalVariationScale": 0.42,
+        "albedoVariationScale": 0.34,
+        "roughnessVariationScale": 0.36,
+        "roughnessScale": 0.86
+      },
+      "smooth-glacier": {
+        "normalVariationScale": 0.36,
+        "albedoVariationScale": 0.32,
+        "roughnessVariationScale": 0.31,
+        "roughnessScale": 0.84
+      },
+      "smooth-burgundy": {
+        "normalVariationScale": 0.42,
+        "albedoVariationScale": 0.36,
+        "roughnessVariationScale": 0.36,
+        "roughnessScale": 0.87
+      }
+    },
   "surface": {
     "frequency": [
       0.68,

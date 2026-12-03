@@ -145,14 +145,14 @@ def create_mesh(include_screen=True):
     rect=(B['x'],B['y'],B['width'],B['height'])
     def body_ring(d,z,angle):
         return rr(m,(rect[0]+d,rect[1]+d,rect[2]-2*d,rect[3]-2*d),B['cornerRadius']-d,z,angle,exponent=B['cornerExponent'])
-    # A broad 22 px silver face inside the existing 50 px total inset.
-    # Preserve body silhouette, thickness, display plane and screen opening.
+    # Front metal ends near the tonal break measured on the reference bezel.
+    # The inset shoulder rolls into the gasket within the existing display opening.
     profile = [(9,-132.96,168,'metal_side'), (3,-129,137,'metal_side'),
                (0,-120,90,'metal_side'), (0,12,90,'metal_side'),
-               (2,21,76,'silver_satin'), (6,28,58,'silver_satin'),
-               (12,32,40,'silver_satin'), (17,34,24,'silver_polished'),
-               (22,34,8,'silver_satin'),
-               (25,34,0,'graphite_gasket'), (28,36,28,'dark_glass'),
+               (2,21,76,'silver_satin'), (6,28,62,'silver_satin'),
+               (12,32,46,'silver_satin'), (17,34,29,'silver_polished'),
+               (21.5,34,10,'silver_satin'),
+               (24.5,34,0,'graphite_gasket'), (28,36,28,'dark_glass'),
                (33,38,0,'dark_glass'), (40,33,0,'dark_glass')]
     rings=[body_ring(d,z,a) for d,z,a,_ in profile]
     for i in range(len(rings)-1):
@@ -266,12 +266,14 @@ def metal_noise(pos, frequency):
 def studio_rig(key,rotation):
     """Resolve a camera-relative softbox rig into object-space light centers."""
     entry=LIGHTING['views'][key]
-    data=LIGHTING['rigs'][entry['rig']]
+    rig_key = entry.get('colorRigs', {}).get(ACTIVE_COLOR, entry['rig'])
+    data = LIGHTING['rigs'][rig_key]
+    gain = entry.get('colorLightGain', {}).get(ACTIVE_COLOR, 1)
     lights=[]
     for light in data['lights']:
         p=np.array(light['position'],np.float32)
         if entry.get('mirrorX'):p[0]*=-1
-        lights.append((rotation.T@p,float(light['power']),float(light['spread']),float(light['fill'])))
+        lights.append((rotation.T@p, float(light['power'])*gain, float(light['spread']), float(light['fill'])*gain))
     return float(data['legacyWeight']),lights
 
 def rig_response(pos,n,reflection,rig):
@@ -294,6 +296,7 @@ def rig_response(pos,n,reflection,rig):
     return spec**.25,fill
 
 def shade(pos,n,view,mat,panels=PANELS,rig=None):
+    profile = MATERIAL_CONFIG["surfaceProfiles"][f"smooth-{ACTIVE_COLOR}"]
     n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-7)
     metal=mat.startswith('silver') or mat=='metal_side'
     grain=np.zeros(len(pos),np.float32)
@@ -304,13 +307,15 @@ def shade(pos,n,view,mat,panels=PANELS,rig=None):
         # Microfacet normal variation affects reflection only, never the mesh/mask.
         bump=np.column_stack((grain,metal_noise(pos+19.3,f1),metal_noise(pos-7.9,f2)))
         bump-=np.sum(bump*n,axis=1,keepdims=True)*n
-        n+=bump*role['normalVariation']
+        n+=bump*(role['normalVariation']*profile.get('normalVariationScale',1))
         n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-7)
     direction=np.broadcast_to(view,n.shape)
     ndv=np.clip(np.sum(n*direction,axis=1),0,1)
     R=2*ndv[:,None]*n-direction
     r,g,b,rough=MAT[mat]
-    rough=rough+(SURFACE['roughnessVariation']*grain if metal else 0)
+    if metal:
+        rough *= profile.get('roughnessScale',1)
+        rough += SURFACE['roughnessVariation']*profile.get('roughnessVariationScale',1)*grain
     env=.105+.055*np.clip(R[:,2],0,1)
     reflected=np.zeros(len(pos),np.float32)
     for axis,plane,center,extent,power in panels:
@@ -349,7 +354,7 @@ def shade(pos,n,view,mat,panels=PANELS,rig=None):
             coat+=gain*(response['oxideSpecular']*extra_spec+response['oxideFill']*fill)*(.65+.35*(1-ndv)**2)
         linear+=coat[:,None]*(.72+.28*tint)
         # Microfacets change local diffuse and reflected intensity, not screen or alpha.
-        linear*=1+role['albedoVariation']*grain[:,None]
+        linear*=1+(role['albedoVariation']*profile.get('albedoVariationScale',1))*grain[:,None]
     else:
         fresnel=.04+.28*(1-ndv)**5
         linear=np.array([r,g,b],dtype=np.float32)[None,:]*(.25+.45*ndv[:,None])+env[:,None]*fresnel[:,None]*.13

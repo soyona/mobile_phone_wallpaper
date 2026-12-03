@@ -212,6 +212,21 @@
       "cameraDistance": 8600,
       "cameraY": 0
     },
+    "three-quarter-low-left": {
+      "count": 1,
+      "rotation": [
+        18,
+        34,
+        8
+      ],
+      "scale": 0.94,
+      "bezel": "scenes/three-quarter-low-left/bezel.png",
+      "mask": "scenes/three-quarter-low-left/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 8600,
+      "cameraY": 0
+    },
     "three-quarter-upright-left": {
       "count": 1,
       "rotation": [

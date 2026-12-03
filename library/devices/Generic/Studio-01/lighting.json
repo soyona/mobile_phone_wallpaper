@@ -39,8 +39,8 @@
             -2700,
             450
           ],
-          "power": 0.75,
-          "spread": 0.45,
+          "power": 0.84,
+          "spread": 0.436,
           "fill": 0.22
         },
         {
@@ -50,8 +50,8 @@
             2700,
             450
           ],
-          "power": 0.75,
-          "spread": 0.45,
+          "power": 0.84,
+          "spread": 0.436,
           "fill": 0.22
         },
         {
@@ -63,7 +63,7 @@
           ],
           "power": 0.28,
           "spread": 0.65,
-          "fill": 0.22
+          "fill": 0.198
         }
       ]
     },
@@ -77,8 +77,8 @@
             -1700,
             2800
           ],
-          "power": 0.85,
-          "spread": 0.47,
+          "power": 0.952,
+          "spread": 0.456,
           "fill": 0.22
         },
         {
@@ -88,8 +88,8 @@
             100,
             -100
           ],
-          "power": 1.3,
-          "spread": 0.48,
+          "power": 1.456,
+          "spread": 0.466,
           "fill": 0.36
         },
         {
@@ -99,8 +99,8 @@
             450,
             650
           ],
-          "power": 0.82,
-          "spread": 0.49,
+          "power": 0.918,
+          "spread": 0.475,
           "fill": 0.32
         },
         {
@@ -110,8 +110,8 @@
             2600,
             900
           ],
-          "power": 0.8,
-          "spread": 0.47,
+          "power": 0.896,
+          "spread": 0.456,
           "fill": 0.22
         },
         {
@@ -123,6 +123,126 @@
           ],
           "power": 0.3,
           "spread": 0.65,
+          "fill": 0.198
+        }
+      ]
+    },
+    "three-quarter-low": {
+      "legacyWeight": 0.43,
+      "lights": [
+        {
+          "name": "upper softbox",
+          "position": [
+            -1700,
+            -2050,
+            2300
+          ],
+          "power": 1.342,
+          "spread": 0.485,
+          "fill": 0.3
+        },
+        {
+          "name": "left rail softbox",
+          "position": [
+            -2450,
+            -530,
+            100
+          ],
+          "power": 1.891,
+          "spread": 0.475,
+          "fill": 0.44
+        },
+        {
+          "name": "lower edge softbox",
+          "position": [
+            -1120,
+            2470,
+            1080
+          ],
+          "power": 1.525,
+          "spread": 0.466,
+          "fill": 0.39
+        },
+        {
+          "name": "far rim",
+          "position": [
+            2350,
+            350,
+            580
+          ],
+          "power": 0.756,
+          "spread": 0.456,
+          "fill": 0.21
+        },
+        {
+          "name": "front fill",
+          "position": [
+            0,
+            0,
+            3500
+          ],
+          "power": 0.28,
+          "spread": 0.65,
+          "fill": 0.153
+        }
+      ]
+    },
+    "three-quarter-low-silver": {
+      "legacyWeight": 0.36,
+      "lights": [
+        {
+          "name": "upper grazing softbox",
+          "position": [
+            -1260,
+            -2160,
+            2300
+          ],
+          "power": 3.25,
+          "spread": 0.54,
+          "fill": 0.51
+        },
+        {
+          "name": "left bevel strip",
+          "position": [
+            -2480,
+            -680,
+            1240
+          ],
+          "power": 2.95,
+          "spread": 0.37,
+          "fill": 0.58
+        },
+        {
+          "name": "lower bevel reflector",
+          "position": [
+            -490,
+            2730,
+            1750
+          ],
+          "power": 2.42,
+          "spread": 0.45,
+          "fill": 0.68
+        },
+        {
+          "name": "far rim",
+          "position": [
+            2450,
+            350,
+            760
+          ],
+          "power": 0.74,
+          "spread": 0.48,
+          "fill": 0.23
+        },
+        {
+          "name": "front fill",
+          "position": [
+            0,
+            0,
+            3500
+          ],
+          "power": 0.34,
+          "spread": 0.68,
           "fill": 0.22
         }
       ]
@@ -137,8 +257,8 @@
             -400,
             -450
           ],
-          "power": 1.38,
-          "spread": 0.48,
+          "power": 1.546,
+          "spread": 0.466,
           "fill": 0.35
         },
         {
@@ -148,8 +268,8 @@
             -2500,
             2200
           ],
-          "power": 0.9,
-          "spread": 0.49,
+          "power": 1.008,
+          "spread": 0.475,
           "fill": 0.24
         },
         {
@@ -159,8 +279,8 @@
             2200,
             500
           ],
-          "power": 0.78,
-          "spread": 0.48,
+          "power": 0.874,
+          "spread": 0.466,
           "fill": 0.23
         },
         {
@@ -170,8 +290,8 @@
             300,
             500
           ],
-          "power": 0.8,
-          "spread": 0.5,
+          "power": 0.896,
+          "spread": 0.485,
           "fill": 0.28
         },
         {
@@ -183,7 +303,7 @@
           ],
           "power": 0.3,
           "spread": 0.65,
-          "fill": 0.22
+          "fill": 0.198
         }
       ]
     },
@@ -197,8 +317,8 @@
             -1400,
             2900
           ],
-          "power": 0.72,
-          "spread": 0.54,
+          "power": 0.806,
+          "spread": 0.524,
           "fill": 0.25
         },
         {
@@ -208,8 +328,8 @@
             2250,
             1250
           ],
-          "power": 1.38,
-          "spread": 0.52,
+          "power": 1.546,
+          "spread": 0.504,
           "fill": 0.38
         },
         {
@@ -219,8 +339,8 @@
             2600,
             -500
           ],
-          "power": 1.1,
-          "spread": 0.43,
+          "power": 1.232,
+          "spread": 0.417,
           "fill": 0.35
         },
         {
@@ -230,8 +350,8 @@
             -200,
             650
           ],
-          "power": 0.8,
-          "spread": 0.48,
+          "power": 0.896,
+          "spread": 0.466,
           "fill": 0.26
         },
         {
@@ -241,8 +361,8 @@
             300,
             700
           ],
-          "power": 0.8,
-          "spread": 0.48,
+          "power": 0.896,
+          "spread": 0.466,
           "fill": 0.26
         }
       ]
@@ -263,7 +383,10 @@
       "mirrorX": true
     },
     "fan-left": {
-      "rig": "fan-left"
+      "rig": "fan-left",
+      "colorLightGain": {
+        "black": 1.25
+      }
     },
     "fan-right": {
       "rig": "fan-left",
@@ -278,6 +401,12 @@
     },
     "three-quarter-upright-right": {
       "rig": "three-quarter"
+    },
+    "three-quarter-low-left": {
+      "rig": "three-quarter-low",
+      "colorRigs": {
+        "silver": "three-quarter-low-silver"
+      }
     },
     "three-quarter-upright-left": {
       "rig": "three-quarter",
