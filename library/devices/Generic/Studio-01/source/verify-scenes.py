@@ -114,6 +114,18 @@ if args.colors_only:
     assert palette['glacier'][2]>palette['glacier'][0]+10
     assert palette['burgundy'][0]>palette['burgundy'][2]+20
     print('PASS: grayscale black, cool Glacier and warm Burgundy metal tones')
+    bands = m.D['sideAssembly']['antennaBands']
+    body = m.D['body']
+    # Sample across the metal face at both sides and both heights in the front view.
+    for color in m.COLORS:
+        with Image.open(m.bezel_path(views['front'],color)) as image:
+            for offset in bands['offsets']:
+                center = round(body['y'] + offset + bands['height']/2)
+                for edge in (rim_x+4, round(body['x']+body['width'])-20):
+                    strip = np.asarray(image.crop((edge,center-25,edge+16,center+25)).convert('L'))
+                    surrounding = (strip[:10].mean() + strip[-10:].mean())/2
+                    assert surrounding - strip[20:30].mean() > 5, (color,offset,edge,'front antenna band lost')
+    print('PASS: both antenna bands visible on both edges of the front view, all colors')
     args.sample_directory.mkdir(parents=True,exist_ok=True)
     # Inspect actual native-resolution corner and rail crops, never resynthesized art.
     detail=Image.new('RGB',(4*450,916),'#111317')

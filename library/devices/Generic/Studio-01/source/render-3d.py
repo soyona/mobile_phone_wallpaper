@@ -142,8 +142,8 @@ def bottom_face(mesh, left, right, y, low, high):
             mesh.strip(drive,inset,'port_wall')
             cap(inset,x,zc,y-6,'port_floor')
 
-def strip_side_with_antenna(mesh, start, end):
-    """Split the straight sidewall along the antenna bands."""
+def strip_side_with_antenna(mesh, start, end, metal):
+    """Split one metallic strip at the shared antenna-band heights."""
     y0, y1 = mesh.v[start[0]][1],mesh.v[end[0]][1]
     cfg = D['sideAssembly']['antennaBands']
     begin = B['y']-H/2
@@ -162,7 +162,7 @@ def strip_side_with_antenna(mesh, start, end):
         sections.append(section)
     sections.append(end)
     for i,((a,b),(c,d)) in enumerate(zip(sections,sections[1:])):
-        mat='antenna_band' if i%2 else 'metal_side'
+        mat='antenna_band' if i%2 else metal
         mesh.f.extend(((a,c,d,mat),(a,d,b,mat)))
 
 
@@ -182,24 +182,24 @@ def create_mesh(include_screen=True):
                (24.5,34,0,'graphite_gasket'), (28,36,28,'dark_glass'),
                (33,38,0,'dark_glass'), (40,33,0,'dark_glass')]
     rings=[body_ring(d,z,a) for d,z,a,_ in profile]
-    for i in range(len(rings)-1):
-        if i==2:
-            # The long straight bottom segment is between bottom corner arcs.
-            a,b=rings[i],rings[i+1]; k=73
-            for j in range(len(a)):
-                if j==k:continue
-                nxt=(j+1)%len(a)
-                x0,y0,_=m.v[a[j]]
-                x1,y1,_=m.v[a[nxt]]
-                if np.isclose(x0,x1) and abs(y1-y0)>B['height']/2:
-                    strip_side_with_antenna(m, (a[j],b[j]), (a[nxt],b[nxt]))
-                else:
-                    m.f.extend([(a[j],a[nxt],b[nxt],profile[i+1][3]),
-                                (a[j],b[nxt],b[j],profile[i+1][3])])
-            bottom_face(m,m.v[a[k+1]][0],m.v[a[k]][0],m.v[a[k]][1],
-                        profile[i][1],profile[i+1][1])
-        else:
-            m.strip(rings[i],rings[i+1],profile[i+1][3])
+    for i,(a,b) in enumerate(zip(rings,rings[1:])):
+        metal=profile[i+1][3]
+        if metal not in ('metal_side','silver_satin','silver_polished'):
+            m.strip(a,b,metal)
+            continue
+        for j,first in enumerate(a):
+            nxt=(j+1)%len(a)
+            if i==2 and j==73:
+                # The long bottom segment contains the ports instead of a solid strip.
+                bottom_face(m,m.v[a[nxt]][0],m.v[first][0],m.v[first][1],
+                            profile[i][1],profile[i+1][1])
+                continue
+            x0,y0,_=m.v[first]
+            x1,y1,_=m.v[a[nxt]]
+            if np.isclose(x0,x1) and abs(y1-y0)>B['height']/2:
+                strip_side_with_antenna(m,(first,b[j]),(a[nxt],b[nxt]),metal)
+            else:
+                m.f.extend(((first,a[nxt],b[nxt],metal),(first,b[nxt],b[j],metal)))
     m.cap(rings[0],(0,0),profile[0][1],(0,0,-1),'metal_side')
     sr=rr(m,(S['x'],S['y'],S['width'],S['height']),S['cornerRadius'],33,0,exponent=S['cornerExponent'])
     m.strip(rings[-1],sr,'dark_glass')
