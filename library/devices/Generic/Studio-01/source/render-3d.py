@@ -32,6 +32,9 @@ def select_material(color='silver'):
     global ACTIVE_COLOR
     ACTIVE_COLOR=color.lower()
     MAT.update({key:tuple(value) for key,value in MATERIALS[color.lower()].items()})
+    r, g, b, rough = MAT['metal_side']
+    tint = D['sideAssembly']['antennaBands']['metalTint']
+    MAT['antenna_band'] = (r*tint, g*tint, b*tint, min(rough+.12, 1))
 
 select_material()
 
@@ -139,6 +142,30 @@ def bottom_face(mesh, left, right, y, low, high):
             mesh.strip(drive,inset,'port_wall')
             cap(inset,x,zc,y-6,'port_floor')
 
+def strip_side_with_antenna(mesh, start, end):
+    """Split the straight sidewall along the antenna bands."""
+    y0, y1 = mesh.v[start[0]][1],mesh.v[end[0]][1]
+    cfg = D['sideAssembly']['antennaBands']
+    begin = B['y']-H/2
+    bands = [(begin+offset, begin+offset+cfg['height']) for offset in cfg['offsets']]
+    lo, hi = sorted((y0,y1))
+    assert all(lo < a < b < hi for a,b in bands)
+    cuts = sorted((y for band in bands for y in band), reverse=y1<y0)
+    sections = [start]
+    for y in cuts:
+        t=(y-y0)/(y1-y0)
+        section=[]
+        for a,b in zip(start,end):
+            av,bv=np.asarray(mesh.v[a]),np.asarray(mesh.v[b])
+            an,bn=np.asarray(mesh.n[a]),np.asarray(mesh.n[b])
+            section.append(int(mesh.add([av+(bv-av)*t],[an+(bn-an)*t])[0]))
+        sections.append(section)
+    sections.append(end)
+    for i,((a,b),(c,d)) in enumerate(zip(sections,sections[1:])):
+        mat='antenna_band' if i%2 else 'metal_side'
+        mesh.f.extend(((a,c,d,mat),(a,d,b,mat)))
+
+
 def create_mesh(include_screen=True):
     m=Mesh()
     # Main body dimensions exclude side-key travel.
@@ -149,8 +176,8 @@ def create_mesh(include_screen=True):
     # The inset shoulder rolls into the gasket within the existing display opening.
     profile = [(9,-132.96,168,'metal_side'), (3,-129,137,'metal_side'),
                (0,-120,90,'metal_side'), (0,12,90,'metal_side'),
-               (2,21,76,'silver_satin'), (6,28,62,'silver_satin'),
-               (12,32,46,'silver_satin'), (17,34,29,'silver_polished'),
+               (2,21,76,'silver_satin'), (6,27.7,61,'silver_satin'),
+               (12,31.8,45,'silver_satin'), (17,34,29,'silver_polished'),
                (21.5,34,10,'silver_satin'),
                (24.5,34,0,'graphite_gasket'), (28,36,28,'dark_glass'),
                (33,38,0,'dark_glass'), (40,33,0,'dark_glass')]
@@ -162,8 +189,13 @@ def create_mesh(include_screen=True):
             for j in range(len(a)):
                 if j==k:continue
                 nxt=(j+1)%len(a)
-                m.f.extend([(a[j],a[nxt],b[nxt],profile[i+1][3]),
-                            (a[j],b[nxt],b[j],profile[i+1][3])])
+                x0,y0,_=m.v[a[j]]
+                x1,y1,_=m.v[a[nxt]]
+                if np.isclose(x0,x1) and abs(y1-y0)>B['height']/2:
+                    strip_side_with_antenna(m, (a[j],b[j]), (a[nxt],b[nxt]))
+                else:
+                    m.f.extend([(a[j],a[nxt],b[nxt],profile[i+1][3]),
+                                (a[j],b[nxt],b[j],profile[i+1][3])])
             bottom_face(m,m.v[a[k+1]][0],m.v[a[k]][0],m.v[a[k]][1],
                         profile[i][1],profile[i+1][1])
         else:
@@ -174,18 +206,19 @@ def create_mesh(include_screen=True):
     if include_screen: m.cap(sr,(0,0),33,(0,0,1),'dark_glass')
     # Form each capsule in its pressing plane (depth x height), then
     # rotate it into the left/right rail. The dark seat surrounds the cap.
-    for side, offset, height in [(-1,602,136),(-1,837,220),(-1,1115,220),(1,912,347)]:
+    for spec in D['sideAssembly']['buttons']:
+        side, offset, height, width, protrusion = (spec[k] for k in ('side','offset','height','width','protrusion'))
         key = Mesh()
         cy = B['y'] + offset + height/2
-        width = 48
         rings = []
         for inset, lift, angle, mat in [(0,-1,90,'recess'),(0,1,70,'recess'),
                 (3,2,65,'graphite_gasket'),(4,6,52,'silver_satin'),(7,9,0,'silver_polished')]:
+            lift *= protrusion/9
             rect = (W/2-width/2+inset, cy-height/2+inset, width-2*inset, height-2*inset)
             ring = rr(key, rect, width/2-inset, lift, angle, 18)
             if rings: key.strip(rings[-1],ring,mat)
             rings.append(ring)
-        key.cap(rings[-1],(0,cy-H/2),9,(0,0,1),'silver_satin')
+        key.cap(rings[-1],(0,cy-H/2),protrusion,(0,0,1),'silver_satin')
         base=len(m.v)
         for u,y,lift in key.v: m.v.append((side*(B['width']/2+lift),y,-51-side*u))
         for u,y,lift in key.n: m.n.append((side*lift,y,-side*u))
@@ -298,10 +331,10 @@ def rig_response(pos,n,reflection,rig):
 def shade(pos,n,view,mat,panels=PANELS,rig=None):
     profile = MATERIAL_CONFIG["surfaceProfiles"][f"smooth-{ACTIVE_COLOR}"]
     n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-7)
-    metal=mat.startswith('silver') or mat=='metal_side'
+    metal=mat.startswith('silver') or mat in ('metal_side','antenna_band')
     grain=np.zeros(len(pos),np.float32)
     if metal:
-        role=SURFACE['roles'][mat]
+        role=SURFACE['roles']['metal_side' if mat=='antenna_band' else mat]
         f1,f2=SURFACE['frequency'];w1,w2=SURFACE['weight']
         grain=w1*metal_noise(pos,f1)+w2*metal_noise(pos,f2)
         # Microfacet normal variation affects reflection only, never the mesh/mask.
@@ -339,7 +372,7 @@ def shade(pos,n,view,mat,panels=PANELS,rig=None):
         extra_spec*=exposure;fill*=exposure
         panel_reflection=(legacy_weight*panel_reflection+extra_spec*response['specularWeight'])
     env+=panel_reflection
-    metal=mat.startswith('silver') or mat=='metal_side'
+    metal=mat.startswith('silver') or mat in ('metal_side','antenna_band')
     if metal:
         fresnel=.84+.16*(1-ndv)**5
         linear=(env*fresnel*.72+.049+.09*ndv)[:,None]*np.array([r,g,b],dtype=np.float32)

@@ -103,3 +103,10 @@ Pm 0
 Pr 0.24
 Ns 228.000
 
+newmtl antenna_band
+Kd 0.5688 0.5724 0.576
+Ks 0.6 0.6 0.6
+Pm 0
+Pr 0.52
+Ns 144.000
+

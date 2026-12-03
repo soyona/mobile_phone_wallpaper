@@ -18,6 +18,53 @@
     "cornerRadius": 299,
     "cornerExponent": 2.425
   },
+  "sideAssembly": {
+    "antennaBands": {
+      "offsets": [
+        330,
+        2850
+      ],
+      "height": 23,
+      "metalTint": 0.72
+    },
+    "buttons": [
+      {
+        "side": -1,
+        "offset": 622,
+        "height": 150,
+        "width": 48,
+        "protrusion": 8
+      },
+      {
+        "side": -1,
+        "offset": 855,
+        "height": 231,
+        "width": 49,
+        "protrusion": 8
+      },
+      {
+        "side": -1,
+        "offset": 1153,
+        "height": 231,
+        "width": 49,
+        "protrusion": 8
+      },
+      {
+        "side": 1,
+        "offset": 939,
+        "height": 365,
+        "width": 48,
+        "protrusion": 8
+      },
+      {
+        "side": 1,
+        "offset": 1900,
+        "height": 365,
+        "width": 56,
+        "protrusion": 1.1
+      }
+    ]
+  },
   "screen": {
     "x": 368,
     "y": 372,
