@@ -10,6 +10,8 @@ CONFIG = json.loads((ROOT / "lockscreen.json").read_text(encoding="utf-8-sig"))
 DEVICE = json.loads((ROOT / "device.json").read_text(encoding="utf-8-sig"))
 MODES = ("wallpaper", "lockscreen")
 CLOCK_STYLES = ("solid", "glass")
+CLOCK_FONTS = tuple(CONFIG["clockFonts"])
+CLOCK_WEIGHTS = tuple(CONFIG["clockWeights"])
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -17,22 +19,20 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 @lru_cache(maxsize=32)
 def load_font(role, size):
     candidates = {
-        "clock": ("timesbd.ttf", "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
-                  "LiberationSerif-Bold.ttf", "DejaVuSerif-Bold.ttf"),
         "label": ("segoeuib.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf"),
         "cjk": ("msyhbd.ttc", "/System/Library/Fonts/PingFang.ttc",
                 "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
                 "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Bold.ttc"),
     }
-    for name in candidates[role]:
+    font_config = CONFIG["clockFonts"].get(role)
+    for name in font_config["files"] if font_config else candidates[role]:
         try:
             return ImageFont.truetype(name, size)
         except OSError:
             continue
     if role == "label":
         return ImageFont.load_default(size=size)
-    raise RuntimeError(f"No {role} font found. Install Times New Roman Bold or Liberation Serif Bold "
-                       "for the clock, and a supported CJK font for Chinese labels.")
+    raise RuntimeError(f"No {role} font found. Tried: {font_config['files'] if font_config else candidates[role]}")
 
 
 def text_mask(value, font):
@@ -64,11 +64,14 @@ def add_arguments(parser):
     parser.add_argument("--date", default=None)
     parser.add_argument("--time", default=None)
     parser.add_argument("--clock-style", choices=CLOCK_STYLES, default=None)
+    parser.add_argument("--clock-font", choices=CLOCK_FONTS, default=None)
+    parser.add_argument("--clock-weight", choices=CLOCK_WEIGHTS, default=None)
 
 
 def options(args):
     return dict(screen_mode=args.screen_mode, account=args.account, date=args.date,
-                time=args.time, clock_style=args.clock_style)
+                time=args.time, clock_style=args.clock_style,
+                clock_font=args.clock_font, clock_weight=args.clock_weight)
 
 
 def resolve_datetime(date, time):
@@ -92,7 +95,8 @@ def capture_datetime(screen_options):
 
 
 def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, clock_style=None,
-          side_slot=False, clock_opacity=None, clock_edge_opacity=None):
+          side_slot=False, clock_opacity=None, clock_edge_opacity=None,
+          clock_font=None, clock_weight=None):
     if screen_mode == "wallpaper":
         return screen
     if screen_mode != "lockscreen":
@@ -102,6 +106,12 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
     style = c["defaultClockStyle"] if clock_style is None else clock_style
     if style not in CLOCK_STYLES:
         raise ValueError(f"Unknown clock style: {style}")
+    font_name = c["defaultClockFont"] if clock_font is None else clock_font
+    weight = c["defaultClockWeight"] if clock_weight is None else clock_weight
+    if font_name not in CLOCK_FONTS:
+        raise ValueError(f"Unknown clock font: {font_name}")
+    if weight not in CLOCK_WEIGHTS:
+        raise ValueError(f"Unknown clock weight: {weight}")
     layout = c["layout"]
     side_width = layout["sideTextMaxWidth"] if side_slot else 1
     material = dict(c["clockMaterial"])
@@ -154,13 +164,20 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
     def clock(value):
         if not value or not value.strip():
             return
-        font = load_font("clock", px(420))
+        font_size = px(420)
+        font = load_font(font_name, font_size)
         mask = text_mask(value, font)
         if mask is None:
             return
         reference = text_mask("19:14", font)
-        target_width = layout["clockReferenceWidth"] * w * mask.width / reference.width
+        target_width = (layout["clockReferenceWidth"] * w * mask.width / reference.width
+                        * c["clockFonts"][font_name]["widthScale"])
         target_height = layout["clockHeight"] * h * mask.height / reference.height
+        stroke = round(font_size * c["clockWeights"][weight])
+        if stroke:
+            padded = Image.new("L", (mask.width + 2*stroke, mask.height + 2*stroke))
+            padded.paste(mask, (stroke, stroke))
+            mask = padded.filter(ImageFilter.MaxFilter(2*stroke+1))
         ratio = min(1, min(layout["clockMaxWidth"], side_width) * w / target_width,
                     layout["clockHeight"] * h / target_height)
         mask = mask.resize((max(1, round(target_width*ratio)), max(1, round(target_height*ratio))),

@@ -61,7 +61,7 @@
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
 - **机身颜色**：`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）。单机用 `--color`，三机可用 `--colors` 按主图（中间）、左侧、右侧分别指定。
-- **屏幕显示**：`wallpaper`（纯壁纸，默认）和 `lockscreen`（锁屏）。锁屏支持 `solid`（实色，默认）和 `glass`（玻璃）时钟，默认按生成时的本地日期和时间显示。详见[锁屏显示](#锁屏显示studio-01)。
+- **屏幕显示**：`wallpaper`（纯壁纸，默认）和 `lockscreen`（锁屏）。锁屏按生成时的本地日期和时间显示，可组合时钟字形、字重、材质和透明度。详见[锁屏显示](#锁屏显示studio-01)。
 - **合成与交付**：支持等比填充 `cover` 和完整适配 `contain`，默认使用 `pre-rendered`，可按需使用 `studio-3d` 重渲。输出支持 `xhs`、`master-3x4`、`master-9x16`，尺寸与验收见第 5 节。资产内部几何以 `device.json` 为准。
 
 | 视角／场景 | 参数标识 | 可用方式及特点 |
@@ -86,6 +86,15 @@
 - 已验收的三维视角须使用与该视角对应的投影／纹理映射和遮挡处理；严禁将正面蒙版直接用于倾斜或透视屏幕。
 
 ## 4. 展示及渲染方式
+
+试排时结合壁纸、背景与锁屏信息，成对比较机身颜色和展示方式。优先遵守本次指定的颜色、视角及出图要求，按整组图片的用途选择其余参数。
+
+| 设计项 | 选型与验收 |
+| --- | --- |
+| 机身颜色 | 结合壁纸主色、背景和机身轮廓选色。在缩略图上检查深色边框是否融入背景、亮色边框是否先于壁纸吸引视线。三机可逐台配色，中央主壁纸应最先被看见。 |
+| 展示方式 | 正面适合交代构图和细节，近直立斜视适合展示机身轮廓和空间层次，平放或手持适合有明确情境的画面，多机适合对比多张壁纸。以实际裁切、透视和遮挡核验主体与锁屏信息。 |
+
+以封面和主壁纸锁屏图检验选定的组合，再铺开整组。每对纯壁纸与锁屏单机图沿用同一机身颜色和展示布局。记录各图选定的视角、机身颜色及三机各位置颜色，便于复现。
 
 保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。背景、投影和倒影按调用参数设置，不擅自改变。锁屏模式允许指定屏幕内信息；其余区域无文字、Logo、水印及无关装饰。
 
@@ -193,12 +202,13 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 
 - 默认 `--screen-mode wallpaper`，显示纯壁纸。选择 `--screen-mode lockscreen` 后画面包含日期、时间、状态栏、两个快捷按钮和底部手势指示条，左上角默认留空。
 - 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。生成锁屏时从运行环境读取一次本地日期和时间，同一张多机图共用。日期显示英文星期、月份和日，并带设备配置的后缀。传入 `--date` 时会替换整行。时间采用 24 小时制 `HH:mm`。可用 `--account`、`--date`、`--time` 分别指定对应内容。布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
-- 锁屏合成于适配后的屏幕纹理，随屏幕投影、蒙版、遮挡及平台缩放变化。验收检查文字可读性、开孔安全区、三机侧屏及手持遮挡，记录实际屏幕模式、时钟样式、账号、日期和时间。
-- 平台合成入口支持 `--device-clock solid[,opacity]` 或 `--device-clock glass[,fill[,edge]]`。透明度取值为 0–1，省略时使用设备配置值。为每张输入壁纸传一次，三机按主图、左侧、右侧的输入顺序传入。逐屏样式优先于 `--clock-style`。验收时同时检查发布尺寸和缩略图，并记录实际透明度。
+- 用 `--clock-font` 选择 `classic`（经典衬线，默认）、`rounded`（圆润无衬线）或 `condensed`（窄体无衬线），用 `--clock-weight` 选择 `regular`（基准，默认）或 `semibold`（加粗）。字形和字重均可搭配实色或玻璃材质。
+- 平台合成入口支持 `--device-clock solid[,opacity]` 或 `--device-clock glass[,fill[,edge]]`，可在末尾追加 `,font=字形` 和 `,weight=字重`。透明度取值为 0–1，省略时使用设备配置值。为每张输入壁纸传一次，三机按主图、左侧、右侧的输入顺序传入。逐屏参数覆盖对应的全局设置，省略的字形和字重沿用全局设置。
+- 为同一张壁纸对比两组时钟设置。清晰留白可先试玻璃和基准字重，纹理密集时试实色和加粗，顶部留白偏窄时试窄体。检查发布尺寸和缩略图的读时效果、画面焦点、开孔安全区、三机侧屏及手持遮挡。同一壁纸的多视角默认沿用选定设置，必要时按场景调整。在作品组记录实际屏幕模式、字形、字重、材质、透明度、账号、日期和时间。
 - 调用玻璃时钟可使用以下命令。
 
-  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --output "锁屏宣传图.png"`
+  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --clock-font rounded --clock-weight regular --output "锁屏宣传图.png"`
 
 - 三机逐屏设置示例。
 
-  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock glass,0.30,0.28 --device-clock solid,0.90 --device-clock glass --output "三机封面.png"`
+  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock glass,0.30,0.28,font=rounded --device-clock solid,0.90,font=condensed,weight=semibold --device-clock glass --output "三机封面.png"`

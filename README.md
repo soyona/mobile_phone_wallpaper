@@ -85,7 +85,7 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 
 两种预览使用同一张壁纸、同一台 `Silver`（银色）样机及相同构图，仅切换屏幕显示模式；默认使用纯壁纸。
 
-锁屏时钟支持 Solid（实色，默认）和 Glass（玻璃）。使用同一张壁纸对照 [Solid 预览](library/devices/Generic/Studio-01/previews/lockscreen-front.png) 和 [Glass 预览](library/devices/Generic/Studio-01/previews/lockscreen-glass.png)。
+锁屏时钟可组合三种字形、两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。调用方式见 [宣传图锁屏设置](Cover%20Prompt.md#锁屏显示studio-01)。使用同一张壁纸对照 [Solid 预览](library/devices/Generic/Studio-01/previews/lockscreen-front.png) 和 [Glass 预览](library/devices/Generic/Studio-01/previews/lockscreen-glass.png)。
 
 ### 4.3 展示方式
 

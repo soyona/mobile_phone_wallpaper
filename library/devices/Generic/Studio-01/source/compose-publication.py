@@ -15,15 +15,27 @@ PROFILES={'xhs':(1080,1440),'master-3x4':(2160,2880),'master-9x16':(2160,3840)}
 
 def parse_device_clock(value):
     style, *values = value.split(',')
-    if style not in lockscreen.CLOCK_STYLES or len(values) > (1 if style == 'solid' else 2):
+    opacities_raw = []
+    overrides = {}
+    choices = {'font': lockscreen.CLOCK_FONTS, 'weight': lockscreen.CLOCK_WEIGHTS}
+    for item in values:
+        if '=' not in item and not overrides:
+            opacities_raw.append(item)
+            continue
+        key, _, setting = item.partition('=')
+        if key not in choices or setting not in choices[key] or f'clock_{key}' in overrides:
+            raise argparse.ArgumentTypeError('Append font=classic|rounded|condensed and/or weight=regular|semibold')
+        overrides[f'clock_{key}'] = setting
+    if style not in lockscreen.CLOCK_STYLES or len(opacities_raw) > (1 if style == 'solid' else 2):
         raise argparse.ArgumentTypeError('Use solid[,opacity] or glass[,fill_opacity[,edge_opacity]]')
     try:
-        opacities = [float(item) for item in values]
+        opacities = [float(item) for item in opacities_raw]
     except ValueError as error:
         raise argparse.ArgumentTypeError('Clock opacity must be a number from 0 to 1') from error
     if any(not 0 <= opacity <= 1 for opacity in opacities):
         raise argparse.ArgumentTypeError('Clock opacity must be a number from 0 to 1')
-    return dict(clock_style=style, **dict(zip(('clock_opacity', 'clock_edge_opacity'), opacities)))
+    return dict(clock_style=style, **dict(zip(('clock_opacity', 'clock_edge_opacity'), opacities)),
+                **overrides)
 
 
 def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color='silver',colors=None,device_clocks=None,**screen_options):
@@ -92,7 +104,8 @@ if __name__=='__main__':
     choices.add_argument('--colors',type=str.lower,choices=m.COLORS,nargs='+',help='Per-device colors in hero, left, right input order')
     lockscreen.add_arguments(p)
     p.add_argument('--device-clock', action='append', type=parse_device_clock,
-                   help='Repeat in wallpaper input order: solid[,opacity] or glass[,fill[,edge]]')
+                   help=('Repeat in wallpaper input order: solid[,opacity] or glass[,fill[,edge]], '
+                         'optionally followed by ,font=FONT and/or ,weight=WEIGHT'))
     a = p.parse_args()
     if a.device_clock is not None and len(a.device_clock) != len(a.wallpapers):
         p.error('--device-clock requires one value per wallpaper in input order')
