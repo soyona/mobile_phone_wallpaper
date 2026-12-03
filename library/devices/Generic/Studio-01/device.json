@@ -90,7 +90,7 @@
   },
   "material": {
     "finish": "fine bead-blasted satin metal (Silver, Black, Glacier, Burgundy); deterministic isotropic 3D micrograin, roughness and surface-normal variation, restrained oxide reflection, softened machined bevels, neutral graphite gasket and optical glass",
-    "frontRim": "22 canvas px colored metal, 3 px graphite gasket, remaining inset neutral dark glass; body and screen outlines unchanged",
+    "frontRim": "21.5 canvas px colored metal, 3 px graphite gasket, remaining inset neutral dark glass; body and screen outlines unchanged",
     "studioLighting": "finite camera-relative area-light rigs per view, mirrored counterparts; directional fill and soft oxide reflection calibrated by metal color; perspective eye direction evaluated per surface point; original panel reflections retained at reduced weight",
     "rendering": "true 3D mesh with interpolated normals and depth-tested rasterization; direct analytic reflection, not full path tracing",
     "microtexture": {

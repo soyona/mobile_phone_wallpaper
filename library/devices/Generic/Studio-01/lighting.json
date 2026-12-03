@@ -366,6 +366,66 @@
           "fill": 0.26
         }
       ]
+    },
+    "three-quarter-upright": {
+      "legacyWeight": 0.51,
+      "lights": [
+        {
+          "name": "upper corner softbox",
+          "position": [
+            1480,
+            -2380,
+            2190
+          ],
+          "power": 2.55,
+          "spread": 0.49,
+          "fill": 0.44
+        },
+        {
+          "name": "near rail strip",
+          "position": [
+            2750,
+            -340,
+            180
+          ],
+          "power": 1.88,
+          "spread": 0.51,
+          "fill": 0.44
+        },
+        {
+          "name": "lower corner reflector",
+          "position": [
+            1160,
+            2490,
+            1380
+          ],
+          "power": 1.63,
+          "spread": 0.47,
+          "fill": 0.36
+        },
+        {
+          "name": "far edge strip",
+          "position": [
+            -2460,
+            180,
+            900
+          ],
+          "power": 0.81,
+          "spread": 0.47,
+          "fill": 0.23
+        },
+        {
+          "name": "frontal fill",
+          "position": [
+            0,
+            0,
+            3500
+          ],
+          "power": 0.28,
+          "spread": 0.64,
+          "fill": 0.19
+        }
+      ]
     }
   },
   "views": {
@@ -385,7 +445,7 @@
     "fan-left": {
       "rig": "fan-left",
       "colorLightGain": {
-        "black": 1.25
+        "black": 1.55
       }
     },
     "fan-right": {
@@ -400,7 +460,12 @@
       "mirrorX": true
     },
     "three-quarter-upright-right": {
-      "rig": "three-quarter"
+      "rig": "three-quarter-upright",
+      "colorLightGain": {
+        "black": 1.18,
+        "glacier": 0.97,
+        "burgundy": 1.05
+      }
     },
     "three-quarter-low-left": {
       "rig": "three-quarter-low",
@@ -409,8 +474,13 @@
       }
     },
     "three-quarter-upright-left": {
-      "rig": "three-quarter",
-      "mirrorX": true
+      "rig": "three-quarter-upright",
+      "mirrorX": true,
+      "colorLightGain": {
+        "black": 1.18,
+        "glacier": 0.97,
+        "burgundy": 1.05
+      }
     }
   },
   "response": {

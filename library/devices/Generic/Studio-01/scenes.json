@@ -201,15 +201,15 @@
       "count": 1,
       "rotation": [
         0,
-        -34,
+        -37,
         0
       ],
-      "scale": 0.95,
+      "scale": 0.94,
       "bezel": "scenes/three-quarter-upright-right/bezel.png",
       "mask": "scenes/three-quarter-upright-right/screen-mask.png",
       "mapping": "perspective",
       "screenPlaneZ": 33,
-      "cameraDistance": 8600,
+      "cameraDistance": 7700,
       "cameraY": 0
     },
     "three-quarter-low-left": {
@@ -231,15 +231,15 @@
       "count": 1,
       "rotation": [
         0,
-        34,
+        37,
         0
       ],
-      "scale": 0.95,
+      "scale": 0.94,
       "bezel": "scenes/three-quarter-upright-left/bezel.png",
       "mask": "scenes/three-quarter-upright-left/screen-mask.png",
       "mapping": "perspective",
       "screenPlaneZ": 33,
-      "cameraDistance": 8600,
+      "cameraDistance": 7700,
       "cameraY": 0
     }
   },
