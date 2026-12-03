@@ -12,6 +12,7 @@
 | `Mobile Wallpaper Prompt_cn.md` | 壁纸生成的中文提示词模板。 |
 | `Cover Prompt.md` | 宣传图生成的唯一提示词模板。 |
 | `script/` | 项目级工作流自动化脚本，如作品组初始化。 |
+| `.tmp/` | 壁纸制作临时目录，按作品组编号归类，存放试渲染、验收预览和一次性脚本等中间产物。正式参考素材、壁纸原图、4K 成品及发布素材归档至 `sets/[作品组]/` 下的对应目录。宣传图验收通过且正式文件与作品组记录核对完成后，可按组清理。 |
 | `library/devices/Apple/` | Apple 设备参考资产，当前包含 `iPhone-18-Pro/` 和 `iPhone-18-Pro-Max/`。各型号目录保存来源说明及许可文件。 |
 | `library/devices/Apple/[型号]/official/` | 官方 PNG、PSD 设备边框素材。 |
 | `library/devices/Apple/[型号]/references/` | 对应型号的补充参考素材目录。 |
