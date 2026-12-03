@@ -198,8 +198,16 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         position = (left-padding, top-padding)
         backdrop = base.crop((*position, box[2]+padding, box[3]+padding))
         backdrop = backdrop.filter(ImageFilter.GaussianBlur(blur_radius))
-        tinted = Image.blend(backdrop, Image.new("RGBA", backdrop.size, fg),
-                             material["glassFillOpacity"])
+        fill = material["glassFillOpacity"]
+        default_tint = c["clockMaterial"]["glassFillOpacity"]
+        # Keep the default appearance while mapping both slider endpoints to glass.
+        if fill < default_tint:
+            minimum = material["glassMinimumTint"]
+            tint = minimum + (default_tint - minimum) * fill / default_tint
+        else:
+            maximum = material["glassMaximumTint"]
+            tint = default_tint + (maximum - default_tint) * (fill - default_tint) / (1 - default_tint)
+        tinted = Image.blend(backdrop, Image.new("RGBA", backdrop.size, fg), tint)
         composite(padded, position, tinted)
         inner = padded.filter(ImageFilter.MinFilter(2*edge_width+1))
         edge = ImageChops.subtract(padded, inner)

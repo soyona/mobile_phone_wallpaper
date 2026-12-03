@@ -92,6 +92,8 @@
   "clockMaterial": {
     "solidOpacity": 0.98,
     "glassFillOpacity": 0.24,
+    "glassMinimumTint": 0.045,
+    "glassMaximumTint": 0.29,
     "glassEdgeOpacity": 0.22,
     "glassEdgeWidth": 2,
     "glassBlurRadius": 5
