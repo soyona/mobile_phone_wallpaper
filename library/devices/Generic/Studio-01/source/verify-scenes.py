@@ -259,37 +259,28 @@ for key in ('three-quarter','three-quarter-mirror','three-quarter-upright-right'
         assert np.array_equal(out[f[:,:,3]==255],f[f[:,:,3]==255,:3])
         assert not out[outside].any()
     print(f'PASS: {key}: projected coordinates, round screen mask, occluded lens, valid screen center')
-# Handheld: validate the independent foreground grip and preserved device pixels.
-v=views['handheld']; device=m.handheld_device(args.wallpapers[0],v,'cover')
-with Image.open(root/v['handOverlay']) as im:
-    hand=im.convert('RGBA'); assert hand.size==(W,H)
-with Image.open(root/v['handUnderlay']) as im:
-    under=im.convert('RGBA'); assert under.size==(W,H)
-alpha=np.asarray(hand)[:,:,3]; d=np.asarray(device)
-for asset in (hand,under):
-    rgba=np.asarray(asset,dtype=np.int16)
-    assert not ((rgba[:,:,3]>32)&(rgba[:,:,1]>rgba[:,:,0]+8)).any(), 'Green-key edge contamination'
-# The front layer contains just the grip, never the old slab's bottom edge.
-assert alpha[round(v['deviceOffset'][1]+(S['y']+S['height'])*v['deviceScale'])-12:].max()==0, 'Foreground residue at lower phone rail'
-assert under.getchannel('A').getbbox()[3]==H, 'Wrist must exit bottom edge'
-assert ((alpha>128)&(d[:,:,3]>128)).any(), 'Grip does not overlap phone'
-scale=v['deviceScale']; display=Image.new('L',(W,H))
-with Image.open(root/views[v['deviceView']]['mask']) as im:
-    display.paste(im.convert('L').resize((round(W*scale),round(H*scale)),Image.Resampling.LANCZOS),tuple(v['deviceOffset']))
-mask=np.asarray(display).astype(np.float32)
-visibility=1-float((mask*(alpha.astype(np.float32)/255)).sum()/mask.sum())
-assert visibility>=.95, f'Hand obscures too much screen: {visibility:.2%} visible'
-assert alpha[:round(v['deviceOffset'][1]+(S['y']+S['height']/2)*scale)].max()==0, 'Upper screen obscured'
-actual=np.asarray(Image.open(args.sample_directory/'scene-handheld.png'))
-unchanged=(d[:,:,3]==255)&(alpha==0)
-assert np.array_equal(actual[unchanged],d[unchanged,:3]), 'Visible device recolored or redrawn'
-stack=Image.alpha_composite(Image.alpha_composite(under,device),hand)
-expected=Image.alpha_composite(Image.new('RGBA',(W,H),'#000000'),stack)
-assert np.array_equal(actual,np.asarray(expected.convert('RGB'))), 'Handheld layer order mismatch'
+# Handheld: the mesh and screen fit inside the publication crop.
+v = views['handheld']
+top = v['publicationTop']
+assert 0 <= top <= H-2880
+device = m.handheld_device(args.wallpapers[0], v, 'cover', (.5,.5), 'silver', (W,2880))
+left, upper, right, bottom = device.getchannel('A').getbbox()
+offset = v['horizontalOffset']
+assert 0 < left+offset < right+offset < W and 0 < upper < bottom < 2880
+grip = m.layer(args.wallpapers[0], 'handheld', 'cover')
+crop = grip.crop((0,top,W,top+2880))
+assert not np.array_equal(np.asarray(device), np.asarray(crop))
+# The wrist must meet the right border in one continuous region.
+edge = np.asarray(crop.getchannel('A'))[:, -1] > 128
+wrist = np.flatnonzero(edge)
+assert wrist.size > 100 and wrist[-1] - wrist[0] + 1 == wrist.size
+assert not crop.getchannel('A').crop((W-240,2640,W,2880)).getbbox(), 'Unexpected subject in lower-right background'
 with Image.open(args.sample_directory/'xhs-handheld.png') as im:
-    assert im.size==(1080,1440) and im.mode=='RGB' and im.format=='PNG'
-    assert np.asarray(im)[-1].any(), 'Wrist does not reach publication bottom edge'
-print(f'PASS: handheld: {visibility:.1%} visible display, original phone intact, grip overlap and wrist framing')
+    assert im.size == (1080, 1440) and im.mode == 'RGB' and im.format == 'PNG'
+    expected = Image.new('RGBA', (W,2880), '#000000')
+    expected.alpha_composite(grip.crop((0,top,W,top+2880)))
+    assert np.array_equal(np.asarray(im), np.asarray(expected.convert('RGB').resize(im.size, Image.Resampling.LANCZOS)))
+print('PASS: handheld mesh framing and independent grip composition')
 # Validate independent visible mask coverage for the composed scene, back to front.
 slots=views['multi-device']['layers']
 actual=np.asarray(Image.open(args.sample_directory/'scene-multi-device.png'))

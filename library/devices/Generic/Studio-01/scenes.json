@@ -181,21 +181,30 @@
     "handheld": {
       "count": 1,
       "layout": "hand-grip",
-      "deviceView": "front",
-      "deviceScale": 0.83,
-      "deviceOffset": [
-        86,
-        -51
-      ],
+      "deviceView": "handheld-device",
+      "publicationTop": 650,
+      "horizontalOffset": 228,
+      "background": "#000000",
+      "handUnderlay": "scenes/handheld/hand-underlay.png",
       "handOverlay": "scenes/handheld/hand-overlay.png",
-      "source": "scenes/handheld/source.png",
-      "keyPhoneBounds": [
-        114,
-        34,
-        648,
-        1140
+      "screenQuad": [[171, 205], [732, 109], [1120, 1350], [566, 1464]]
+    },
+    "handheld-device": {
+      "internal": true,
+      "count": 1,
+      "rotation": [
+        10,
+        17,
+        -16
       ],
-      "handUnderlay": "scenes/handheld/hand-underlay.png"
+      "scale": 0.65,
+      "bezel": "scenes/handheld/bezel.png",
+      "mask": "scenes/handheld/screen-mask.png",
+      "mapping": "perspective",
+      "screenPlaneZ": 33,
+      "cameraDistance": 7900,
+      "cameraY": 0,
+      "lightingView": "three-quarter-low-left"
     },
     "three-quarter-upright-right": {
       "count": 1,

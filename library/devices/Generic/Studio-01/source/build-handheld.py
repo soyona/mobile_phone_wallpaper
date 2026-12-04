@@ -1,138 +1,176 @@
-"""Build the independent hand overlay from a calibrated chroma-key grip asset.
-The green placeholder is discarded; the existing Studio-01 bezel is never altered.
-"""
-import json
 from pathlib import Path
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+import sys
 
-ROOT=Path(__file__).resolve().parent.parent
-D=json.loads((ROOT/'device.json').read_text(encoding='utf-8-sig'))
-SC=json.loads((ROOT/'scenes.json').read_text(encoding='utf-8-sig'))
-v=SC['views']['handheld']; W,H=SC['canvas']
-with Image.open(ROOT/v['source']) as im:
-    a=np.array(im.convert('RGBA'))
-r,g,b=a[:,:,:3].astype(np.float32).transpose(2,0,1)
-# Key matte and a one-source-pixel choke remove the colored fringe.
-keep=np.clip((r-g-6)/20,0,1)*np.clip((r-b-7)/20,0,1)
-alpha=np.rint(a[:,:,3]*keep).astype(np.uint8)
-alpha[alpha<16]=0
-matte=Image.fromarray(alpha).filter(ImageFilter.MinFilter(3))
-alpha=np.asarray(matte).copy()
-# Reconstruct edge RGB only from uncontaminated interior skin. A normalized
-# weighted blur avoids both chroma spill and black from transparent pixels.
-core=np.asarray(matte.filter(ImageFilter.MinFilter(13)))
-weights=((core>=220)&(r-g>25)&(r-b>20)).astype(np.float32)
+root = Path(__file__).resolve().parent.parent
+if len(sys.argv) != 2:
+    raise SystemExit('Usage: python source/build-handheld.py reference.jpg')
+with Image.open(sys.argv[1]) as im:
+    photo = im.convert('RGB')
+if photo.size != (1440, 1920):
+    raise ValueError('Expected the 1440 × 1920 calibrated reference')
 
-def weighted_color(rgb,weight,radius):
-    # Three floating-point box passes approximate a Gaussian. Keeping the
-    # normalized convolution in float avoids chroma banding at low coverage.
-    q=np.concatenate((weight[:,:,None],rgb.astype(np.float32)*weight[:,:,None]),axis=2)
-    radius=max(1,round(radius)); width=2*radius+1
-    for _ in range(3):
-        for axis in (0,1):
-            pad=[(0,0)]*3; pad[axis]=(radius,radius)
-            z=np.pad(q,pad,mode='constant')
-            prefix=np.cumsum(z,axis=axis,dtype=np.float64)
-            pad[axis]=(1,0); prefix=np.pad(prefix,pad,mode='constant')
-            hi=[slice(None)]*3; lo=hi.copy(); hi[axis]=slice(width,None); lo[axis]=slice(None,-width)
-            q=((prefix[tuple(hi)]-prefix[tuple(lo)])/width).astype(np.float32)
-    den=q[:,:,0]*255
-    col=np.clip(q[:,:,1:]/np.maximum(q[:,:,:1],1e-6),0,255)
-    return col,den
+def outline(start, segments):
+    mask = Image.new('L', (4320, 5760))
+    point = np.array(start)
+    points = [point]
+    for segment in segments:
+        if len(segment) == 2:
+            point = np.array(segment)
+            points.append(point)
+        else:
+            a, b, end = np.array(segment).reshape(3, 2)
+            t = np.linspace(0, 1, 45)[1:, None]
+            points.extend((1-t)**3*point + 3*t*(1-t)**2*a + 3*t*t*(1-t)*b + t**3*end)
+            point = end
+    ImageDraw.Draw(mask).polygon([tuple(q*3) for q in points], fill=255)
+    return mask.resize(photo.size, Image.Resampling.LANCZOS)
 
-def antialias_matte(rgba, radius=1.15):
-    """Reconstruct smooth subpixel hand coverage without blurring skin texture."""
-    old=rgba[:,:,3].copy()
-    matte=Image.fromarray(old)
-    blurred=np.asarray(matte.filter(ImageFilter.GaussianBlur(radius)),dtype=np.float32)/255
-    t=np.clip((blurred-.025)/.95,0,1)
-    coverage=np.rint(255*t).astype(np.uint8)
-    outer=np.asarray(matte.filter(ImageFilter.MaxFilter(5)))
-    inner=np.asarray(matte.filter(ImageFilter.MinFilter(5)))
-    edge=(outer>0)&(inner<245)
-    # Only the silhouette is modified. Translucent edge RGB is extended from
-    # the local opaque hand, not from the green key or from transparent black.
-    donor=(np.asarray(matte.filter(ImageFilter.MinFilter(5)))>=220).astype(np.float32)
-    color,weight=weighted_color(rgba[:,:,:3],donor,4)
-    recolor=edge&(coverage>0)&(weight>1)&((old<225)|(coverage>old))
-    rgba[recolor,:3]=np.rint(color[recolor]).astype(np.uint8)
-    rgba[:,:,3][edge]=coverage[edge]
-    rgba[(rgba[:,:,3]==0)]=0
-    return rgba
+# Outer skin contour, continuing across the portion behind the device.
+hand = outline((879,553), [
+    (896,521,913,506,924,514),(948,534,956,556,976,574),
+    (1043,639,1151,739,1230,783),(1305,825,1345,855,1351,929),
+    (1356,1014,1410,1091,1440,1158),(1440,1656),
+    (1392,1702,1349,1725,1283,1699),(1192,1674,1167,1641,1139,1631),
+    (997,1617,923,1568,818,1531),(713,1475,627,1443,511,1387),
+    (477,1358,420,1340,410,1294),(404,1262,364,1240,376,1215),
+    (383,1192,407,1181,432,1179),(401,1151,332,1122,321,1080),
+    (305,1050,306,1043,316,1037),(294,1014,289,992,306,972),
+    (319,953,343,942,370,950),(370,931),
+    (329,904,278,873,244,850),(209,825,189,787,215,754),
+    (233,727,261,715,295,723),(319,729),(879,553)
+])
+# Resolve the outer thumb edge against the actual backdrop pixels instead
+# of keeping the provisional spline that clips its tip and outer curve.
+reference = np.asarray(photo)
+original_alpha = np.asarray(hand)
+edge_alpha = original_alpha.copy()
+edge_rgb = reference.copy()
+for y in range(504, 866):
+    existing = np.flatnonzero(original_alpha[y] > 127)
+    if existing.size:
+        right = existing[-1]
+    else:
+        right = 924
+    left = max(right-20, round(.314*y+712))
+    stop = min(right+24, 1410)
+    if left >= stop:
+        continue
+    region = reference[y,left:stop].astype(float)
+    backdrop = np.median(reference[y,stop+5:stop+24].astype(float), axis=0)
+    depth = backdrop[2] - region[:,2]
+    skin_tone = (region[:,0]-region[:,2]) - (backdrop[0]-backdrop[2])
+    evidence = np.maximum(depth, skin_tone)
+    coverage = np.clip((evidence-2)/11, 0, 1)
+    # A short horizontal transition avoids a hard seam with the interior.
+    distance = np.arange(left,stop) - right
+    weight = np.clip((distance+20)/8,0,1)
+    blended = original_alpha[y,left:stop]*(1-weight) + 255*coverage*weight
+    edge_alpha[y,left:stop] = np.rint(blended).astype(np.uint8)
+    mixed = (coverage > .10) & (coverage < .95) & (weight > .95)
+    unmixed = (region[mixed] - (1-coverage[mixed,None])*backdrop)/coverage[mixed,None]
+    edge_rgb[y,left:stop][mixed] = np.rint(unmixed.clip(0,255)).astype(np.uint8)
+changed = edge_alpha != original_alpha
+filtered = np.asarray(Image.fromarray(edge_alpha).filter(ImageFilter.MedianFilter(3)))
+edge_alpha[changed] = filtered[changed]
+hand = Image.fromarray(edge_alpha)
+# The studio background remains visible through the thumb–palm gap.
+gap = outline((936,748), [
+    (958,787,1003,825,1054,853),(1080,866,1081,873,1087,892),
+    (1088,897,1090,902,1093,906),(1072,909,1034,897,1005,878),
+    (985,863,966,848,951,820),(936,748)
+])
+hand = ImageChops.subtract(hand, gap)
+# Exclusion matte for the photographed phone, including the metal rails.
+phone = outline((171,236), [
+    (181,195,232,174,266,174),(627,109),(696,97,743,125,765,183),
+    (1100,1241),(1132,1312,1121,1372,1058,1391),(661,1480),
+    (600,1503,547,1489,524,1438),(174,323),(166,295,160,254,171,236)
+])
+rgb = edge_rgb.copy()
+alpha = np.asarray(hand).copy()
+# Suppress gray backdrop spill only along the soft lower skin contours.
+inner = np.asarray(hand.filter(ImageFilter.MinFilter(7)), dtype=float)
+edge_weight = (alpha.astype(float)-inner)/255
+brightness = np.clip((rgb[:,:,2].astype(float)-95)/75,0,1)
+yy = np.arange(photo.height)[:,None]
+trim = edge_weight*brightness*(yy >= 740)
+alpha = np.rint(alpha*(1-.58*trim)).astype(np.uint8)
+visible = (alpha > 128) & (np.asarray(phone) == 0)
+hidden = (alpha > 0) & (np.asarray(phone) > 0)
+# Extend adjacent skin beneath the rendered phone without storing its pixels.
+for y in np.flatnonzero(hidden.any(axis=1)):
+    known = np.flatnonzero(visible[y])
+    missing = np.flatnonzero(hidden[y])
+    if known.size:
+        for channel in range(3):
+            rgb[y, missing, channel] = np.interp(missing, known, rgb[y, known, channel])
+    else:
+        rgb[y, missing] = (57,39,32)
+# The left fingertips are rendered exclusively by the foreground asset.
+# Keep synthesized contact pixels behind the phone rather than at the rail.
+yy, xx = np.ogrid[:photo.height, :photo.width]
+alpha[(yy >= 700) & (yy < 1400) & (xx < .31*yy + 150)] = 0
+rgb[alpha == 0] = 0
+out = Image.fromarray(np.dstack((rgb, alpha)))
+out.save(root/'scenes/handheld/hand-underlay.png', optimize=True)
 
+# Trace the three individually visible fingertips, including the curves
+# that cross the left rail. These are photographed skin pixels.
+fingers = (
+    outline((303,731), [
+        (286,714,255,717,231,737),(209,755,200,777,205,796),
+        (213,833,230,849,260,864),(306,890,344,910,366,930),
+        (361,911,355,893,352,875),(342,847,347,828,338,804),
+        (330,783,318,751,303,731)
+    ]),
+    outline((370,949), [
+        (345,944,328,955,311,973),(293,992,289,1015,308,1037),
+        (318,1049,313,1050,317,1065),(320,1095,338,1118,366,1137),
+        (388,1154,421,1176,450,1194),(440,1162,432,1135,432,1118),
+        (429,1104,413,1095,414,1063),(414,1043,417,1030,411,1012),
+        (403,984,390,960,370,949)
+    ]),
+    outline((410,1185), [
+        (392,1192,374,1200,374,1220),(372,1235,382,1249,394,1264),
+        (402,1276,405,1292,411,1309),(419,1332,436,1342,463,1358),
+        (479,1368,500,1381,511,1390),(506,1366,493,1332,491,1314),
+        (487,1293,482,1270,479,1252),(471,1224,451,1203,436,1192),
+        (429,1187,420,1183,410,1185)
+    ]),
+)
+thumb = outline((881,552), [
+    (895,532,908,514,921,514),
+    (940,525,954,554,977,576),
+    (1035,628,1103,697,1157,735),
+    (1170,769,1134,802,1090,862),
+    (1062,859,1038,846,1019,827),
+    (982,793,950,776,936,746),
+    (919,695,900,633,881,552)
+])
+# Retain only the visible thumb skin and its continuous connection to the palm.
+thumb = ImageChops.darker(thumb,hand.filter(ImageFilter.MinFilter(5)))
+thumb = thumb.filter(ImageFilter.MinFilter(3))
+pixel = np.asarray(photo)
+matte = ImageChops.lighter(ImageChops.lighter(*fingers[:2]), fingers[2])
+# Refine the hand-to-gray transition using the neighboring background
+# sampled at the same height. Keep the hand-to-metal boundary geometric.
+band = np.asarray(matte.filter(ImageFilter.MaxFilter(17))) > 0
+a = np.asarray(matte).copy()
+for y in np.flatnonzero(band.any(axis=1)):
+    xs = np.flatnonzero(band[y])
+    left = xs[0]
+    section = xs[xs < left + 24]
+    gray = float(np.median(pixel[y, max(0,left-25):left-3, 0]))
+    signal = gray - pixel[y, section, 0].astype(float)
+    a[y,section] = np.rint(255*np.clip((signal-4)/26,0,1)).astype(np.uint8)
 
-color,weight=weighted_color(a[:,:,:3],weights,6)
-edge=(alpha>0)&(core<220)&(weight>2)
-a[edge,:3]=np.rint(color[edge]).astype(np.uint8)
-a[:,:,3]=alpha
-a[alpha==0]=0
-s=v['deviceScale']; ox,oy=v['deviceOffset']; x0,y0,x1,y1=v['keyPhoneBounds']
-# Match the true straight body rails, not the wider button/antialias bounds.
-body=D['body']; sx=body['width']*s/(x1-x0); sy=body['height']*s/(y1-y0)
-assert abs(sx/sy-1)<.02, 'Grip aspect does not match device'
-tx=ox+body['x']*s-x0*sx; ty=oy+body['y']*s-y0*sy
-transform=(1/sx,0,-tx/sx,0,1/sy,-ty/sy)
-# Complete the palm behind the two lower corners. The calibrated contour follows
-# the hand silhouette; the phone itself covers the interior of this underlay.
-# Soft local skin color is propagated under the phone without cloning green pixels.
-shape=Image.new('L',(a.shape[1],a.shape[0])); draw=ImageDraw.Draw(shape)
-draw.polygon([(114,1000),(648,1000),(665,1100),(665,1170),(171,1170),(151,1150),(137,1130),(123,1110),(108,1090),(93,1070),(114,1050)],fill=255)
-shape=np.asarray(shape.filter(ImageFilter.GaussianBlur(.85)),dtype=np.float32)
-under=np.zeros_like(a)
-valid_skin=(weights>0).astype(np.float32)
-valid_skin[:970]=0
-# Small radius for local continuity; larger radius only supplies hidden interior.
-colors=np.zeros_like(a[:,:,:3],dtype=np.float32); known=np.zeros(a.shape[:2],dtype=bool)
-for radius in (18,38,72):
-    col,den=weighted_color(a[:,:,:3],valid_skin,radius)
-    valid=(den>3)&~known
-    colors[valid]=col[valid]; known|=valid
-# Match colors to the palm below the old slab's bottom edge, rather than
-# letting left/right finger colors leak into the horizontal contact strip.
-ys,xs=np.indices(alpha.shape)
-palm_weights=valid_skin.copy(); palm_weights[:1145]=0
-palm_color,palm_den=weighted_color(a[:,:,:3],palm_weights,32)
-palm_zone=np.clip((ys-1080)/35,0,1)*np.clip((xs-132)/36,0,1)*np.clip((630-xs)/36,0,1)
-palm_zone*=np.clip(palm_den/12,0,1)
-colors=colors*(1-palm_zone[:,:,None])+palm_color*palm_zone[:,:,None]
-# Feather the original skin into the reconstructed area over a broad band.
-# The output is one continuous rear skin matte, without a former slab line.
-fill=np.clip(shape/255,0,1)*known
-source_alpha=alpha.astype(np.float32)/255
-deep=np.asarray(matte.filter(ImageFilter.MinFilter(35)).filter(ImageFilter.GaussianBlur(7)),dtype=np.float32)/255
-blend=fill*(1-deep)
-rear_arr=a.copy()
-rear_arr[:,:,:3]=np.rint(a[:,:,:3].astype(np.float32)*(1-blend[:,:,None])+colors*blend[:,:,None]).astype(np.uint8)
-rear_arr[:,:,3]=np.rint(255*np.maximum(source_alpha,fill)).astype(np.uint8)
-# Clear the former straight key cutoff at the left palm silhouette. Match the
-# diagonal skin edge and anti-alias the transition rather than leaving a spur.
-contour=np.interp(ys,[1048,1070,1090,1110,1130,1150],[70,89,105,120,135,150])
-trim=(ys>=1048)&(ys<=1150)&(xs<175)
-contour_alpha=np.rint(255*np.clip((xs-contour+.5)/1.5,0,1)).astype(np.uint8)
-rear_arr[:,:,3][trim]=np.minimum(rear_arr[:,:,3][trim],contour_alpha[trim])
-rear_arr[rear_arr[:,:,3]==0]=0
-rear_arr=antialias_matte(rear_arr)
-rear=Image.fromarray(rear_arr)
-rear=rear.transform((W,H),Image.Transform.AFFINE,transform,Image.Resampling.BICUBIC)
-rear.save(ROOT/v['handUnderlay'],optimize=True)
-# Only the actual fingertips and thumb are in front of the phone. The lower
-# palm remains behind the device, so no former placeholder edge can cover it.
-grip=((xs<175)&(ys<1065))|((xs>590)&(ys<900))
-front=a.copy(); front[:,:,3]=np.where(grip,alpha,0)
-front[front[:,:,3]==0]=0
-front=antialias_matte(front)
-hand=Image.fromarray(front).transform((W,H),Image.Transform.AFFINE,transform,Image.Resampling.BICUBIC)
-# Keep the foreground at the real phone silhouette; exterior skin is already
-# present in the rear hand. The 2px dilation preserves antialiased contact.
-with Image.open(ROOT/D['assets']['bezel']) as im:
-    frame=np.asarray(im.convert('RGBA'))[:,:,3]
-with Image.open(ROOT/D['assets']['mask']) as im:
-    mask=np.asarray(im.convert('L'))
-body_alpha=Image.fromarray(np.maximum(frame,mask)).resize((round(W*s),round(H*s)),Image.Resampling.LANCZOS)
-placed=Image.new('L',(W,H)); placed.paste(body_alpha,(ox,oy))
-clip=np.asarray(placed.filter(ImageFilter.MaxFilter(5)),dtype=np.float32)/255
-front=np.asarray(hand).copy(); front[:,:,3]=np.rint(front[:,:,3]*clip).astype(np.uint8)
-front[front[:,:,3]==0]=0
-hand=Image.fromarray(front); hand.save(ROOT/v['handOverlay'],optimize=True)
-print('Built handheld chroma-key overlay:',hand.size,hand.getchannel('A').getbbox())
+# Remove pale background/rail pixels left in the subpixel edge band.
+neutral = (pixel.max(axis=2).astype(float)-pixel.min(axis=2)) < 12
+pale = np.clip((177-pixel[:,:,0].astype(float))/24,0,1)
+a[neutral] = np.rint(a[neutral]*pale[neutral]).astype(np.uint8)
+a = np.maximum(a, np.asarray(thumb))
+fg_rgb = pixel.copy()
+fg_rgb[a == 0] = 0
+Image.fromarray(np.dstack((fg_rgb, a))).save(root/'scenes/handheld/hand-overlay.png', optimize=True)

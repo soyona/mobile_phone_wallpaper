@@ -54,7 +54,7 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
         return m.compose_scene(paths,output,view,fit,background,color,colors,device_clocks,**screen_options)
     # Compose on a 2x publication master, never stretch or crop a device.
     W,H=2160,2880
-    canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(background,'RGBA'))
+    canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(m.VIEWS[view].get('background',background),'RGBA'))
     if view=='multi-device':
         # Preserve the approved inward-fan positions and occlusion; fit group width.
         for slot in m.VIEWS[view]['layers']:
@@ -67,16 +67,9 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
             assert bb and 0<=x+bb[0] and 0<=y+bb[1] and x+bb[2]<=W and y+bb[3]<=H
             canvas.alpha_composite(im,(x,y))
     elif view=='handheld':
-        # Keep the complete phone in frame, while the wrist exits the bottom edge.
-        v=m.VIEWS[view]; im=m.layer(paths[0],view,fit,color=chosen[0],**screen_options)
-        device=m.handheld_device(paths[0],v,fit,color=chosen[0],**screen_options); bb=device.getchannel('A').getbbox()
-        factor=min(W/m.W,H*.82/(bb[3]-bb[1]))
-        width,height=round(m.W*factor),round(m.H*factor)
-        im=im.resize((width,height),Image.Resampling.LANCZOS)
-        x=(W-width)//2; y=round(H*.06-bb[1]*factor)
-        assert 0<=x+bb[0]*factor and x+bb[2]*factor<=W and 0<=y+bb[1]*factor and y+bb[3]*factor<=H
-        assert y+height>=H, 'Wrist must extend to bottom of publication canvas'
-        canvas.alpha_composite(im,(x,y))
+        top = m.VIEWS[view]['publicationTop']
+        grip = m.layer(paths[0], view, fit, color=chosen[0], **screen_options)
+        canvas.alpha_composite(grip.crop((0,top,W,top+H)))
     else:
         im=m.layer(paths[0],view,fit,color=chosen[0],**screen_options)
         bb=im.getchannel('A').getbbox()

@@ -135,9 +135,9 @@ def build_views(selected=None,color='silver'):
         if mat=='__display__':return np.broadcast_to(mark,(len(pos),3))
         return old_shade(pos,n,view,mat,R.PANELS,rig)
     R.shade=shade
-    for key in (selected or ('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right')):
+    for key in (selected or ('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right','handheld-device')):
         v=VIEWS[key]
-        rig=R.studio_rig(key,rotation(v).astype(np.float32))
+        rig=R.studio_rig(v.get('lightingView',key),rotation(v).astype(np.float32))
         if v['mapping']=='perspective':
             hi=render_perspective(R,mesh,W*3//2,H*3//2,v['scale']*1.5,rotation(v).astype(np.float32),v['cameraDistance'],v.get('cameraY',0))
         else:
@@ -217,25 +217,33 @@ def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',**screen_option
     out[:,:,3]=np.rint(total*255).astype(np.uint8)
     return Image.fromarray(out)
 
-def handheld_device(wallpaper,view,fit,centering=(.5,.5),color='silver',**screen_options):
-    """Place the unchanged device and screen with one uniform scale."""
-    im=layer(wallpaper,view['deviceView'],fit,centering,color,**screen_options)
-    scale=view['deviceScale']; pos=tuple(view['deviceOffset'])
-    im=im.resize((round(W*scale),round(H*scale)),Image.Resampling.LANCZOS)
-    bbox=im.getchannel('A').getbbox()
-    assert bbox and 0<=bbox[0]+pos[0] and bbox[2]+pos[0]<=W and 0<=bbox[1]+pos[1] and bbox[3]+pos[1]<=H, 'Handheld device clipped'
-    out=Image.new('RGBA',(W,H));out.alpha_composite(im,pos)
-    return out
+def handheld_device(wallpaper, view, fit, centering, color, size, **screen_options):
+    pose = VIEWS[view['deviceView']]
+    device = layer(wallpaper, view['deviceView'], fit, centering, color, **screen_options)
+    sw, sh = DISPLAY
+    texture_corners = np.array([[0,0,1], [sw,0,1], [sw,sh,1], [0,sh,1]])
+    projected = texture_corners @ projection_matrix(pose).T
+    source = projected[:, :2]/projected[:, 2:]
+    scale = size[0]/1440
+    rows, targets = [], []
+    for (x, y), (u, v) in zip(np.asarray(view['screenQuad'])*scale, source):
+        rows.extend(((x,y,1,0,0,0,-u*x,-u*y), (0,0,0,x,y,1,-v*x,-v*y)))
+        targets.extend((u,v))
+    coeff = np.linalg.solve(rows, targets)
+    return device.transform(size, Image.Transform.PERSPECTIVE, coeff, Image.Resampling.BICUBIC)
 
 
-def handheld_layer(wallpaper,view,fit,centering=(.5,.5),color='silver',**screen_options):
-    """The independent hand overlay only obscures the physical grip area."""
+def handheld_layer(wallpaper, view, fit, centering=(.5,.5), color='silver', **screen_options):
     with Image.open(ROOT/view['handUnderlay']) as asset:
-        out=asset.convert('RGBA');assert out.size==(W,H)
-    out.alpha_composite(handheld_device(wallpaper,view,fit,centering,color,**screen_options))
+        scene = asset.convert('RGBA')
+    size = (W, W*scene.height//scene.width)
+    scene = scene.resize(size, Image.Resampling.LANCZOS)
+    scene.alpha_composite(handheld_device(wallpaper, view, fit, centering, color, size, **screen_options))
     with Image.open(ROOT/view['handOverlay']) as asset:
-        hand=asset.convert('RGBA');assert hand.size==(W,H)
-        out.alpha_composite(hand)
+        fingers = asset.convert('RGBA').resize(size, Image.Resampling.LANCZOS)
+    scene.alpha_composite(fingers)
+    out = Image.new('RGBA', (W,H))
+    out.paste(scene, (view['horizontalOffset'],view['publicationTop']))
     return out
 
 
@@ -259,7 +267,7 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
     if view=='front':
         load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0],**screen_options)
         return
-    canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(background,'RGBA'))
+    canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(VIEWS[view].get('background',background),'RGBA'))
     if view=='multi-device':
         for slot in VIEWS[view]['layers']:
             img=slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)
@@ -289,11 +297,11 @@ if __name__=='__main__':
     choices.add_argument('--colors',type=str.lower,choices=COLORS,nargs='+',help='Per-device colors in hero, left, right input order')
     p.add_argument('--build-colors',action='store_true',help='Build all non-default color assets, preserving Silver and masks')
     p.add_argument('--build-color',action='store_true',help='Rebuild all independent views for --color')
-    p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right'),help='Rebuild selected independent views for --color')
+    p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right','handheld-device'),help='Rebuild selected independent views for --color')
     p.add_argument('--rebuild-all-colors',action='store_true',help='Rebuild all color/view assets, preserving geometry and masks')
     lockscreen.add_arguments(p)
     a=p.parse_args()
-    all_views=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right')
+    all_views=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right','handheld-device')
     if a.rebuild_all_colors or a.build_colors:
         for color in COLORS:
             if a.rebuild_all_colors or color!='silver':build_views(all_views,color)

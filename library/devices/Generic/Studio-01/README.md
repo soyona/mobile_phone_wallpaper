@@ -9,7 +9,7 @@
 - 左侧三键、右侧一键的位置及长度取自正视轮廓。键帽在侧面平面内建模，分为暗色底座、斜边与按压面。键帽厚度、玻璃截面及银色表面受光为原创近似。前摄使用独立胶囊形光学模块，详见「前置摄像头光学结构」。
 - 模型范围为当前正面及前侧视角的展示面。屏幕、镜头遮挡、银框均通过同一网格的深度测试生成。Apple 样机仅作测量参考，运行合成不需要该文件。
 
-- 三分之四斜视使用有限距离透视投影。近直立左右视角的相机参数按 iPhone 18 Pro Max 左右产品图的可见透视拟合，两侧采用相同相机距离与相反偏航角。正面边框、底面露出量与近远侧比例可在[四色近直立对照图](previews/upright-color-reference.png)中比较。低机位露左侧（`three-quarter-low-left`）同时显示正面、左侧和底面，沿用原设备几何与底部开孔。该视角在 `lighting.json` 使用独立柔光布置，分别控制侧壁和底边的反射。 Silver（银色）通过该视角的 `colorRigs` 使用条形柔光强化倒角反射，并降低侧壁填光。四种机身颜色分别使用 `materials.json` 的表面配置控制微纹理和粗糙度；正面、斜视、多机和平放分别使用对应布光。手持沿用正面机身的材质和布光。旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡、低机位的底面朝向及平台输出。
+- 三分之四斜视使用有限距离透视投影。近直立左右视角的相机参数按 iPhone 18 Pro Max 左右产品图的可见透视拟合，两侧采用相同相机距离与相反偏航角。正面边框、底面露出量与近远侧比例可在[四色近直立对照图](previews/upright-color-reference.png)中比较。低机位露左侧（`three-quarter-low-left`）同时显示正面、左侧和底面，沿用原设备几何与底部开孔。该视角在 `lighting.json` 使用独立柔光布置，分别控制侧壁和底边的反射。 Silver（银色）通过该视角的 `colorRigs` 使用条形柔光强化倒角反射，并降低侧壁填光。四种机身颜色分别使用 `materials.json` 的表面配置控制微纹理和粗糙度；正面、斜视、多机和平放分别使用对应布光。旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡、低机位的底面朝向及平台输出。
 
 ## 重建
 
@@ -31,12 +31,10 @@ python source/compose-scenes.py --build-assets
 
 ## 手持展示（handheld）
 
-- 单手右手正面竖持，手指仅遮挡屏幕边缘，腕部自然延伸至画布下沿。手机与壁纸均使用原有正面边框及屏幕蒙版。
-- 独立手部资产：`scenes/handheld/source.png`（AI 生成的绿幕握持参考，仅提取手部）、`hand-underlay.png`（掌部底层）、`hand-overlay.png`（前景握持）。绿幕设备不作为成品设备使用。
-- 手部抠图使用边缘收缩、浮点颜色去溢色、亚像素透明蒙版抗锯齿及前后景分层；前景只保留手机实际握持区域，掌部在机身后方连续补全，避免旧占位机边缘残影。
-- 重建手部：`python source/build-handheld.py`；场景参数记录在 `scenes.json`，手部资产与设备正面尺寸已标定。
-- 小红书调用：`python source/compose-publication.py "壁纸_4K.png" --view handheld --profile xhs --output "手持.png"`。支持全部发布 profile，默认黑底，不含外部环境。
-- 预览：`previews/scene-handheld.png`、`previews/xhs-handheld.png`。
+- 参考图用于提取独立手部资产，并校准设备斜持角度与取景。设备使用 Studio-01 三维网格、四色材质和深度测试屏幕蒙版，壁纸与锁屏沿设备投影嵌入。
+- 独立手部蒙版保留参考图可见的握持姿势和肤色纹理，原设备遮挡区域根据相邻肤色补齐。设备四角与手部底层配准，左侧三指和拇指使用独立前景蒙版，手机和手整体右移，让手腕从画面右缘出画，右下角保留纯黑背景。背景固定为 `#000000`。
+- 重建手部运行 `python source/build-handheld.py reference.jpg`。重建设备使用 `python source/compose-scenes.py --build-views handheld-device --color silver`，其他机身颜色分别使用对应参数。
+- [纯壁纸预览](previews/xhs-handheld.png) · [锁屏预览](previews/lockscreen-handheld.png)
 
 ## 四色金属表面
 
@@ -51,7 +49,7 @@ python source/compose-scenes.py --build-assets
 
 ## 四色材质
 
-`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色），共用同一 OBJ 网格、屏幕蒙版、各场景映射及手持素材。材质配置位于 `materials.json`，颜色参考项目内 Apple 四色正面素材的金属边缘色调；独立三维渲染，不复制官方像素或纹理。各色分别配置前缘、抛光倒角及侧面金属的线性 RGB 和粗糙度；石墨密封圈、玻璃与镜头保持不变。
+`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色），在三维视角中共用 OBJ 网格及各场景的屏幕蒙版和投影映射。材质配置位于 `materials.json`，颜色参考项目内 Apple 四色正面素材的金属边缘色调；独立三维渲染，不复制官方像素或纹理。各色分别配置前缘、抛光倒角及侧面金属的线性 RGB 和粗糙度；石墨密封圈、玻璃与镜头保持不变。
 
 - 正面：`bezels/front-{color}.png`；其他独立视角：原 `Silver`（银色）`bezel.png` 保持不变，新色为 `bezel-{color}.png`。
 - OBJ 默认引用 `Silver`（银色）MTL，其他三套 MTL 用于外部查看器替换材质库；程序渲染直接读取统一配置。
@@ -64,7 +62,7 @@ python source/compose-scenes.py --build-assets
 
 ## 独立三维灯光
 
-- `lighting.json` 按正面、斜视、三机侧视和平放分别配置有限距离柔光、边缘条形光和补光；镜像视角自动镜像光位。每色采用受控曝光和氧化层反射，不改基色。 近直立左右视角共用镜像布光，并针对各色校准补光强度。 手持沿用正面机身的材质和布光。
+- `lighting.json` 按正面、斜视、三机侧视和平放分别配置有限距离柔光、边缘条形光和补光；镜像视角自动镜像光位。每色采用受控曝光和氧化层反射，不改基色。 近直立左右视角共用镜像布光，并针对各色校准补光强度。
 - 透视渲染从实际相机位置计算各表面点观察方向；只改变材质着色，不修改网格、投影蒙版、手部和原壁纸。
 - 金属表面反射分为原有矩形灯反射、有限面积柔光反射及法线相关的填充照明，保持喷砂微粒和暗色层次。
 - 四色逐视角验收：`python source/verify-lighting.py`。检查纯黑背景的设备轮廓、实际 4K 金属样本、平放反射差异、小红书缩放后的可读性；输出 `previews/lighting-audit.png` 与 `previews/flat-right-material-audit.png`。
