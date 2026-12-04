@@ -102,8 +102,8 @@
     "glassFillOpacity": 0.24,
     "glassMinimumTint": 0.045,
     "glassMaximumTint": 0.29,
-    "glassStencilMidpointTint": 0.17,
-    "glassStencilEdgeOpacity": 0.19,
+    "glassCalibratedMidpointTint": 0.17,
+    "glassCalibratedEdgeOpacity": 0.19,
     "glassEdgeOpacity": 0.22,
     "glassEdgeWidth": 2,
     "glassBlurRadius": 5

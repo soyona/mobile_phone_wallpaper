@@ -309,12 +309,13 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         font_size = px(420)
         font_config = c["clockFonts"][font_name]
         font_role = font_config.get("baseFont", font_name)
-        round_ends = style == "solid" and font_name == "rounded"
-        if round_ends:
+        is_numeric = all(char in "0123456789:" for char in value) and bool(value.strip(":"))
+        round_ends = font_name == "rounded"
+        if round_ends and is_numeric:
             font_role = "sans"
         font = load_font(font_role, font_size)
-        calibrated = font_name == "stencil" or (style == "solid" and font_name != "condensed")
-        if calibrated and all(char in "0123456789:" for char in value) and value.strip(":"):
+        calibrated = font_name in ("sans", "rounded", "stencil", "classic")
+        if calibrated and is_numeric:
             mask = clock_mask(value, font, stencil=font_name == "stencil",
                               round_ends=round_ends, serif=font_name == "classic")
         else:
@@ -353,9 +354,9 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         fill = material["glassFillOpacity"]
         default_tint = c["clockMaterial"]["glassFillOpacity"]
         # Keep the default appearance while mapping both slider endpoints to glass.
-        if font_name == "stencil":
+        if calibrated:
             minimum = material["glassMinimumTint"]
-            midpoint = material["glassStencilMidpointTint"]
+            midpoint = material["glassCalibratedMidpointTint"]
             maximum = material["glassMaximumTint"]
             tint = (minimum + (midpoint-minimum)*2*fill if fill <= .5
                     else midpoint + (maximum-midpoint)*2*(fill-.5))
@@ -369,8 +370,8 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         composite(padded, position, tinted)
         inner = padded.filter(ImageFilter.MinFilter(2*edge_width+1))
         edge = ImageChops.subtract(padded, inner)
-        edge_opacity = (material["glassStencilEdgeOpacity"]
-                        if font_name == "stencil" and clock_edge_opacity is None
+        edge_opacity = (material["glassCalibratedEdgeOpacity"]
+                        if calibrated and clock_edge_opacity is None
                         else material["glassEdgeOpacity"])
         composite(edge, position, fg, edge_opacity)
 
