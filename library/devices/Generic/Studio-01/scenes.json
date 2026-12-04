@@ -206,6 +206,19 @@
       "cameraY": 0,
       "lightingView": "three-quarter-low-left"
     },
+    "handheld-bottom": {
+      "count": 1,
+      "layout": "hand-grip",
+      "deviceView": "front",
+      "publicationTop": 650,
+      "horizontalOffset": 0,
+      "background": "#000000",
+      "handUnderlay": "scenes/handheld-bottom/hand-underlay.png",
+      "handOverlay": "scenes/handheld-bottom/hand-overlay.png",
+      "screenQuad": [[455, 320], [979, 320], [979, 1459.26], [455, 1459.26]],
+      "foregroundThumb": true,
+      "wristEdge": "bottom"
+    },
     "three-quarter-upright-right": {
       "count": 1,
       "rotation": [

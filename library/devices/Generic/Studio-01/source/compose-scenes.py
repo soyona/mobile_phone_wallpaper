@@ -222,8 +222,11 @@ def handheld_device(wallpaper, view, fit, centering, color, size, **screen_optio
     device = layer(wallpaper, view['deviceView'], fit, centering, color, **screen_options)
     sw, sh = DISPLAY
     texture_corners = np.array([[0,0,1], [sw,0,1], [sw,sh,1], [0,sh,1]])
-    projected = texture_corners @ projection_matrix(pose).T
-    source = projected[:, :2]/projected[:, 2:]
+    if pose['mapping'] == 'front':
+        source = texture_corners[:, :2] + (S['x'], S['y'])
+    else:
+        projected = texture_corners @ projection_matrix(pose).T
+        source = projected[:, :2]/projected[:, 2:]
     scale = size[0]/1440
     rows, targets = [], []
     for (x, y), (u, v) in zip(np.asarray(view['screenQuad'])*scale, source):
@@ -242,9 +245,9 @@ def handheld_layer(wallpaper, view, fit, centering=(.5,.5), color='silver', **sc
         width = round(size[1]*asset.width/asset.height)
         scene.paste(asset.convert('RGBA').resize((width,size[1]), Image.Resampling.LANCZOS))
     device = handheld_device(wallpaper, view, fit, centering, color, size, **screen_options)
-    # The fingers wrap behind this side of the phone. Shade the skin at
-    # the contact before placing the uninterrupted metal rail over it.
-    scene.alpha_composite(fingers)
+    if not view.get('foregroundThumb'):
+        # The side-grip fingertips sit behind the uninterrupted metal rail.
+        scene.alpha_composite(fingers)
     hand_alpha = scene.getchannel('A')
     contact = device.getchannel('A').filter(ImageFilter.GaussianBlur(7*W/2160))
     shadow = Image.new('RGBA', size)
@@ -252,6 +255,8 @@ def handheld_layer(wallpaper, view, fit, centering=(.5,.5), color='silver', **sc
     scene = Image.alpha_composite(scene, shadow)
     scene.putalpha(hand_alpha)
     scene.alpha_composite(device)
+    if view.get('foregroundThumb'):
+        scene.alpha_composite(fingers)
     out = Image.new('RGBA', (W,H))
     out.paste(scene, (view['horizontalOffset'],view['publicationTop']))
     return out
@@ -287,7 +292,12 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
             bbox=img.getbbox()
             assert bbox and bbox[0]+pos[0]>=0 and bbox[1]+pos[1]>=0 and bbox[2]+pos[0]<=W and bbox[3]+pos[1]<=H,"Device clipped by canvas"
             canvas.alpha_composite(img,pos)
-    else:canvas.alpha_composite(layer(paths[0],view,fit,color=chosen[0],**screen_options))
+    else:
+        img = layer(paths[0], view, fit, color=chosen[0], **screen_options)
+        if VIEWS[view].get('wristEdge') == 'bottom':
+            canvas.alpha_composite(img, (0, H - img.getbbox()[3]))
+        else:
+            canvas.alpha_composite(img)
     output.parent.mkdir(parents=True,exist_ok=True)
     canvas.convert('RGB').save(output)
     print(f'{output} | {view} | {W} x {H} RGB PNG | fit={fit}')

@@ -1,6 +1,6 @@
 # Studio-01 通用样机
 
-生产视角包括 front、四种三分之四斜视、multi-device、flat（flat-left）、flat-right、handheld。使用 source/compose-publication.py，参数与 Cover Prompt 一致。
+生产视角包括 front、四种三分之四斜视、multi-device、flat（flat-left）、flat-right、handheld 和 handheld-bottom。使用 source/compose-publication.py，参数与 Cover Prompt 一致。
 
 ## 几何基准
 
@@ -29,12 +29,23 @@ python source/compose-scenes.py --build-assets
 - 小红书调用：`python source/compose-publication.py "壁纸_4K.png" --view flat-right --profile xhs --output "平放右倾.png"`。
 - 预览：左倾 `previews/scene-flat.png`、`previews/xhs-flat.png`；右倾 `previews/scene-flat-right.png`、`previews/xhs-flat-right.png`（分别为 9:16、3:4）。
 
-## 手持展示（handheld）
+## 手持展示
+
+### 斜持（handheld）
 
 - 参考图用于提取独立手部资产，并校准设备斜持角度与取景。设备使用 Studio-01 三维网格、四色材质和深度测试屏幕蒙版，壁纸与锁屏沿设备投影嵌入。
 - 独立手部蒙版保留参考图可见的握持姿势和肤色纹理，原设备遮挡区域保留为透明，合成时由 Studio-01 机身覆盖。设备四角与手部底层配准，左侧三指和拇指使用独立蒙版。左侧三指的轮廓以连续曲线修整，轮廓内沿用参考手部的肤色纹理和光照渐变，并去除参考图残留的银色边缘。握持区域由机身侧边遮挡，接触阴影落在手指上。手机和手整体右移，手部底层按发布画布右缘裁切，让手腕在素材和成品中都从右缘出画。调整水平偏移后需重建手部底层。背景固定为 `#000000`。
 - 重建手部运行 `python source/build-handheld.py reference.jpg`。重建设备使用 `python source/compose-scenes.py --build-views handheld-device --color silver`，其他机身颜色分别使用对应参数。
 - [纯壁纸预览](previews/xhs-handheld.png) · [锁屏预览](previews/lockscreen-handheld.png)
+
+### 底部托持（handheld-bottom）
+
+- 正面设备复用 Studio-01 的机身和屏幕资产。掌部在机身后方，拇指在机身前方，腕部从画布下缘出画。
+- 重建手部运行 `python source/build-handheld-bottom.py hand2.jpg`。
+
+| 纯壁纸 | 锁屏 |
+| :---: | :---: |
+| ![底部托持纯壁纸](previews/xhs-handheld-bottom.png) | ![底部托持锁屏](previews/lockscreen-handheld-bottom.png) |
 
 ## 四色金属表面
 

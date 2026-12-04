@@ -66,7 +66,7 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
             bb=im.getchannel('A').getbbox()
             assert bb and 0<=x+bb[0] and 0<=y+bb[1] and x+bb[2]<=W and y+bb[3]<=H
             canvas.alpha_composite(im,(x,y))
-    elif view=='handheld':
+    elif m.VIEWS[view].get('layout') == 'hand-grip':
         top = m.VIEWS[view]['publicationTop']
         grip = m.layer(paths[0], view, fit, color=chosen[0], **screen_options)
         canvas.alpha_composite(grip.crop((0,top,W,top+H)))

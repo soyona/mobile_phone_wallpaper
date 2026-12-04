@@ -57,7 +57,7 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 | --- | --- |
 | 4.1 机身颜色 | `Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色） |
 | 4.2 屏幕显示 | 纯壁纸、锁屏显示 |
-| 4.3 展示方式 | 正面、三分之四斜视（倾斜／近直立，均支持左右侧；低机位露左侧）、多手机组合、平放（左倾／右倾）、手持 |
+| 4.3 展示方式 | 正面、三分之四斜视（倾斜／近直立，均支持左右侧；低机位露左侧）、多手机组合、平放（左倾／右倾）、手持（斜持／底部托持） |
 | 4.4 渲染方式 | 预渲染资产合成、三维摄影棚渲染 |
 
 ### 4.1 机身颜色
@@ -100,9 +100,13 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 | 倾斜 | `three-quarter` | `three-quarter-mirror` |
 | | ![倾斜露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter.png) | ![倾斜露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-mirror.png) |
 
-| 正面 | 多手机组合 | 手持 |
-| :---: | :---: | :---: |
-| ![正面](library/devices/Generic/Studio-01/previews/lockscreen-front.png) | ![多手机组合](library/devices/Generic/Studio-01/previews/lockscreen-multi-device.png) | ![手持](library/devices/Generic/Studio-01/previews/lockscreen-handheld.png) |
+| 正面 | 多手机组合 |
+| :---: | :---: |
+| ![正面](library/devices/Generic/Studio-01/previews/lockscreen-front.png) | ![多手机组合](library/devices/Generic/Studio-01/previews/lockscreen-multi-device.png) |
+
+| 斜持 | 底部托持 |
+| :---: | :---: |
+| ![斜持](library/devices/Generic/Studio-01/previews/lockscreen-handheld.png) | ![底部托持](library/devices/Generic/Studio-01/previews/lockscreen-handheld-bottom.png) |
 
 | 平放左倾 | 平放右倾 |
 | :---: | :---: |
