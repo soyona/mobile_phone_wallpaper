@@ -43,6 +43,148 @@ def text_mask(value, font):
     return mask.crop(bounds) if bounds else None
 
 
+def stencil_curve_glyph(char, size):
+    # Each outline uses a 100-unit digit height. Inner contours remove ink.
+    outlines = {
+        "9": (
+            (255, (36, 0), [
+                (14, 1, 0, 15, 0, 34), (0, 54, 15, 65, 32, 65),
+                (44, 65, 53, 61, 59, 54), (58, 73, 49, 86, 36, 86),
+                (27, 86, 21, 82, 18, 75), (17, 74, 16, 74, 14, 74),
+                (4, 74), (0, 74, 2, 78, 3, 81), (8, 93, 20, 100, 36, 100),
+                (61, 100, 75, 80, 75, 49), (75, 19, 62, 0, 36, 0),
+            ]),
+            (0, (36, 14), [
+                (48, 14, 55, 23, 55, 33), (55, 44, 48, 51, 36, 51),
+                (24, 51, 17, 44, 17, 33), (17, 23, 25, 14, 36, 14),
+            ]),
+        ),
+        "2": (
+            (255, (2, 31), [
+                (-1, 31, 0, 28, 1, 25), (5, 10, 18, 0, 34, 0),
+                (54, 0, 67, 12, 67, 28), (67, 43, 56, 54, 46, 64),
+                (27, 85), (67, 85), (69, 85, 69, 86, 69, 88),
+                (69, 97), (69, 99, 68, 100, 66, 100), (4, 100),
+                (1, 100, 1, 98, 1, 96), (1, 89),
+                (1, 88, 2, 87, 3, 86), (37, 51),
+                (45, 42, 51, 36, 51, 29), (51, 20, 44, 14, 34, 14),
+                (25, 14, 18, 19, 16, 29), (16, 31, 15, 31, 13, 31), (2, 31),
+            ]),
+        ),
+        "3": (
+            (255, (3, 28), [
+                (0, 28, 2, 24, 3, 21), (8, 8, 21, 0, 36, 0),
+                (53, 0, 68, 10, 68, 26), (68, 36, 63, 43, 55, 47),
+                (66, 52, 72, 60, 72, 72), (72, 90, 57, 100, 36, 100),
+                (18, 100, 5, 91, 1, 77), (0, 74, 0, 72, 2, 72), (13, 72),
+                (15, 72, 16, 73, 17, 75), (20, 82, 27, 86, 36, 86),
+                (47, 86, 55, 81, 55, 72), (55, 62, 48, 55, 35, 55),
+                (26, 55), (23, 55, 23, 54, 23, 51), (23, 45),
+                (23, 43, 24, 42, 27, 42), (36, 42),
+                (46, 42, 52, 37, 52, 28), (52, 19, 46, 14, 36, 14),
+                (27, 14, 20, 18, 17, 26), (17, 28, 15, 28, 13, 28), (3, 28),
+            ]),
+        ),
+    }
+    width = {"9": 75, "2": 69, "3": 72}[char]
+    scale = size / 100
+    glyph = Image.new("L", (round(width * scale), size))
+    pen = ImageDraw.Draw(glyph)
+    for fill, start, segments in outlines[char]:
+        points = [start]
+        for segment in segments:
+            if len(segment) == 2:
+                points.append(segment)
+                continue
+            ax, ay = points[-1]
+            bx, by, cx, cy, dx, dy = segment
+            for step in range(1, 17):
+                t = step / 16
+                s = 1 - t
+                points.append((s**3*ax + 3*s*s*t*bx + 3*s*t*t*cx + t**3*dx,
+                               s**3*ay + 3*s*s*t*by + 3*s*t*t*cy + t**3*dy))
+        pen.polygon([(round(x*scale), round(y*scale)) for x, y in points], fill=fill)
+    bridge = {"9": 36, "2": 35, "3": 36}[char]
+    pen.rectangle((round((bridge-2.7)*scale), 0, round((bridge+2.7)*scale), round(17*scale)), fill=0)
+    if char in "93":
+        pen.rectangle((round((bridge-2.7)*scale), round(84*scale),
+                       round((bridge+2.7)*scale), size-1), fill=0)
+    if char == "2":
+        pen.line([(round(x*scale), round(y*scale)) for x, y in ((16, 100), (32, 84))],
+                 width=max(1, round(5.4*scale)), fill=0)
+    return glyph
+
+
+def clock_mask(value, font, stencil=False, round_ends=False, serif=False):
+    left, top, right, bottom = font.getbbox(value)
+    mask = Image.new("L", (max(1, right-left), max(1, bottom-top)))
+    pen = ImageDraw.Draw(mask)
+    pen.text((-left, -top), value, font=font, fill=255)
+    for index, char in enumerate(value):
+        if char != ":" and not (char == "1" and not serif) and not stencil:
+            continue
+        x = round(font.getlength(value[:index+1]) - font.getlength(char)) - left
+        x0, y0, x1, y1 = font.getbbox(char)
+        if char == ":":
+            pen.rectangle((x+x0, y0-top, x+x1-1, y1-top-1), fill=0)
+            digit_top, digit_bottom = font.getbbox("0")[1::2]
+            height = digit_bottom - digit_top
+            diameter = min(x1-x0, round(height * (.23 if serif else .18)))
+            for center in (.25, .75):
+                dot_x = x + (x0+x1-diameter)//2
+                dot_y = round(digit_top-top + center*height - diameter/2)
+                pen.ellipse((dot_x, dot_y, dot_x+diameter-1, dot_y+diameter-1), fill=255)
+            continue
+
+        if char == "1":
+            ink = font.getmask(char).getbbox()
+            if ink:
+                start, end = x+x0+ink[0], x+x0+ink[2]-1
+                y = y0-top
+                height = y1-y0
+                shoulder = round(start+(end-start)*.61)
+                pen.rectangle((x+x0, y, x+x1-1, y1-top-1), fill=0)
+                pen.polygon(((start, y+round(height*.18)), (shoulder, y), (end, y),
+                             (end, y1-top-1), (shoulder, y1-top-1),
+                             (shoulder, y+round(height*.17)), (start, y+round(height*.33))),
+                            fill=255)
+                if stencil:
+                    gap = max(1, round(height*.05))
+                    pen.rectangle((shoulder-gap, y, shoulder-1, y+round(height*.38)), fill=0)
+            continue
+
+        if char in "923":
+            glyph = stencil_curve_glyph(char, y1-y0)
+            center = x + (x0+x1)//2
+            pen.rectangle((x+x0, y0-top, x+x1-1, y1-top-1), fill=0)
+            mask.paste(glyph, (center-glyph.width//2, y0-top), glyph)
+            continue
+
+        # Cut bridges in the typeset numerals while retaining their advance widths.
+        width, height = x1-x0, y1-y0
+        gap = max(1, round(height * .05))
+        for fraction, start, end in {
+            "0": ((.5, 0, .24), (.5, .76, 1)),
+            "4": ((.56, .58, .82),),
+            "5": ((.48, 0, .2), (.48, .78, 1)),
+            "6": ((.5, .76, 1),),
+            "7": ((.49, 0, .2),),
+            "8": ((.5, 0, .25), (.5, .75, 1)),
+        }[char]:
+            cut_x = round(x+x0+width*fraction-gap/2)
+            pen.rectangle((cut_x, round(y0-top+height*start), cut_x+gap-1,
+                           round(y0-top+height*end)-1), fill=0)
+    if round_ends:
+        # Smooth the terminal corners at the native mask resolution.
+        radius = max(1, round(font.size * .028))
+        padded = Image.new("L", (mask.width+4*radius, mask.height+4*radius))
+        padded.paste(mask, (2*radius, 2*radius))
+        mask = padded.filter(ImageFilter.GaussianBlur(radius)).point(
+            lambda value: max(0, min(255, (value-118)*16)))
+    bounds = mask.getbbox()
+    return mask.crop(bounds) if bounds else None
+
+
 def flashlight_mask(size):
     mask = Image.new("L", (96, 220))
     pen = ImageDraw.Draw(mask)
@@ -165,13 +307,23 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         if not value or not value.strip():
             return
         font_size = px(420)
-        font = load_font(font_name, font_size)
-        mask = text_mask(value, font)
+        font_config = c["clockFonts"][font_name]
+        font_role = font_config.get("baseFont", font_name)
+        round_ends = style == "solid" and font_name == "rounded"
+        if round_ends:
+            font_role = "sans"
+        font = load_font(font_role, font_size)
+        calibrated = font_name == "stencil" or (style == "solid" and font_name != "condensed")
+        if calibrated and all(char in "0123456789:" for char in value) and value.strip(":"):
+            mask = clock_mask(value, font, stencil=font_name == "stencil",
+                              round_ends=round_ends, serif=font_name == "classic")
+        else:
+            mask = text_mask(value, font)
         if mask is None:
             return
         reference = text_mask("19:14", font)
         target_width = (layout["clockReferenceWidth"] * w * mask.width / reference.width
-                        * c["clockFonts"][font_name]["widthScale"])
+                        * font_config["widthScale"])
         target_height = layout["clockHeight"] * h * mask.height / reference.height
         stroke = round(font_size * c["clockWeights"][weight])
         if stroke:
@@ -201,7 +353,13 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         fill = material["glassFillOpacity"]
         default_tint = c["clockMaterial"]["glassFillOpacity"]
         # Keep the default appearance while mapping both slider endpoints to glass.
-        if fill < default_tint:
+        if font_name == "stencil":
+            minimum = material["glassMinimumTint"]
+            midpoint = material["glassStencilMidpointTint"]
+            maximum = material["glassMaximumTint"]
+            tint = (minimum + (midpoint-minimum)*2*fill if fill <= .5
+                    else midpoint + (maximum-midpoint)*2*(fill-.5))
+        elif fill < default_tint:
             minimum = material["glassMinimumTint"]
             tint = minimum + (default_tint - minimum) * fill / default_tint
         else:
@@ -211,7 +369,10 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         composite(padded, position, tinted)
         inner = padded.filter(ImageFilter.MinFilter(2*edge_width+1))
         edge = ImageChops.subtract(padded, inner)
-        composite(edge, position, fg, material["glassEdgeOpacity"])
+        edge_opacity = (material["glassStencilEdgeOpacity"]
+                        if font_name == "stencil" and clock_edge_opacity is None
+                        else material["glassEdgeOpacity"])
+        composite(edge, position, fg, edge_opacity)
 
     label(c["account"] if account is None else account, layout["accountLeft"],
           layout["accountFont"], layout["accountMaxWidth"], left_aligned=True)

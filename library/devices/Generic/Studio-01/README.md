@@ -73,7 +73,7 @@ python source/compose-scenes.py --build-assets
 
 `lockscreen.json` 管理布局、时钟材质、字形、字重和默认内容，`source/lockscreen.py` 在屏幕局部坐标内绘制，再由场景合成脚本投影。时钟按实际可见字形校准，以 `19:14` 为宽高基准，其他数字按字形比例排版。Solid 使用高对比度填充，Glass 在字形内混合局部模糊的壁纸与前景色，再叠加细轮廓。日期、运营商、状态栏、快捷按钮和手势指示条在两种样式中共用。平台合成可逐屏覆盖时钟材质、透明度、字形和字重，覆盖值在屏幕投影前生效，调用见 [Cover Prompt.md](../../../../Cover%20Prompt.md)。
 
-经典衬线沿用 Times New Roman Bold 及原有衬线回退。圆润无衬线优先使用 Arial Rounded，窄体优先使用 Arial Narrow 并按设备配置缩小基准宽度。当前系统缺少首选字库时按配置顺序查找本机替代字体，外形会随字库变化。字重以各字形的原始轮廓为基准，加粗由字形蒙版扩张实现，两档共享相同的排版尺寸。日期及运营商优先使用 Segoe UI Bold，含中文时使用系统 Microsoft YaHei Bold、PingFang 或 Noto Sans CJK Bold。Linux 环境需安装可用的衬线与无衬线字库，使用中文参数时还需安装 Noto Sans CJK Bold。字体从本机读取。三机组合在两侧设备上收窄日期与时钟，给中间机身的遮挡留出余量。宣传图选项见 [Cover Prompt](../../../../Cover%20Prompt.md)。
+实色时钟以真机截图为参考校准无衬线、圆端、断笔及经典衬线四种字形。无衬线优先使用 Arial Bold，实色圆端在该基础上圆化轮廓，断笔款的 2、3、9 使用独立曲线轮廓，其余数字使用字形蒙版开槽，经典衬线优先使用 Times New Roman Bold。玻璃圆端优先使用 Arial Rounded，窄体优先使用 Arial Narrow 并按配置缩小基准宽度。数字和冒号的专项校准适用于 ASCII 时间，其他文本使用字体本身的字形。首选字库缺失时按配置查找本机替代字体，外形会随字库变化。加粗通过扩张字形蒙版实现，两档共享相同的排版尺寸。日期及运营商优先使用 Segoe UI Bold，含中文时使用 Microsoft YaHei Bold、PingFang 或 Noto Sans CJK Bold。Linux 需安装可用的衬线与无衬线字库，使用中文参数时还需安装 Noto Sans CJK Bold。三机组合会收窄两侧设备的日期与时钟，为机身重叠留出余量。宣传图选项见 [Cover Prompt](../../../../Cover%20Prompt.md)。
 
 适用于全部颜色和已支持场景，包括 `master-9x16`、`master-3x4`、`xhs`。预览位于 `previews/lockscreen-*.png`；运行 `python source/verify-lockscreen.py` 验证锁屏及场景兼容性。原始壁纸、屏幕蒙版和预渲染资产不变。
 
