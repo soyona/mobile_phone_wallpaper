@@ -12,7 +12,7 @@ import sys
 import os, tempfile, time
 sys.dont_write_bytecode=True
 import numpy as np
-from PIL import Image, ImageColor, ImageOps
+from PIL import Image, ImageColor, ImageFilter, ImageOps
 import lockscreen
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -241,8 +241,17 @@ def handheld_layer(wallpaper, view, fit, centering=(.5,.5), color='silver', **sc
     with Image.open(ROOT/view['handUnderlay']) as asset:
         width = round(size[1]*asset.width/asset.height)
         scene.paste(asset.convert('RGBA').resize((width,size[1]), Image.Resampling.LANCZOS))
-    scene.alpha_composite(handheld_device(wallpaper, view, fit, centering, color, size, **screen_options))
+    device = handheld_device(wallpaper, view, fit, centering, color, size, **screen_options)
+    # The fingers wrap behind this side of the phone. Shade the skin at
+    # the contact before placing the uninterrupted metal rail over it.
     scene.alpha_composite(fingers)
+    hand_alpha = scene.getchannel('A')
+    contact = device.getchannel('A').filter(ImageFilter.GaussianBlur(7*W/2160))
+    shadow = Image.new('RGBA', size)
+    shadow.putalpha(contact.point(lambda value: round(value*.38)))
+    scene = Image.alpha_composite(scene, shadow)
+    scene.putalpha(hand_alpha)
+    scene.alpha_composite(device)
     out = Image.new('RGBA', (W,H))
     out.paste(scene, (view['horizontalOffset'],view['publicationTop']))
     return out

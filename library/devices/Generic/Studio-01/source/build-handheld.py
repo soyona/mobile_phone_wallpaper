@@ -4,6 +4,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import numpy as np
 import sys
 
+from handheld_matte import refine_finger_matte
+
 root = Path(__file__).resolve().parent.parent
 if len(sys.argv) != 2:
     raise SystemExit('Usage: python source/build-handheld.py reference.jpg')
@@ -171,4 +173,5 @@ a[neutral] = np.rint(a[neutral]*pale[neutral]).astype(np.uint8)
 a = np.maximum(a, np.asarray(thumb))
 fg_rgb = pixel.copy()
 fg_rgb[a == 0] = 0
-Image.fromarray(np.dstack((fg_rgb, a))).save(root/'scenes/handheld/hand-overlay.png', optimize=True)
+overlay = Image.fromarray(np.dstack((fg_rgb, a)))
+refine_finger_matte(overlay).save(root/view['handOverlay'], optimize=True)

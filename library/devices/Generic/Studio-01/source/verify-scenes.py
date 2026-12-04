@@ -270,6 +270,10 @@ assert 0 < left+offset < right+offset < W and 0 < upper < bottom < 2880
 grip = m.layer(args.wallpapers[0], 'handheld', 'cover')
 crop = grip.crop((0,top,W,top+2880))
 assert not np.array_equal(np.asarray(device), np.asarray(crop))
+device_pixels = np.asarray(device)[:, :W-offset]
+opaque = device_pixels[:,:,3] == 255
+visible_phone = np.asarray(crop)[:,offset:]
+assert np.array_equal(visible_phone[opaque], device_pixels[opaque]), 'Grip covers the visible device rail or screen'
 # The wrist must meet the right border in one continuous region.
 edge = np.asarray(crop.getchannel('A'))[:, -1] > 128
 wrist = np.flatnonzero(edge)
