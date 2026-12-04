@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 import lockscreen
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -42,9 +42,33 @@ def main():
         assert abs((yy.max()-yy.min()+1)/h-layout["clockHeight"]) < .005
         assert abs((yy.max()+yy.min())/2+clock_top-layout["timeCenter"][1]*h) <= 1
         if shade == '#080808':
-            glass_clock = glass[clock_top:clock_bottom,:,0]
-            assert 60 <= np.median(glass_clock[yy,xx]) <= 72
-            assert 90 <= glass_clock.max() <= 115
+            # The calibrated Glass curve separates the tint of an opaque
+            # glyph interior from the specular edge. Sample each independently.
+            material = lockscreen.CONFIG["clockMaterial"]
+            tint_stops = [
+                material["glassMinimumTint"],
+                material["glassCalibratedMidpointTint"],
+                material["glassMaximumTint"],
+            ]
+            options = {"screen_mode": "lockscreen", "time": "19:14"}
+            for font in ("sans", "rounded", "stencil", "classic"):
+                solid_clock = np.asarray(lockscreen.apply(base, clock_style="solid", clock_font=font,
+                                                          **options))[clock_top:clock_bottom,:,0]
+                opaque = Image.fromarray((solid_clock == solid_clock.max()).astype(np.uint8)*255)
+                core = np.asarray(opaque.filter(ImageFilter.MinFilter(2*material["glassEdgeWidth"]+1))) == 255
+                assert core.any(), font
+                for opacity in (None, 0, .5, 1):
+                    slider = material["glassFillOpacity"] if opacity is None else opacity
+                    tint = np.interp(slider, [0, .5, 1], tint_stops)
+                    expected_fill = 8 + (255-8)*tint
+                    expected_peak = expected_fill + (255-expected_fill)*material["glassCalibratedEdgeOpacity"]
+                    sample = lockscreen.apply(base, clock_style="glass", clock_font=font, clock_opacity=opacity,
+                                              **options)
+                    clock_pixels = np.asarray(sample)[clock_top:clock_bottom,:,0]
+                    fill, peak = np.median(clock_pixels[core]), clock_pixels.max()
+                    assert abs(fill-expected_fill) <= 1, (font, opacity, fill, expected_fill)
+                    assert abs(peak-expected_peak) <= 2, (font, opacity, peak, expected_peak)
+            print("PASS: calibrated Glass fill and edge at default, 0%, 50% and 100%")
         side=np.asarray(lockscreen.apply(base,screen_mode='lockscreen',time='19:14',side_slot=True))
         _,side_x=np.nonzero(np.any(side[clock_top:clock_bottom]!=b[clock_top:clock_bottom],axis=2))
         assert abs((side_x.max()-side_x.min()+1)/w-layout["sideTextMaxWidth"]) < .005
