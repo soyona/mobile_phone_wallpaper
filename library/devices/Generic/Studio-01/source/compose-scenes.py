@@ -234,13 +234,14 @@ def handheld_device(wallpaper, view, fit, centering, color, size, **screen_optio
 
 
 def handheld_layer(wallpaper, view, fit, centering=(.5,.5), color='silver', **screen_options):
-    with Image.open(ROOT/view['handUnderlay']) as asset:
-        scene = asset.convert('RGBA')
-    size = (W, W*scene.height//scene.width)
-    scene = scene.resize(size, Image.Resampling.LANCZOS)
-    scene.alpha_composite(handheld_device(wallpaper, view, fit, centering, color, size, **screen_options))
     with Image.open(ROOT/view['handOverlay']) as asset:
+        size = (W, W*asset.height//asset.width)
         fingers = asset.convert('RGBA').resize(size, Image.Resampling.LANCZOS)
+    scene = Image.new('RGBA', size)
+    with Image.open(ROOT/view['handUnderlay']) as asset:
+        width = round(size[1]*asset.width/asset.height)
+        scene.paste(asset.convert('RGBA').resize((width,size[1]), Image.Resampling.LANCZOS))
+    scene.alpha_composite(handheld_device(wallpaper, view, fit, centering, color, size, **screen_options))
     scene.alpha_composite(fingers)
     out = Image.new('RGBA', (W,H))
     out.paste(scene, (view['horizontalOffset'],view['publicationTop']))

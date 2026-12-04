@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import numpy as np
@@ -97,24 +98,21 @@ brightness = np.clip((rgb[:,:,2].astype(float)-95)/75,0,1)
 yy = np.arange(photo.height)[:,None]
 trim = edge_weight*brightness*(yy >= 740)
 alpha = np.rint(alpha*(1-.58*trim)).astype(np.uint8)
-visible = (alpha > 128) & (np.asarray(phone) == 0)
-hidden = (alpha > 0) & (np.asarray(phone) > 0)
-# Extend adjacent skin beneath the rendered phone without storing its pixels.
-for y in np.flatnonzero(hidden.any(axis=1)):
-    known = np.flatnonzero(visible[y])
-    missing = np.flatnonzero(hidden[y])
-    if known.size:
-        for channel in range(3):
-            rgb[y, missing, channel] = np.interp(missing, known, rgb[y, known, channel])
-    else:
-        rgb[y, missing] = (57,39,32)
+# The pictured phone hides this area. Keep it transparent so the hand
+# layer stores visible skin only, without striped extrapolated fill.
+alpha = np.asarray(ImageChops.subtract(Image.fromarray(alpha), phone)).copy()
 # The left fingertips are rendered exclusively by the foreground asset.
-# Keep synthesized contact pixels behind the phone rather than at the rail.
 yy, xx = np.ogrid[:photo.height, :photo.width]
 alpha[(yy >= 700) & (yy < 1400) & (xx < .31*yy + 150)] = 0
 rgb[alpha == 0] = 0
 out = Image.fromarray(np.dstack((rgb, alpha)))
-out.save(root/'scenes/handheld/hand-underlay.png', optimize=True)
+# Crop the hand at the same right edge used by the published composition.
+# Preserve its original left/top registration with the phone and fingertips.
+config = json.loads((root/'scenes.json').read_text(encoding='utf-8-sig'))
+view = config['views']['handheld']
+canvas_width = config['canvas'][0]
+right = round(photo.width*(canvas_width-view['horizontalOffset'])/canvas_width)
+out.crop((0,0,right,photo.height)).save(root/view['handUnderlay'], optimize=True)
 
 # Trace the three individually visible fingertips, including the curves
 # that cross the left rail. These are photographed skin pixels.
