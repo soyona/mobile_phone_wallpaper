@@ -96,6 +96,8 @@ AI 以一流视觉设计与艺术指导的标准，按以下顺序自动执行�
 
 ### 自动初始化
 
+编号确认后，将当前 ChatGPT 会话名改为编号（如 `A1201`）。无法自动改名时提醒用户手动改名，流程继续。
+
 阶段 01 确认后，由 ChatGPT 将已确认的简报与素材清单写入临时 JSON 文件，调用 [initialize-set.ps1](script/initialize-set.ps1)。用户无需手动准备 JSON 或运行命令。使用 PowerShell 7，无需额外依赖。
 
 ```powershell
@@ -109,6 +111,7 @@ AI 以一流视觉设计与艺术指导的标准，按以下顺序自动执行�
   "theme": "暗夜凝视",
   "count": 1,
   "date": "2026-12-01",
+  "setId": "A1201",
   "platform": "小红书",
   "brief": "已确认的素材分析、共用创作参数、单张方案及验收重点（Markdown正文）",
   "sources": [
