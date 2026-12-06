@@ -115,7 +115,7 @@ def stencil_curve_glyph(char, size):
     return glyph
 
 
-def clock_mask(value, font, stencil=False, round_ends=False, serif=False):
+def clock_mask(value, font, stencil=False, serif=False):
     left, top, right, bottom = font.getbbox(value)
     mask = Image.new("L", (max(1, right-left), max(1, bottom-top)))
     pen = ImageDraw.Draw(mask)
@@ -174,13 +174,6 @@ def clock_mask(value, font, stencil=False, round_ends=False, serif=False):
             cut_x = round(x+x0+width*fraction-gap/2)
             pen.rectangle((cut_x, round(y0-top+height*start), cut_x+gap-1,
                            round(y0-top+height*end)-1), fill=0)
-    if round_ends:
-        # Smooth the terminal corners at the native mask resolution.
-        radius = max(1, round(font.size * .028))
-        padded = Image.new("L", (mask.width+4*radius, mask.height+4*radius))
-        padded.paste(mask, (2*radius, 2*radius))
-        mask = padded.filter(ImageFilter.GaussianBlur(radius)).point(
-            lambda value: max(0, min(255, (value-118)*16)))
     bounds = mask.getbbox()
     return mask.crop(bounds) if bounds else None
 
@@ -310,14 +303,10 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         font_config = c["clockFonts"][font_name]
         font_role = font_config.get("baseFont", font_name)
         is_numeric = all(char in "0123456789:" for char in value) and bool(value.strip(":"))
-        round_ends = font_name == "rounded"
-        if round_ends and is_numeric:
-            font_role = "sans"
         font = load_font(font_role, font_size)
-        calibrated = font_name in ("sans", "rounded", "stencil", "classic")
-        if calibrated and is_numeric:
+        if is_numeric:
             mask = clock_mask(value, font, stencil=font_name == "stencil",
-                              round_ends=round_ends, serif=font_name == "classic")
+                              serif=font_name == "classic")
         else:
             mask = text_mask(value, font)
         if mask is None:
@@ -352,26 +341,17 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         backdrop = base.crop((*position, box[2]+padding, box[3]+padding))
         backdrop = backdrop.filter(ImageFilter.GaussianBlur(blur_radius))
         fill = material["glassFillOpacity"]
-        default_tint = c["clockMaterial"]["glassFillOpacity"]
-        # Keep the default appearance while mapping both slider endpoints to glass.
-        if calibrated:
-            minimum = material["glassMinimumTint"]
-            midpoint = material["glassCalibratedMidpointTint"]
-            maximum = material["glassMaximumTint"]
-            tint = (minimum + (midpoint-minimum)*2*fill if fill <= .5
-                    else midpoint + (maximum-midpoint)*2*(fill-.5))
-        elif fill < default_tint:
-            minimum = material["glassMinimumTint"]
-            tint = minimum + (default_tint - minimum) * fill / default_tint
-        else:
-            maximum = material["glassMaximumTint"]
-            tint = default_tint + (maximum - default_tint) * (fill - default_tint) / (1 - default_tint)
+        minimum = material["glassMinimumTint"]
+        midpoint = material["glassCalibratedMidpointTint"]
+        maximum = material["glassMaximumTint"]
+        tint = (minimum + (midpoint-minimum)*2*fill if fill <= .5
+                else midpoint + (maximum-midpoint)*2*(fill-.5))
         tinted = Image.blend(backdrop, Image.new("RGBA", backdrop.size, fg), tint)
         composite(padded, position, tinted)
         inner = padded.filter(ImageFilter.MinFilter(2*edge_width+1))
         edge = ImageChops.subtract(padded, inner)
         edge_opacity = (material["glassCalibratedEdgeOpacity"]
-                        if calibrated and clock_edge_opacity is None
+                        if clock_edge_opacity is None
                         else material["glassEdgeOpacity"])
         composite(edge, position, fg, edge_opacity)
 

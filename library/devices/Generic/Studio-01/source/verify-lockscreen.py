@@ -51,7 +51,7 @@ def main():
                 material["glassMaximumTint"],
             ]
             options = {"screen_mode": "lockscreen", "time": "19:14"}
-            for font in ("sans", "rounded", "stencil", "classic"):
+            for font in lockscreen.CLOCK_FONTS:
                 solid_clock = np.asarray(lockscreen.apply(base, clock_style="solid", clock_font=font,
                                                           **options))[clock_top:clock_bottom,:,0]
                 opaque = Image.fromarray((solid_clock == solid_clock.max()).astype(np.uint8)*255)

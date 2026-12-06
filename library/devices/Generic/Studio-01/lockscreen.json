@@ -12,17 +12,9 @@
       "files": ["timesbd.ttf", "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf", "LiberationSerif-Bold.ttf", "DejaVuSerif-Bold.ttf"],
       "widthScale": 1.0
     },
-    "rounded": {
-      "files": ["arial rounded mt bold.ttf", "ARLRDBD.TTF", "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf", "calibrib.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf"],
-      "widthScale": 1.0
-    },
     "stencil": {
       "baseFont": "sans",
       "widthScale": 1.0
-    },
-    "condensed": {
-      "files": ["ARIALNB.TTF", "/System/Library/Fonts/Supplemental/Arial Narrow Bold.ttf", "LiberationSansNarrow-Bold.ttf", "DejaVuSans-Bold.ttf"],
-      "widthScale": 0.82
     }
   },
   "clockWeights": {

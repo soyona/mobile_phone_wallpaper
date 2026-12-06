@@ -24,7 +24,9 @@ def parse_device_clock(value):
             continue
         key, _, setting = item.partition('=')
         if key not in choices or setting not in choices[key] or f'clock_{key}' in overrides:
-            raise argparse.ArgumentTypeError('Append font=classic|rounded|condensed and/or weight=regular|semibold')
+            font_options = '|'.join(choices['font'])
+            weight_options = '|'.join(choices['weight'])
+            raise argparse.ArgumentTypeError(f'Append font={font_options} and/or weight={weight_options}')
         overrides[f'clock_{key}'] = setting
     if style not in lockscreen.CLOCK_STYLES or len(opacities_raw) > (1 if style == 'solid' else 2):
         raise argparse.ArgumentTypeError('Use solid[,opacity] or glass[,fill_opacity[,edge_opacity]]')
