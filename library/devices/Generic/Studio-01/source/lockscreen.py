@@ -2,6 +2,7 @@
 import json
 from datetime import datetime
 from functools import lru_cache
+from math import isqrt
 from pathlib import Path
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageFont, ImageStat
 
@@ -14,6 +15,23 @@ CLOCK_FONTS = tuple(CONFIG["clockFonts"])
 CLOCK_WEIGHTS = tuple(CONFIG["clockWeights"])
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def erode_rounded(mask, radius):
+    """Erode a mask with a disk. The caller supplies a transparent border."""
+    inner = mask
+    horizontal = mask
+    span = 0
+    for y in range(radius, -1, -1):
+        target_span = isqrt(radius * radius - y * y)
+        while span < target_span:
+            span += 1
+            horizontal = ImageChops.darker(horizontal, ImageChops.offset(mask, span, 0))
+            horizontal = ImageChops.darker(horizontal, ImageChops.offset(mask, -span, 0))
+        inner = ImageChops.darker(inner, ImageChops.offset(horizontal, 0, y))
+        if y:
+            inner = ImageChops.darker(inner, ImageChops.offset(horizontal, 0, -y))
+    return inner
 
 
 @lru_cache(maxsize=32)
@@ -322,8 +340,9 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
             mask = padded.filter(ImageFilter.MaxFilter(2*stroke+1))
         ratio = min(1, min(layout["clockMaxWidth"], side_width) * w / target_width,
                     layout["clockHeight"] * h / target_height)
-        mask = mask.resize((max(1, round(target_width*ratio)), max(1, round(target_height*ratio))),
-                           Image.Resampling.LANCZOS)
+        mask_size = (max(1, round(target_width*ratio)), max(1, round(target_height*ratio)))
+        glyph_mask = mask
+        mask = glyph_mask.resize(mask_size, Image.Resampling.LANCZOS)
         x, y = point(layout["timeCenter"])
         left, top = x-mask.width//2, y-mask.height//2
         box = (left, top, left+mask.width, top+mask.height)
@@ -348,8 +367,18 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
                 else midpoint + (maximum-midpoint)*2*(fill-.5))
         tinted = Image.blend(backdrop, Image.new("RGBA", backdrop.size, fg), tint)
         composite(padded, position, tinted)
-        inner = padded.filter(ImageFilter.MinFilter(2*edge_width+1))
-        edge = ImageChops.subtract(padded, inner)
+        # Form the thin rim before reducing it to display pixels, so curved
+        # strokes keep fractional coverage through the publication resize.
+        edge_scale = 4
+        high_glyph = glyph_mask.resize(
+            (mask.width * edge_scale, mask.height * edge_scale), Image.Resampling.LANCZOS
+        )
+        high_outline = Image.new("L", (padded.width * edge_scale, padded.height * edge_scale))
+        high_outline.paste(high_glyph, (padding * edge_scale, padding * edge_scale))
+        inner = erode_rounded(high_outline, edge_width * edge_scale)
+        rim = ImageChops.subtract(high_outline, inner)
+        rim = rim.filter(ImageFilter.GaussianBlur(0.25 * edge_scale))
+        edge = rim.resize(padded.size, Image.Resampling.LANCZOS)
         edge_opacity = (material["glassCalibratedEdgeOpacity"]
                         if clock_edge_opacity is None
                         else material["glassEdgeOpacity"])
