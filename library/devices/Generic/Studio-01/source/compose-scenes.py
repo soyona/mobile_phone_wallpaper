@@ -177,13 +177,13 @@ def build_views(selected=None,color='silver'):
         del hi,display,high_mask
         print(f'Built {color}/{key}: depth-tested 3D geometry and projected screen mask')
 
-def fit_texture(path,fit,centering=(.5,.5)):
+def fit_texture(path,fit,centering=(.5,.5),size=DISPLAY):
     with Image.open(path) as im:
         src=ImageOps.exif_transpose(im).convert('RGB')
-    if fit=='cover':return ImageOps.fit(src,DISPLAY,Image.Resampling.LANCZOS,centering=tuple(centering))
-    fitted=ImageOps.contain(src,DISPLAY,Image.Resampling.LANCZOS)
-    screen=Image.new('RGB',DISPLAY,'#000000')
-    screen.paste(fitted,((DISPLAY[0]-fitted.width)//2,(DISPLAY[1]-fitted.height)//2))
+    if fit=='cover':return ImageOps.fit(src,size,Image.Resampling.LANCZOS,centering=tuple(centering))
+    fitted=ImageOps.contain(src,size,Image.Resampling.LANCZOS)
+    screen=Image.new('RGB',size,'#000000')
+    screen.paste(fitted,((size[0]-fitted.width)//2,(size[1]-fitted.height)//2))
     return screen
 
 def project_texture(texture,view):
@@ -195,7 +195,7 @@ def project_texture(texture,view):
         return texture.transform((W,H),Image.Transform.PERSPECTIVE,perspective_inverse(view),Image.Resampling.BICUBIC,fillcolor=(0,0,0))
     return texture.transform((W,H),Image.Transform.AFFINE,inverse_projection(view),Image.Resampling.BICUBIC,fillcolor=(0,0,0))
 
-def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',**screen_options):
+def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',*,borderless=False,**screen_options):
     view=VIEWS[view_id]
     if view.get('layout')=='hand-grip':
         return handheld_layer(wallpaper,view,fit,centering,color,**screen_options)
@@ -204,19 +204,39 @@ def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',**screen_option
     with Image.open(ROOT/view['mask']) as img:
         mask=np.asarray(img.convert('L'))
     assert frame.shape==(H,W,4) and mask.shape==(H,W)
-    texture=np.asarray(project_texture(lockscreen.apply(fit_texture(wallpaper,fit,centering),**screen_options),view))
     # Pixel coverage is complementary: blend both surfaces, not two overlapping alpha layers.
     # This avoids a dark seam at the antialiased screen edge.
     a=frame[:,:,3].astype(np.float32)/255
     m=mask.astype(np.float32)/255
     m=np.minimum(m,1-a)
     total=a+m
+    if borderless:
+        return borderless_front(wallpaper, fit, centering, frame, total, **screen_options)
+    texture=np.asarray(project_texture(lockscreen.apply(fit_texture(wallpaper,fit,centering),**screen_options),view))
     out=np.zeros_like(frame)
     safe=np.where(total>0,total,1)
     for c in range(3):
         out[:,:,c]=np.rint((frame[:,:,c]*a+texture[:,:,c]*m)/safe).astype(np.uint8)
     out[:,:,3]=np.rint(total*255).astype(np.uint8)
     return Image.fromarray(out)
+
+def borderless_front(wallpaper, fit, centering, frame, coverage, **screen_options):
+    silhouette = Image.fromarray(np.rint(coverage * 255).astype(np.uint8))
+    left, top, right, bottom = silhouette.getbbox()
+    texture = fit_texture(wallpaper, fit, centering, (right - left, bottom - top))
+    status_viewport = (S['x'] - left, S['y'] - top, *DISPLAY)
+    texture = lockscreen.apply(texture, status_viewport=status_viewport, **screen_options)
+    result = Image.new('RGBA', (W, H))
+    result.paste(texture, (left, top))
+
+    # Preserve the rendered optical module and its antialiased edge.
+    aperture = D['cameraAssembly']['aperture']
+    x, y = aperture['x'], aperture['y']
+    box = (x - 4, y - 4, x + aperture['width'] + 4, y + aperture['height'] + 4)
+    result.alpha_composite(Image.fromarray(frame[box[1]:box[3], box[0]:box[2]]), box[:2])
+    result.putalpha(silhouette)
+    return result
+
 
 def handheld_device(wallpaper, view, fit, centering, color, size, **screen_options):
     pose = VIEWS[view['deviceView']]
@@ -272,13 +292,23 @@ def slot_layer(paths, slot, fit, colors, device_clocks=None, **screen_options):
                  **screen_options)
 
 
-def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, **screen_options):
+def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, *, borderless=False, **screen_options):
     view = VIEWS['front-duo']
     width, height = canvas.size
     devices = []
     for slot in view['layers']:
-        device = slot_layer(paths, slot, fit, colors, device_clocks, **screen_options)
-        devices.append(device.crop(device.getchannel('A').getbbox()))
+        device = slot_layer(paths, slot, fit, colors, device_clocks, borderless=borderless, **screen_options)
+        alpha = device.getchannel('A')
+        bounds = alpha.getbbox()
+        if borderless:
+            # Keep the shared layout bounds while clearing the protruding side keys.
+            body = D['body']
+            left = body['x']
+            right = left + body['width']
+            alpha.paste(0, (0, 0, left, H))
+            alpha.paste(0, (right, 0, W, H))
+            device.putalpha(alpha)
+        devices.append(device.crop(bounds))
 
     gap = round(width * view['gap'])
     scale = min((width * view['maxWidth'] - gap) / sum(device.width for device in devices),
@@ -286,17 +316,23 @@ def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, **screen
     devices = [device.resize((round(device.width * scale), round(device.height * scale)),
                              Image.Resampling.LANCZOS) for device in devices]
     x = (width - sum(device.width for device in devices) - gap) // 2
-    shadow_mask = Image.new('L', canvas.size)
     placements = []
     for device in devices:
         y = (height - device.height) // 2
         placements.append((device, (x, y)))
-        shadow_mask.paste(device.getchannel('A'), (x, y + round(width * .004)))
         x += device.width + gap
-    shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(width * .009))
-    shadow = Image.new('RGBA', canvas.size)
-    shadow.putalpha(shadow_mask.point(lambda alpha: round(alpha * .22)))
-    canvas.alpha_composite(shadow)
+    shadows = (VIEWS['front-duo-borderless']['shadows'] if borderless else
+               [{'offset': (0, .004), 'blur': .009, 'opacity': .22}])
+    for settings in shadows:
+        dx, dy = (round(width * offset) for offset in settings['offset'])
+        shadow_mask = Image.new('L', canvas.size)
+        for device, (x, y) in placements:
+            shadow_mask.paste(device.getchannel('A'), (x + dx, y + dy))
+        shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(width * settings['blur']))
+        opacity = settings['opacity']
+        shadow = Image.new('RGBA', canvas.size)
+        shadow.putalpha(shadow_mask.point(lambda alpha: round(alpha * opacity)))
+        canvas.alpha_composite(shadow)
     for device, position in placements:
         canvas.alpha_composite(device, position)
 
@@ -313,8 +349,9 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
         load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0],**screen_options)
         return
     canvas=create_canvas((W, H), background)
-    if view == 'front-duo':
-        composite_front_duo(canvas, paths, fit, chosen, device_clocks, **screen_options)
+    if view == 'front-duo' or VIEWS[view].get('layout') == 'front-duo':
+        composite_front_duo(canvas, paths, fit, chosen, device_clocks,
+                            borderless=VIEWS[view].get('borderless', False), **screen_options)
     elif view=='multi-device':
         for slot in VIEWS[view]['layers']:
             img=slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)

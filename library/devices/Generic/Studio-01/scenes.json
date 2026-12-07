@@ -31,6 +31,15 @@
         {"input": 1, "view": "front"}
       ]
     },
+    "front-duo-borderless": {
+      "count": 2,
+      "layout": "front-duo",
+      "borderless": true,
+      "shadows": [
+        {"offset": [0.009, 0.049], "blur": 0.035, "opacity": 0.30},
+        {"offset": [0.004, 0.021], "blur": 0.015, "opacity": 0.28}
+      ]
+    },
     "three-quarter": {
       "count": 1,
       "rotation": [

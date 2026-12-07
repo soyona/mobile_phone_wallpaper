@@ -249,7 +249,7 @@ def capture_datetime(screen_options):
 
 def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, clock_style=None,
           side_slot=False, clock_opacity=None, clock_edge_opacity=None,
-          clock_font=None, clock_weight=None):
+          clock_font=None, clock_weight=None, status_viewport=None):
     if screen_mode == "wallpaper":
         return screen
     if screen_mode != "lockscreen":
@@ -274,6 +274,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
     if clock_edge_opacity is not None:
         material["glassEdgeOpacity"] = clock_edge_opacity
     w, h = screen.size
+    status_x, status_y, status_w, status_h = status_viewport or (0, 0, w, h)
     scale = w / DEVICE["screen"]["width"]
     base = screen.convert("RGBA")
     overlay = Image.new("RGBA", base.size)
@@ -284,6 +285,9 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
 
     def px(n):
         return max(1, round(n*scale))
+
+    def status_px(n):
+        return max(1, round(n * status_w / DEVICE["screen"]["width"]))
 
     def color(box):
         fixed = c["foreground"]
@@ -299,18 +303,22 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         layer.putalpha(alpha)
         overlay.alpha_composite(layer, position)
 
-    def label(value, xy, size, max_width, left_aligned=False):
+    def label(value, xy, size, max_width, *, status_label=False):
         if not value or not value.strip():
             return
-        x, y = point(xy)
+        if status_label:
+            x = status_x + round(xy[0] * status_w)
+            y = status_y + round(xy[1] * status_h)
+        else:
+            x, y = point(xy)
         role = "cjk" if any("\u2e80" <= char <= "\uffef" for char in value) else "label"
-        mask = text_mask(value, load_font(role, px(size)))
+        mask = text_mask(value, load_font(role, status_px(size) if status_label else px(size)))
         if mask is None:
             return
-        ratio = min(1, max_width*w / mask.width)
+        ratio = min(1, max_width*(status_w if status_label else w) / mask.width)
         mask = mask.resize((max(1, round(mask.width*ratio)), max(1, round(mask.height*ratio))),
                            Image.Resampling.LANCZOS)
-        left = x if left_aligned else x-mask.width//2
+        left = x if status_label else x-mask.width//2
         top = y-mask.height//2
         composite(mask, (left, top), color((left, top, left+mask.width, top+mask.height)))
 
@@ -385,19 +393,20 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         composite(edge, position, fg, edge_opacity)
 
     label(c["account"] if account is None else account, layout["accountLeft"],
-          layout["accountFont"], layout["accountMaxWidth"], left_aligned=True)
+          layout["accountFont"], layout["accountMaxWidth"], status_label=True)
     label(date, layout["dateCenter"],
           layout["dateFont"], min(layout["dateMaxWidth"], side_width))
     clock(time)
 
     status = c["statusBar"]
     if status["enabled"]:
-        right, y = point((layout["statusRight"],layout["statusY"]))
+        right = status_x + round(layout["statusRight"] * status_w)
+        y = status_y + round(layout["statusY"] * status_h)
         sizes = layout["statusIconSizes"]
-        gap = px(layout["statusGap"])
-        widths = [px(sizes[name][0]) for name in ("signal","wifi","battery")]
+        gap = status_px(layout["statusGap"])
+        widths = [status_px(sizes[name][0]) for name in ("signal","wifi","battery")]
         x = right - sum(widths) - 2*gap
-        fg = color((x,y-px(26),right,y+px(26)))
+        fg = color((x,y-status_px(26),right,y+status_px(26)))
 
         # Draw our own glyphs at native design scale, then size and center
         # each visible bounding box independently in its allocated slot.
@@ -405,7 +414,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
             bounds = icon.getbbox()
             if bounds is None:
                 return
-            width,height = (px(v) for v in sizes[name])
+            width,height = (status_px(v) for v in sizes[name])
             glyph = icon.crop(bounds).resize((width,height),Image.Resampling.LANCZOS)
             overlay.alpha_composite(glyph,(left,y-height//2))
 

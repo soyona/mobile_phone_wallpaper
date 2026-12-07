@@ -17,7 +17,7 @@
 | 样机类型 | 原创三维模型（3D） | 依据资产元数据确认；不能将虚构设备标为真实品牌 |
 | 机身颜色 | `Silver`（银色） | 支持 `Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；双机和三机均可按壁纸输入顺序逐台指定 |
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
-| 展示视角 | `front`（正面、垂直、居中） | 另支持 `front-duo`、`three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`、`handheld-bottom`；只能选用已验收场景 |
+| 展示视角 | `front`（正面、垂直、居中） | 另支持 `front-duo`、`front-duo-borderless`、`three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`、`handheld-bottom`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
 | 背景颜色 | `#000000`（纯黑） | 用 `--background` 指定机身外画布，可填任意 `#RRGGBB` 或柔光预设 `charcoal-soft-light`、`white-soft-light`，适用于全部发布视角 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
@@ -68,6 +68,7 @@
 | --- | --- | --- |
 | 正面 | `front` | 已验收，可生产 |
 | 正面双机并排 | `front-duo` | 输入两张壁纸，按左、右排列。两台设备正面竖直、等高对齐，保留间距和独立柔影。支持纯壁纸和锁屏，适合并列展示两张壁纸的系列内页 |
+| 无边框双机并排 | `front-duo-borderless` | 沿用 `front-duo` 的位置、大小和间距。壁纸铺至 Studio-01 的无侧键轮廓，保留四角弧度、摄像头开孔和柔影。输入顺序为左、右，支持纯壁纸和锁屏，状态栏沿用 Studio-01 正面屏幕的相对位置 |
 | 三分之四斜视·倾斜 | `three-quarter`（露右侧）、`three-quarter-mirror`（露左侧） | 透视投影，带画面内旋转 |
 | 三分之四斜视·近直立 | `three-quarter-upright-right`（露右侧）、`three-quarter-upright-left`（露左侧） | 透视投影，机身长边接近竖直 |
 | 三分之四斜视·低机位 | `three-quarter-low-left`（露左侧和底面） | 同时展示屏幕、左侧壁和底部接口 |
@@ -125,6 +126,8 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --screen-mode lockscreen --output "组合内页.png"
 
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo --background white-soft-light --output "双机内页.png"
+
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo-borderless --background white-soft-light --screen-mode lockscreen --output "无边框双机内页.png"
 ```
 
 上例为预渲染资产合成入口；正式任务应先输出至隔离工作目录，验收后再归档，避免直接覆盖既有发布记录。三维重渲后将同一命令中的脚本路径指向已验证的隔离资产目录。
@@ -200,7 +203,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图
 - 单机斜视：展示视角：三分之四斜视·近直立露右侧（three-quarter-upright-right）。倾斜或另一侧使用上表对应参数。
 - 单机平放：展示视角：平放展示·左倾（flat-left）或平放展示·右倾（flat-right）；屏幕朝上斜向俯拍，默认无投影及倒影。仅指定平放（flat）时默认左倾；右倾为独立三维透视，壁纸不得镜像。
 - 手持展示选用斜持（`handheld`）或底部托持（`handheld-bottom`），检查手指遮挡、腕部出画和屏幕透视。底部托持另需确认拇指避开壁纸主体和锁屏快捷按钮。
-- 系列内页可选正面双机并排（`front-duo`）或三机组合（`multi-device`）。双机输入顺序为左、右，三机为主图（中间）、左、右。按需生成纯壁纸或锁屏内页，排在单机封面之后。
+- 系列内页可选正面双机并排（`front-duo`）、无边框双机并排（`front-duo-borderless`）或三机组合（`multi-device`）。双机输入顺序为左、右，三机为主图（中间）、左、右。按需生成纯壁纸或锁屏内页，排在单机封面之后。
 
 
 ## 机身颜色调用
