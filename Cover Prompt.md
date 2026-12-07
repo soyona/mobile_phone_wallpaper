@@ -15,9 +15,9 @@
 | 壁纸来源 | 本组 `wallpapers/` 中验收通过的 4K PNG | 可指定一个或多个文件；不将同一壁纸的低分辨率版本重复制作 |
 | 设备样机 | Studio-01 | 指定资产 ID 和版本；不得擅自替换型号、版本 |
 | 样机类型 | 原创三维模型（3D） | 依据资产元数据确认；不能将虚构设备标为真实品牌 |
-| 机身颜色 | `Silver`（银色） | 支持 `Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；三机组合可分别指定中间（主图）、左侧、右侧颜色 |
+| 机身颜色 | `Silver`（银色） | 支持 `Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；双机和三机均可按壁纸输入顺序逐台指定 |
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
-| 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`、`handheld-bottom`；只能选用已验收场景 |
+| 展示视角 | `front`（正面、垂直、居中） | 另支持 `front-duo`、`three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`、`handheld-bottom`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
 | 背景颜色 | `#000000`（纯黑） | 用 `--background` 指定机身外画布，可填任意 `#RRGGBB` 或柔光预设 `charcoal-soft-light`、`white-soft-light`，适用于全部发布视角 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
@@ -60,13 +60,14 @@
 | 斜视角边框与蒙版 | `scenes/three-quarter/`、`scenes/three-quarter-mirror/`、`scenes/three-quarter-upright-right/`、`scenes/three-quarter-upright-left/`、`scenes/three-quarter-low-left/` |
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
-- **机身颜色**：`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）。单机用 `--color`，三机可用 `--colors` 按主图（中间）、左侧、右侧分别指定。
+- **机身颜色**：`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）。统一颜色用 `--color`，逐台配色用 `--colors`，顺序与壁纸输入一致。
 - **屏幕显示**：`wallpaper`（纯壁纸，默认）和 `lockscreen`（锁屏）。锁屏按生成时的本地日期和时间显示，可组合时钟字形、字重、材质和透明度。详见[锁屏显示](#锁屏显示studio-01)。
 - **合成与交付**：支持等比填充 `cover` 和完整适配 `contain`，默认使用 `pre-rendered`，可按需使用 `studio-3d` 重渲。输出支持 `xhs`、`master-3x4`、`master-9x16`，尺寸与验收见第 5 节。资产内部几何以 `device.json` 为准。
 
 | 视角／场景 | 参数标识 | 可用方式及特点 |
 | --- | --- | --- |
 | 正面 | `front` | 已验收，可生产 |
+| 正面双机并排 | `front-duo` | 输入两张壁纸，按左、右排列。两台设备正面竖直、等高对齐，保留间距和独立柔影。支持纯壁纸和锁屏，适合并列展示两张壁纸的系列内页 |
 | 三分之四斜视·倾斜 | `three-quarter`（露右侧）、`three-quarter-mirror`（露左侧） | 透视投影，带画面内旋转 |
 | 三分之四斜视·近直立 | `three-quarter-upright-right`（露右侧）、`three-quarter-upright-left`（露左侧） | 透视投影，机身长边接近竖直 |
 | 三分之四斜视·低机位 | `three-quarter-low-left`（露左侧和底面） | 同时展示屏幕、左侧壁和底部接口 |
@@ -94,14 +95,14 @@
 | 设计项 | 选型与验收 |
 | --- | --- |
 | 背景 | 纯黑 `#000000` 适合深色详情图，冷浅灰 `#E6E8EC` 适合纯黑壁纸的正面首图，近白 `#FCFCFC` 适合平放和斜视展示。以平台缩略图检查机身轮廓、壁纸主体和边缘过渡。`charcoal-soft-light`（炭黑斜向柔光）适合强调深色机身轮廓；`white-soft-light`（近白柔光）从左上近白过渡到右下浅灰，适合手持展示。 |
-| 机身颜色 | 结合壁纸主色、背景和机身轮廓选色。在缩略图上检查深色边框是否融入背景、亮色边框是否先于壁纸吸引视线。三机可逐台配色，中央主壁纸应最先被看见。 |
+| 机身颜色 | 结合壁纸主色、背景和机身轮廓选色。在缩略图上检查深色边框是否融入背景、亮色边框是否先于壁纸吸引视线。双机配色兼顾左右视觉分量；三机优先突出中央主壁纸。 |
 | 展示方式 | 正面适合交代构图和细节，近直立斜视适合展示机身轮廓和空间层次，平放或手持适合有明确情境的画面，多机适合对比多张壁纸。以实际裁切、透视和遮挡核验主体与锁屏信息。 |
 
 **背景设计标准**。用户指定色值或预设时按指定执行。其余情况，以成品壁纸的主体、色温和光向为依据，结合机身材质、视角、手部受光及锁屏信息确定候选。背景的明度用于分离屏幕与机身，色温用于衔接壁纸和样机的光色，柔光方向应与画面已有的受光一致。可从现有预设起步，也可指定自定义纯色。
 
-默认以主壁纸的正面单机锁屏图作为首图 `01-封面.png`，并用该图检验视觉效果。三机组合按需用作内页。有明确取舍时，用同一构图对比少量背景候选。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，锁屏信息应可读；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准，最终背景按实际画面定稿。
+默认以主壁纸的正面单机锁屏图作为首图 `01-封面.png`，并用该图检验视觉效果。双机并排和三机组合按需用作内页。有明确取舍时，用同一构图对比少量背景候选。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，锁屏信息应可读；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准，最终背景按实际画面定稿。
 
-整组以一致的色温和明暗关系维持辨识度。首图优先保证缩略图辨识，详情图可按壁纸氛围和展示视角微调。同一对纯壁纸与锁屏单机图沿用同一背景、机身颜色和展示布局。记录各图选定的背景参数、视角、机身颜色及三机各位置颜色，便于复现。
+整组以一致的色温和明暗关系维持辨识度。首图优先保证缩略图辨识，详情图可按壁纸氛围和展示视角微调。同一对纯壁纸与锁屏单机图沿用同一背景、机身颜色和展示布局。记录各图选定的背景参数、视角、机身颜色及组合图各位置对应的壁纸和机身颜色，便于复现。
 
 保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。机身外背景按调用参数设置，屏幕内使用本组壁纸。锁屏模式允许指定屏幕内信息；其余区域无文字、Logo、水印及无关装饰。
 
@@ -122,6 +123,8 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld --background white-soft-light --output "手持.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld-bottom --output "底部托持.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --screen-mode lockscreen --output "组合内页.png"
+
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo --background white-soft-light --output "双机内页.png"
 ```
 
 上例为预渲染资产合成入口；正式任务应先输出至隔离工作目录，验收后再归档，避免直接覆盖既有发布记录。三维重渲后将同一命令中的脚本路径指向已验证的隔离资产目录。
@@ -197,13 +200,13 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 - 单机斜视：展示视角：三分之四斜视·近直立露右侧（three-quarter-upright-right）。倾斜或另一侧使用上表对应参数。
 - 单机平放：展示视角：平放展示·左倾（flat-left）或平放展示·右倾（flat-right）；屏幕朝上斜向俯拍，默认无投影及倒影。仅指定平放（flat）时默认左倾；右倾为独立三维透视，壁纸不得镜像。
 - 手持展示选用斜持（`handheld`）或底部托持（`handheld-bottom`），检查手指遮挡、腕部出画和屏幕透视。底部托持另需确认拇指避开壁纸主体和锁屏快捷按钮。
-- 系列内页：展示视角：多手机组合（multi-device）；壁纸顺序：主图、左侧图、右侧图（指定三张源图）。生成一张多机锁屏内页，排在单机封面之后，按本次指定的发布清单归档。
+- 系列内页可选正面双机并排（`front-duo`）或三机组合（`multi-device`）。双机输入顺序为左、右，三机为主图（中间）、左、右。按需生成纯壁纸或锁屏内页，排在单机封面之后。
 
 
 ## 机身颜色调用
 
 - `--color silver|black|glacier|burgundy`（选择其一），缺省为 `Silver`（银色）。
-- 三机组合可使用 `--colors silver black burgundy`，顺序与壁纸输入一致：中间（主图）、左侧、右侧。不可与 `--color` 同时使用。
+- 双机可使用 `--colors silver black`，三机可使用 `--colors silver black burgundy`。颜色按壁纸输入顺序对应设备。`--colors` 与 `--color` 二选一。
 - 所有颜色共用原始几何、屏幕蒙版、手部资产和布局；只能使用对应颜色的预渲染边框。金属采用独立程序化细颗粒喷砂材质、按视角配置的三维柔光和受限的中性反射（`lighting.json`）；黑底使用已验收的定版光照，禁止后期描边或直接提高 `Black`（黑色）底色；禁止将官方照片纹理粘贴到边框，禁止给壁纸或屏幕添加材质噪声。
 
 ## 锁屏显示（Studio-01）
@@ -211,8 +214,8 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 - 默认 `--screen-mode wallpaper`，显示纯壁纸。选择 `--screen-mode lockscreen` 后画面包含日期、时间、状态栏、两个快捷按钮和底部手势指示条，左上角默认留空。
 - 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。生成锁屏时从运行环境读取一次本地日期和时间，同一张多机图共用。日期显示英文星期、月份和日，并带设备配置的后缀。传入 `--date` 时会替换整行。时间采用 24 小时制 `HH:mm`。可用 `--account`、`--date`、`--time` 分别指定对应内容。布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
 - 用 `--clock-font` 选择 `sans`（无衬线）、`stencil`（断笔无衬线）或 `classic`（经典衬线，默认）。用 `--clock-weight` 选择 `regular`（基准，默认）或 `semibold`（加粗）。字形和字重均可搭配实色或玻璃材质。
-- 平台合成入口支持 `--device-clock solid[,opacity]` 或 `--device-clock glass[,fill[,edge]]`，可在末尾追加 `,font=字形` 和 `,weight=字重`。这些参数取值为 0–1，省略时使用设备配置值。Solid 的 `opacity` 控制实色填充不透明度。Glass 是玻璃材质，`fill` 控制玻璃内部的着色强度，`edge` 控制边缘高光的不透明度。Glass 的 `fill=0` 呈近透明玻璃，保留微弱底色。`fill=1` 呈着色更明显的半透玻璃，背景仍可透出。为每张输入壁纸传一次，三机按主图、左侧、右侧的输入顺序传入。逐屏参数覆盖对应的全局设置，省略的字形和字重沿用全局设置。
-- 为同一张壁纸对比两组时钟设置。清晰留白可先试玻璃和基准字重，纹理密集时试实色和加粗。检查发布尺寸和缩略图的读时效果、画面焦点、开孔安全区、三机侧屏及手持遮挡。同一壁纸的多视角默认沿用选定设置，必要时按场景调整。在作品组记录实际屏幕模式、字形、字重、材质、透明度、账号、日期和时间。
+- 平台合成入口支持 `--device-clock solid[,opacity]` 或 `--device-clock glass[,fill[,edge]]`，可在末尾追加 `,font=字形` 和 `,weight=字重`。这些参数取值为 0–1，省略时使用设备配置值。Solid 的 `opacity` 控制实色填充不透明度。Glass 是玻璃材质，`fill` 控制玻璃内部的着色强度，`edge` 控制边缘高光的不透明度。Glass 的 `fill=0` 呈近透明玻璃，保留微弱底色。`fill=1` 呈着色更明显的半透玻璃，背景仍可透出。为每张输入壁纸传一次，按壁纸输入顺序指定。逐屏参数覆盖对应的全局设置，省略的字形和字重沿用全局设置。
+- 为同一张壁纸对比两组时钟设置。清晰留白可先试玻璃和基准字重，纹理密集时试实色和加粗。检查发布尺寸和缩略图的读时效果、画面焦点、开孔安全区、组合图各屏及手持遮挡。同一壁纸的多视角默认沿用选定设置，必要时按场景调整。在作品组记录实际屏幕模式、字形、字重、材质、透明度、账号、日期和时间。
 - 调用玻璃时钟可使用以下命令。
 
   `python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --clock-font sans --clock-weight regular --output "锁屏宣传图.png"`

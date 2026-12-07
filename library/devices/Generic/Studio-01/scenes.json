@@ -21,6 +21,16 @@
       "mask": "masks/screen-mask.png",
       "mapping": "front"
     },
+    "front-duo": {
+      "count": 2,
+      "maxWidth": 0.78,
+      "maxHeight": 0.76,
+      "gap": 0.04,
+      "layers": [
+        {"input": 0, "view": "front"},
+        {"input": 1, "view": "front"}
+      ]
+    },
     "three-quarter": {
       "count": 1,
       "rotation": [

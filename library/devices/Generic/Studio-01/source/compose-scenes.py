@@ -272,6 +272,35 @@ def slot_layer(paths, slot, fit, colors, device_clocks=None, **screen_options):
                  **screen_options)
 
 
+def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, **screen_options):
+    view = VIEWS['front-duo']
+    width, height = canvas.size
+    devices = []
+    for slot in view['layers']:
+        device = slot_layer(paths, slot, fit, colors, device_clocks, **screen_options)
+        devices.append(device.crop(device.getchannel('A').getbbox()))
+
+    gap = round(width * view['gap'])
+    scale = min((width * view['maxWidth'] - gap) / sum(device.width for device in devices),
+                height * view['maxHeight'] / max(device.height for device in devices))
+    devices = [device.resize((round(device.width * scale), round(device.height * scale)),
+                             Image.Resampling.LANCZOS) for device in devices]
+    x = (width - sum(device.width for device in devices) - gap) // 2
+    shadow_mask = Image.new('L', canvas.size)
+    placements = []
+    for device in devices:
+        y = (height - device.height) // 2
+        placements.append((device, (x, y)))
+        shadow_mask.paste(device.getchannel('A'), (x, y + round(width * .004)))
+        x += device.width + gap
+    shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(width * .009))
+    shadow = Image.new('RGBA', canvas.size)
+    shadow.putalpha(shadow_mask.point(lambda alpha: round(alpha * .22)))
+    canvas.alpha_composite(shadow)
+    for device, position in placements:
+        canvas.alpha_composite(device, position)
+
+
 def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000',color='silver',colors=None,device_clocks=None,**screen_options):
     paths=[Path(p) for p in wallpapers]; output=Path(output)
     if len(paths)!=VIEWS[view]['count']:raise ValueError(f'{view} requires {VIEWS[view]["count"]} wallpaper(s)')
@@ -284,7 +313,9 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
         load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0],**screen_options)
         return
     canvas=create_canvas((W, H), background)
-    if view=='multi-device':
+    if view == 'front-duo':
+        composite_front_duo(canvas, paths, fit, chosen, device_clocks, **screen_options)
+    elif view=='multi-device':
         for slot in VIEWS[view]['layers']:
             img=slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)
             scale=slot['scale']; w,h=round(W*scale),round(H*scale)
@@ -315,7 +346,7 @@ if __name__=='__main__':
     p.add_argument('--build-flat',action='store_true',help='Only rebuild both flat-lay perspective directions')
     choices=p.add_mutually_exclusive_group()
     choices.add_argument('--color',type=str.lower,choices=COLORS,default='silver')
-    choices.add_argument('--colors',type=str.lower,choices=COLORS,nargs='+',help='Per-device colors in hero, left, right input order')
+    choices.add_argument('--colors',type=str.lower,choices=COLORS,nargs='+',help='Per-device colors in wallpaper input order')
     p.add_argument('--build-colors',action='store_true',help='Build all non-default color assets, preserving Silver and masks')
     p.add_argument('--build-color',action='store_true',help='Rebuild all independent views for --color')
     p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right','handheld-device'),help='Rebuild selected independent views for --color')

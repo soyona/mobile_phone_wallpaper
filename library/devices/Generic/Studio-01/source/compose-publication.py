@@ -43,7 +43,7 @@ def parse_device_clock(value):
 
 def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color='silver',colors=None,device_clocks=None,**screen_options):
     paths=[Path(p) for p in wallpapers];output=Path(output)
-    if len(paths)!=m.VIEWS[view]['count']:raise ValueError('Invalid wallpaper count')
+    if len(paths)!=m.VIEWS[view]['count']:raise ValueError(f'{view} requires {m.VIEWS[view]["count"]} wallpaper(s)')
     if output.suffix.lower()!='.png' or any(output.resolve()==p.resolve() for p in paths):raise ValueError('Require independent PNG output')
     chosen=m.resolve_colors(color,colors,len(paths))
     if device_clocks is not None:
@@ -58,7 +58,9 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
     # Compose on a 2x publication master, never stretch or crop a device.
     W,H=2160,2880
     canvas=create_canvas((W, H), background)
-    if view=='multi-device':
+    if view == 'front-duo':
+        m.composite_front_duo(canvas, paths, fit, chosen, device_clocks, **screen_options)
+    elif view=='multi-device':
         # Preserve the approved inward-fan positions and occlusion; fit group width.
         for slot in m.VIEWS[view]['layers']:
             im=m.slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)
@@ -97,7 +99,7 @@ if __name__=='__main__':
     p.add_argument('--profile',choices=tuple(PROFILES),default='xhs')
     choices=p.add_mutually_exclusive_group()
     choices.add_argument('--color',type=str.lower,choices=m.COLORS,default='silver')
-    choices.add_argument('--colors',type=str.lower,choices=m.COLORS,nargs='+',help='Per-device colors in hero, left, right input order')
+    choices.add_argument('--colors',type=str.lower,choices=m.COLORS,nargs='+',help='Per-device colors in wallpaper input order')
     lockscreen.add_arguments(p)
     p.add_argument('--device-clock', action='append', type=parse_device_clock,
                    help=('Repeat in wallpaper input order: solid[,opacity] or glass[,fill[,edge]], '

@@ -8,6 +8,7 @@
 - 参考项目内 Apple/iPhone-18-Pro-Max/official/front-silver.png 的不透明边界，分别拟合机身与屏幕的超椭圆肩部。模型半轴分别为 299、246 个内部单位，指数分别为 2.425、2.5。这些是图像拟合参数。 以机身宽、高归一并比较左上角的 50% 透明度轮廓，外轮廓与显示开口的横向偏差第 95 百分位分别为 2.23 和 1.13 个画布像素。直边单侧总内缩分别约占机身宽度的 3.26%（参考）和 3.28%（Studio-01）。这些数据对应正面投影，无法由此拆出各层边框的厚度或三维倒角截面。[正面轮廓叠图](previews/front-geometry-reference.png) · [Apple 尺寸图](https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-18-pro-max.pdf)
 - 左侧三键、右侧一键的位置及长度取自正视轮廓。键帽在侧面平面内建模，分为暗色底座、斜边与按压面。键帽厚度、玻璃截面及银色表面受光为原创近似。前摄使用独立胶囊形光学模块，详见「前置摄像头光学结构」。
 - 模型范围为当前正面及前侧视角的展示面。屏幕、镜头遮挡、银框均通过同一网格的深度测试生成。Apple 样机仅作测量参考，运行合成不需要该文件。
+- 正面双机并排（`front-duo`）复用正面边框和屏幕蒙版。两台设备按同一比例缩放，组宽、高度上限及间距读取 `scenes.json`，柔影由机身透明度轮廓生成。[小红书预览](previews/xhs-front-duo.png)
 
 - 三分之四斜视使用有限距离透视投影。近直立左右视角的相机参数按 iPhone 18 Pro Max 左右产品图的可见透视拟合，两侧采用相同相机距离与相反偏航角。正面边框、底面露出量与近远侧比例可在[四色近直立对照图](previews/upright-color-reference.png)中比较。低机位露左侧（`three-quarter-low-left`）同时显示正面、左侧和底面，沿用原设备几何与底部开孔。该视角在 `lighting.json` 使用独立柔光布置，分别控制侧壁和底边的反射。 Silver（银色）通过该视角的 `colorRigs` 使用条形柔光强化倒角反射，并降低侧壁填光。四种机身颜色分别使用 `materials.json` 的表面配置控制微纹理和粗糙度；正面、斜视、多机和平放分别使用对应布光。旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡、低机位的底面朝向及平台输出。
 
