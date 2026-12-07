@@ -10,6 +10,8 @@
 - 模型范围为当前正面及前侧视角的展示面。屏幕、镜头遮挡、银框均通过同一网格的深度测试生成。Apple 样机仅作测量参考，运行合成不需要该文件。
 - 正面双机并排（`front-duo`）复用正面边框和屏幕蒙版。两台设备按同一比例缩放，组宽、高度上限及间距读取 `scenes.json`，柔影由机身透明度轮廓生成。[小红书预览](previews/xhs-front-duo.png)
 - 无边框双机并排（`front-duo-borderless`）共用正面双机排布，以正面边框与屏幕合成后的 Alpha 作为裁切蒙版，并以 `device.json` 的机身左右边界去除侧键凸起。四角沿用原有抗锯齿轮廓，摄像头沿用原有渲染，锁屏状态栏按正面屏幕坐标定位。[小红书预览](previews/xhs-front-duo-borderless.png)
+- 无边框三机（`front-trio-borderless`）复用无边框正面图层与柔影配置。位置、缩放、画面内旋转及遮挡顺序读取 `scenes.json`。锁屏先按正面坐标绘制，再随整机缩放和旋转。[小红书预览](previews/xhs-front-trio-borderless.png)
+- 无边框六机（`front-six-borderless`）也复用无边框正面图层。各机身按同一比例缩放至画布允许的尺寸，网格间距和留白上限读取 `scenes.json`，柔影与无边框双机共用配置。[小红书预览](previews/xhs-front-six-borderless.png)
 
 - 三分之四斜视使用有限距离透视投影。近直立左右视角的相机参数按 iPhone 18 Pro Max 左右产品图的可见透视拟合，两侧采用相同相机距离与相反偏航角。正面边框、底面露出量与近远侧比例可在[四色近直立对照图](previews/upright-color-reference.png)中比较。低机位露左侧（`three-quarter-low-left`）同时显示正面、左侧和底面，沿用原设备几何与底部开孔。该视角在 `lighting.json` 使用独立柔光布置，分别控制侧壁和底边的反射。 Silver（银色）通过该视角的 `colorRigs` 使用条形柔光强化倒角反射，并降低侧壁填光。四种机身颜色分别使用 `materials.json` 的表面配置控制微纹理和粗糙度；正面、斜视、多机和平放分别使用对应布光。旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡、低机位的底面朝向及平台输出。
 
@@ -102,7 +104,7 @@ python source/compose-scenes.py --build-assets
 
 适用于全部颜色和已支持场景，包括 `master-9x16`、`master-3x4`、`xhs`。预览位于 `previews/lockscreen-*.png`；运行 `python source/verify-lockscreen.py` 验证锁屏及场景兼容性。原始壁纸、屏幕蒙版和预渲染资产不变。
 
-合成入口会在每张锁屏输出开始时读取一次本地日期和时间，并将同一组值传给各屏幕图层。这让三机组合跨越午夜时仍能使用一致的日期和时间。自动日期使用英文星期缩写、月份缩写和日，随后通过间隔点追加 lockscreen.json 中的 dateSuffix，当前示例为 `Wed Dec 2 · less Beijing`。通过 `--date` 指定日期时，传入值作为整行原样显示。手动指定日期或时间时，另一项仍可自动生成。
+合成入口会在每张锁屏输出开始时解析本地日期与 `lockscreen.json` 中的默认时间，并将同一组值传给各屏幕图层。自动日期使用英文星期缩写、月份缩写和日，并通过间隔点追加 `dateSuffix`。传入 `--date` 时，日期整行按传入值显示。传入 `--time` 时，时钟显示指定时间。
 
 ### 状态栏布局参考
 

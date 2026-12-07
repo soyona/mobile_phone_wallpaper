@@ -101,6 +101,14 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 
 ![无边框双机并排](library/devices/Generic/Studio-01/previews/xhs-front-duo-borderless.png)
 
+无边框三机（`front-trio-borderless`）以中央直立主机搭配两侧外倾机身。
+
+![无边框三机](library/devices/Generic/Studio-01/previews/xhs-front-trio-borderless.png)
+
+无边框六机（`front-six-borderless`）以三列两行展示六张壁纸。
+
+![无边框六机](library/devices/Generic/Studio-01/previews/xhs-front-six-borderless.png)
+
 三分之四斜视同时展示正面屏幕与一侧机身。侧边方向按成图中可见的机身侧边命名。近直立视角保留左右透视，机身长边更接近竖直。低机位露左侧（`three-quarter-low-left`）额外展示底面与接口。
 
 | 三分之四斜视 | 露右侧 | 露左侧 |

@@ -61,6 +61,10 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
     if view == 'front-duo' or m.VIEWS[view].get('layout') == 'front-duo':
         m.composite_front_duo(canvas, paths, fit, chosen, device_clocks,
                               borderless=m.VIEWS[view].get('borderless', False), **screen_options)
+    elif view == 'front-trio-borderless':
+        m.composite_front_trio(canvas, paths, fit, chosen, device_clocks, **screen_options)
+    elif view == 'front-six-borderless':
+        m.composite_front_six(canvas, paths, fit, chosen, device_clocks, **screen_options)
     elif view=='multi-device':
         # Preserve the approved inward-fan positions and occlusion; fit group width.
         for slot in m.VIEWS[view]['layers']:

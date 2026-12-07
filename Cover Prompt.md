@@ -17,7 +17,7 @@
 | 样机类型 | 原创三维模型（3D） | 依据资产元数据确认；不能将虚构设备标为真实品牌 |
 | 机身颜色 | `Silver`（银色） | 支持 `Silver`（银色）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）；双机和三机均可按壁纸输入顺序逐台指定 |
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
-| 展示视角 | `front`（正面、垂直、居中） | 另支持 `front-duo`、`front-duo-borderless`、`three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`、`handheld-bottom`；只能选用已验收场景 |
+| 展示视角 | `front`（正面、垂直、居中） | 另支持 `front-duo`、`front-duo-borderless`、`front-trio-borderless`、`front-six-borderless`、`three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`、`handheld-bottom`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
 | 背景颜色 | `#000000`（纯黑） | 用 `--background` 指定机身外画布，可填任意 `#RRGGBB` 或柔光预设 `charcoal-soft-light`、`white-soft-light`，适用于全部发布视角 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
@@ -61,7 +61,7 @@
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
 - **机身颜色**：`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）。统一颜色用 `--color`，逐台配色用 `--colors`，顺序与壁纸输入一致。
-- **屏幕显示**：`wallpaper`（纯壁纸，默认）和 `lockscreen`（锁屏）。锁屏按生成时的本地日期和时间显示，可组合时钟字形、字重、材质和透明度。详见[锁屏显示](#锁屏显示studio-01)。
+- **屏幕显示**：`wallpaper`（纯壁纸，默认）和 `lockscreen`（锁屏）。锁屏默认显示生成时的本地日期和 `22:00`，可组合时钟字形、字重、材质和透明度。详见[锁屏显示](#锁屏显示studio-01)。
 - **合成与交付**：支持等比填充 `cover` 和完整适配 `contain`，默认使用 `pre-rendered`，可按需使用 `studio-3d` 重渲。输出支持 `xhs`、`master-3x4`、`master-9x16`，尺寸与验收见第 5 节。资产内部几何以 `device.json` 为准。
 
 | 视角／场景 | 参数标识 | 可用方式及特点 |
@@ -69,6 +69,8 @@
 | 正面 | `front` | 已验收，可生产 |
 | 正面双机并排 | `front-duo` | 输入两张壁纸，按左、右排列。两台设备正面竖直、等高对齐，保留间距和独立柔影。支持纯壁纸和锁屏，适合并列展示两张壁纸的系列内页 |
 | 无边框双机并排 | `front-duo-borderless` | 沿用 `front-duo` 的位置、大小和间距。壁纸铺至 Studio-01 的无侧键轮廓，保留四角弧度、摄像头开孔和柔影。输入顺序为左、右，支持纯壁纸和锁屏，状态栏沿用 Studio-01 正面屏幕的相对位置 |
+| 无边框三机 | `front-trio-borderless` | 主机直立居前，左右两台缩小并向外倾斜。沿用 Studio-01 的四角轮廓和正面状态栏，无侧键。输入顺序为主图、左、右，支持纯壁纸和锁屏 |
+| 无边框六机 | `front-six-borderless` | 三列两行，六台正面直立、等大等距、各带柔影。沿用 Studio-01 的四角轮廓和正面状态栏，无侧键。恰好输入六张壁纸，先上排后下排，每排从左到右。支持纯壁纸和锁屏 |
 | 三分之四斜视·倾斜 | `three-quarter`（露右侧）、`three-quarter-mirror`（露左侧） | 透视投影，带画面内旋转 |
 | 三分之四斜视·近直立 | `three-quarter-upright-right`（露右侧）、`three-quarter-upright-left`（露左侧） | 透视投影，机身长边接近竖直 |
 | 三分之四斜视·低机位 | `three-quarter-low-left`（露左侧和底面） | 同时展示屏幕、左侧壁和底部接口 |
@@ -125,9 +127,13 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld-bottom --output "底部托持.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --screen-mode lockscreen --output "组合内页.png"
 
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo --background white-soft-light --output "双机内页.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo --background white-soft-light --screen-mode lockscreen --output "双机内页.png"
 
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo-borderless --background white-soft-light --screen-mode lockscreen --output "无边框双机内页.png"
+
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --profile xhs --view front-trio-borderless --background white-soft-light --screen-mode lockscreen --output "无边框三机内页.png"
+
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "01_4K.png" "02_4K.png" "03_4K.png" "04_4K.png" "05_4K.png" "06_4K.png" --profile xhs --view front-six-borderless --background white-soft-light --screen-mode lockscreen --output "无边框六机内页.png"
 ```
 
 上例为预渲染资产合成入口；正式任务应先输出至隔离工作目录，验收后再归档，避免直接覆盖既有发布记录。三维重渲后将同一命令中的脚本路径指向已验证的隔离资产目录。
@@ -203,7 +209,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图
 - 单机斜视：展示视角：三分之四斜视·近直立露右侧（three-quarter-upright-right）。倾斜或另一侧使用上表对应参数。
 - 单机平放：展示视角：平放展示·左倾（flat-left）或平放展示·右倾（flat-right）；屏幕朝上斜向俯拍，默认无投影及倒影。仅指定平放（flat）时默认左倾；右倾为独立三维透视，壁纸不得镜像。
 - 手持展示选用斜持（`handheld`）或底部托持（`handheld-bottom`），检查手指遮挡、腕部出画和屏幕透视。底部托持另需确认拇指避开壁纸主体和锁屏快捷按钮。
-- 系列内页可选正面双机并排（`front-duo`）、无边框双机并排（`front-duo-borderless`）或三机组合（`multi-device`）。双机输入顺序为左、右，三机为主图（中间）、左、右。按需生成纯壁纸或锁屏内页，排在单机封面之后。
+- 系列内页可选正面双机并排（`front-duo`）、无边框双机并排（`front-duo-borderless`）、无边框三机（`front-trio-borderless`）或三机组合（`multi-device`）。双机输入顺序为左、右，三机为主图（中间）、左、右。按需生成纯壁纸或锁屏内页，排在单机封面之后。
 
 
 ## 机身颜色调用
@@ -215,7 +221,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图
 ## 锁屏显示（Studio-01）
 
 - 默认 `--screen-mode wallpaper`，显示纯壁纸。选择 `--screen-mode lockscreen` 后画面包含日期、时间、状态栏、两个快捷按钮和底部手势指示条，左上角默认留空。
-- 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。生成锁屏时从运行环境读取一次本地日期和时间，同一张多机图共用。日期显示英文星期、月份和日，并带设备配置的后缀。传入 `--date` 时会替换整行。时间采用 24 小时制 `HH:mm`。可用 `--account`、`--date`、`--time` 分别指定对应内容。布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
+- 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。同一张多机图共用本地日期与配置的默认时间。日期显示英文星期、月份和日，并带设备配置的后缀。传入 `--date` 时会替换整行。时间采用 24 小时制 `HH:mm`。可用 `--account`、`--date`、`--time` 分别指定对应内容。布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
 - 用 `--clock-font` 选择 `sans`（无衬线）、`stencil`（断笔无衬线）或 `classic`（经典衬线，默认）。用 `--clock-weight` 选择 `regular`（基准，默认）或 `semibold`（加粗）。字形和字重均可搭配实色或玻璃材质。
 - 平台合成入口支持 `--device-clock solid[,opacity]` 或 `--device-clock glass[,fill[,edge]]`，可在末尾追加 `,font=字形` 和 `,weight=字重`。这些参数取值为 0–1，省略时使用设备配置值。Solid 的 `opacity` 控制实色填充不透明度。Glass 是玻璃材质，`fill` 控制玻璃内部的着色强度，`edge` 控制边缘高光的不透明度。Glass 的 `fill=0` 呈近透明玻璃，保留微弱底色。`fill=1` 呈着色更明显的半透玻璃，背景仍可透出。为每张输入壁纸传一次，按壁纸输入顺序指定。逐屏参数覆盖对应的全局设置，省略的字形和字重沿用全局设置。
 - 为同一张壁纸对比两组时钟设置。清晰留白可先试玻璃和基准字重，纹理密集时试实色和加粗。检查发布尺寸和缩略图的读时效果、画面焦点、开孔安全区、组合图各屏及手持遮挡。同一壁纸的多视角默认沿用选定设置，必要时按场景调整。在作品组记录实际屏幕模式、字形、字重、材质、透明度、账号、日期和时间。

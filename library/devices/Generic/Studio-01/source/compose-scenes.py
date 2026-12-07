@@ -12,7 +12,7 @@ import sys
 import os, tempfile, time
 sys.dont_write_bytecode=True
 import numpy as np
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 from canvas_background import BACKGROUND_HELP, create_canvas
 import lockscreen
 
@@ -292,23 +292,28 @@ def slot_layer(paths, slot, fit, colors, device_clocks=None, **screen_options):
                  **screen_options)
 
 
+def front_device_layer(paths, slot, fit, colors, device_clocks, borderless, **screen_options):
+    device = slot_layer(paths, slot, fit, colors, device_clocks, borderless=borderless, **screen_options)
+    alpha = device.getchannel('A')
+    bounds = alpha.getbbox()
+    if borderless:
+        # Retain placement bounds while removing pixels outside the main body rails.
+        body = D['body']
+        left = body['x']
+        right = left + body['width']
+        alpha.paste(0, (0, 0, left, H))
+        alpha.paste(0, (right, 0, W, H))
+        device.putalpha(alpha)
+    return device.crop(bounds)
+
+
 def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, *, borderless=False, **screen_options):
     view = VIEWS['front-duo']
     width, height = canvas.size
-    devices = []
-    for slot in view['layers']:
-        device = slot_layer(paths, slot, fit, colors, device_clocks, borderless=borderless, **screen_options)
-        alpha = device.getchannel('A')
-        bounds = alpha.getbbox()
-        if borderless:
-            # Keep the shared layout bounds while clearing the protruding side keys.
-            body = D['body']
-            left = body['x']
-            right = left + body['width']
-            alpha.paste(0, (0, 0, left, H))
-            alpha.paste(0, (right, 0, W, H))
-            device.putalpha(alpha)
-        devices.append(device.crop(bounds))
+    if borderless:
+        screen_options['clock_uses_status_viewport'] = True
+    devices = [front_device_layer(paths, slot, fit, colors, device_clocks, borderless, **screen_options)
+               for slot in view['layers']]
 
     gap = round(width * view['gap'])
     scale = min((width * view['maxWidth'] - gap) / sum(device.width for device in devices),
@@ -323,11 +328,58 @@ def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, *, borde
         x += device.width + gap
     shadows = (VIEWS['front-duo-borderless']['shadows'] if borderless else
                [{'offset': (0, .004), 'blur': .009, 'opacity': .22}])
+    composite_devices(canvas, placements, shadows)
+
+
+def composite_front_trio(canvas, paths, fit, colors, device_clocks=None, **screen_options):
+    view = VIEWS['front-trio-borderless']
+    width, height = canvas.size
+    placements = []
+    for slot in view['layers']:
+        device = front_device_layer(paths, slot, fit, colors, device_clocks, True, **screen_options)
+        scale = width * view['heroWidth'] * slot['scale'] / device.width
+        device = device.resize((round(device.width * scale), round(device.height * scale)),
+                               Image.Resampling.LANCZOS)
+        if slot['angle']:
+            device = device.rotate(slot['angle'], Image.Resampling.BICUBIC, expand=True)
+        x = round(width * slot['centerX'] - device.width / 2)
+        y = round(height / 2 + width * slot['offsetY'] - device.height / 2)
+        placements.append((device, (x, y)))
+    composite_devices(canvas, placements, VIEWS['front-duo-borderless']['shadows'])
+
+
+def composite_front_six(canvas, paths, fit, colors, device_clocks=None, **screen_options):
+    view = VIEWS['front-six-borderless']
+    columns = view['columns']
+    rows = view['count'] // columns
+    width, height = canvas.size
+    gap = round(width * view['gap'])
+    placements = []
+    for index in range(view['count']):
+        slot = {'input': index, 'view': 'front'}
+        device = front_device_layer(paths, slot, fit, colors, device_clocks, True,
+                                    clock_uses_status_viewport=True, **screen_options)
+        if index == 0:
+            scale = min((width * view['maxWidth'] - (columns - 1) * gap) / (columns * device.width),
+                        (height * view['maxHeight'] - (rows - 1) * gap) / (rows * device.height))
+            tile_w, tile_h = round(device.width * scale), round(device.height * scale)
+            left = (width - columns * tile_w - (columns - 1) * gap) // 2
+            top = (height - rows * tile_h - (rows - 1) * gap) // 2
+        row, column = divmod(index, columns)
+        position = (left + column * (tile_w + gap), top + row * (tile_h + gap))
+        placements.append((device.resize((tile_w, tile_h), Image.Resampling.LANCZOS), position))
+    composite_devices(canvas, placements, VIEWS['front-duo-borderless']['shadows'])
+
+
+def composite_devices(canvas, placements, shadows):
+    width = canvas.width
     for settings in shadows:
         dx, dy = (round(width * offset) for offset in settings['offset'])
         shadow_mask = Image.new('L', canvas.size)
         for device, (x, y) in placements:
-            shadow_mask.paste(device.getchannel('A'), (x + dx, y + dy))
+            alpha = device.getchannel('A')
+            box = (x + dx, y + dy, x + dx + device.width, y + dy + device.height)
+            shadow_mask.paste(ImageChops.lighter(shadow_mask.crop(box), alpha), box[:2])
         shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(width * settings['blur']))
         opacity = settings['opacity']
         shadow = Image.new('RGBA', canvas.size)
@@ -352,6 +404,10 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
     if view == 'front-duo' or VIEWS[view].get('layout') == 'front-duo':
         composite_front_duo(canvas, paths, fit, chosen, device_clocks,
                             borderless=VIEWS[view].get('borderless', False), **screen_options)
+    elif view == 'front-trio-borderless':
+        composite_front_trio(canvas, paths, fit, chosen, device_clocks, **screen_options)
+    elif view == 'front-six-borderless':
+        composite_front_six(canvas, paths, fit, chosen, device_clocks, **screen_options)
     elif view=='multi-device':
         for slot in VIEWS[view]['layers']:
             img=slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)
