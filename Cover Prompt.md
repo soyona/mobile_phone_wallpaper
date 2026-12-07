@@ -124,7 +124,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-left --background "#FCFCFC" --output "平放左倾.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-right --output "平放右倾.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld-bottom --output "底部托持.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --screen-mode lockscreen --output "组合内页.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --background white-soft-light --screen-mode lockscreen --output "组合内页.png"
 
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo --background white-soft-light --screen-mode lockscreen --output "双机内页.png"
 

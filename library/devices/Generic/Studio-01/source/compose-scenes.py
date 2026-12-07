@@ -303,17 +303,20 @@ def front_device_layer(paths, slot, fit, colors, device_clocks, borderless, **sc
     return device.crop(bounds)
 
 
+def fit_publication_layer(canvas, layer, framing):
+    width, height = canvas.size
+    scale = min(width * framing['maxWidth'] / layer.width, height * framing['maxHeight'] / layer.height)
+    scaled = layer.resize((round(layer.width * scale), round(layer.height * scale)),
+                          Image.Resampling.LANCZOS)
+    return scaled, ((width - scaled.width) // 2, round(height * framing['centerY'] - scaled.height / 2))
+
+
 def composite_front_borderless(canvas, paths, fit, colors, device_clocks=None, **screen_options):
-    view = VIEWS['front-borderless']
     screen_options.update(clock_uses_status_viewport=True, date_uses_status_viewport=True)
     device = front_device_layer(paths, {'input': 0, 'view': 'front'}, fit, colors,
                                 device_clocks, True, **screen_options)
-    width, height = canvas.size
-    scale = min(width * view['maxWidth'] / device.width, height * view['maxHeight'] / device.height)
-    device = device.resize((round(device.width * scale), round(device.height * scale)),
-                           Image.Resampling.LANCZOS)
-    position = ((width - device.width) // 2, (height - device.height) // 2)
-    composite_devices(canvas, [(device, position)], VIEWS['front-duo-borderless']['shadows'])
+    placement = fit_publication_layer(canvas, device, SC['publicationFraming']['front'])
+    composite_devices(canvas, [placement], VIEWS['front-duo-borderless']['shadows'])
 
 
 def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, *, borderless=False, **screen_options):
@@ -347,7 +350,8 @@ def composite_front_trio(canvas, paths, fit, colors, device_clocks=None, **scree
     placements = []
     for slot in view['layers']:
         device = front_device_layer(paths, slot, fit, colors, device_clocks, True, **screen_options)
-        scale = width * view['heroWidth'] * slot['scale'] / device.width
+        scale = min(width * view['heroWidth'] / device.width,
+                    height * view['heroHeight'] / device.height) * slot['scale']
         device = device.resize((round(device.width * scale), round(device.height * scale)),
                                Image.Resampling.LANCZOS)
         if slot['angle']:
@@ -378,7 +382,7 @@ def composite_front_six(canvas, paths, fit, colors, device_clocks=None, **screen
         row, column = divmod(index, columns)
         position = (left + column * (tile_w + gap), top + row * (tile_h + gap))
         placements.append((device.resize((tile_w, tile_h), Image.Resampling.LANCZOS), position))
-    composite_devices(canvas, placements, VIEWS['front-duo-borderless']['shadows'])
+    composite_devices(canvas, placements, view['shadows'])
 
 
 def composite_devices(canvas, placements, shadows):

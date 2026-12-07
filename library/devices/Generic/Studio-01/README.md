@@ -12,7 +12,8 @@
 - 无框单张正面（`front-borderless`）居中合成一层无侧键正面轮廓，共用无框双机的柔影配置。状态栏、日期和时间在缩放前使用正面屏幕坐标。[小红书预览](previews/xhs-front-borderless.png)
 - 无边框双机并排（`front-duo-borderless`）共用正面双机排布，以正面边框与屏幕合成后的 Alpha 作为裁切蒙版，并以 `device.json` 的机身左右边界去除侧键凸起。四角沿用原有抗锯齿轮廓，摄像头沿用原有渲染，锁屏状态栏按正面屏幕坐标定位。[小红书预览](previews/xhs-front-duo-borderless.png)
 - 无边框三机（`front-trio-borderless`）复用无边框正面图层与柔影配置。位置、缩放、画面内旋转及遮挡顺序读取 `scenes.json`。锁屏先按正面坐标绘制，再随整机缩放和旋转。[小红书预览](previews/xhs-front-trio-borderless.png)
-- 无边框六机（`front-six-borderless`）也复用无边框正面图层。各机身按同一比例缩放至画布允许的尺寸，网格间距和留白上限读取 `scenes.json`，柔影与无边框双机共用配置。[小红书预览](previews/xhs-front-six-borderless.png)
+- 无边框六机（`front-six-borderless`）也复用无边框正面图层。各机身按同一比例缩放至画布允许的尺寸，网格间距、留白和较短的柔影读取 `scenes.json`。[小红书预览](previews/xhs-front-six-borderless.png)
+- 平台构图按 `scenes.json` 的 `publicationFraming` 统一正面单机、斜视、平放和有框三机的比例与垂直重心。三机先按原图层顺序叠放，再统一缩放；双机及无框多机的组宽和间距读取各自布局配置。
 
 - 三分之四斜视使用有限距离透视投影。近直立左右视角的相机参数按 iPhone 18 Pro Max 左右产品图的可见透视拟合，两侧采用相同相机距离与相反偏航角。正面边框、底面露出量与近远侧比例可在[四色近直立对照图](previews/upright-color-reference.png)中比较。低机位露左侧（`three-quarter-low-left`）同时显示正面、左侧和底面，沿用原设备几何与底部开孔。该视角在 `lighting.json` 使用独立柔光布置，分别控制侧壁和底边的反射。 Silver（银色）通过该视角的 `colorRigs` 使用条形柔光强化倒角反射，并降低侧壁填光。四种机身颜色分别使用 `materials.json` 的表面配置控制微纹理和粗糙度；正面、斜视、多机和平放分别使用对应布光。旋转角度及相机距离统一读取 `scenes.json`；边框、屏幕蒙版、壁纸和锁屏共用同一透视映射。专项验收：`python source/verify-scenes.py hero.png left.png right.png --quarter-only`，检查四种颜色、近远边长度比例、屏幕反投影、摄像头遮挡、低机位的底面朝向及平台输出。
 

@@ -2,19 +2,12 @@
 
 面向手机壁纸创作的 AI 辅助生产项目，覆盖创作简报、图像生成、4K 成品制作、设备样机展示及发布素材整理。
 
-## 1. 核心能力
+## 1. 快速开始
 
-| 功能 | 说明 |
-| --- | --- |
-| AI 壁纸创作 | 统一中文提示词模板，支持从参考图提炼创作方向及系列化生成。 |
-| 4K 壁纸交付 | 竖屏构图、原图保留、分辨率处理及质量验收。 |
-| 设备样机宣传图 | 使用原创 Studio-01 三维设备资产及程序化合成，保持壁纸色彩与比例。 |
-| 平台发布准备 | 按作品组管理宣传图、上传顺序、标题、文案及素材来源。 |
-| 工作流管理 | 支持分阶段确认、自动推进及从已有作品记录恢复进度。 |
+复制下面的指令，填写壁纸数量和参考素材。
 
-## 2. 快速开始
-
-发送以下指令并填写壁纸数量。素材已在项目中时，直接填写相对于项目根目录的文件路径，或填写只存放本组素材的目录。也可上传原始文件作为附件，并将参考素材填为「见附件」。ChatGPT 会分析素材、提取主题并制定创作简报。
+- 素材在项目中时，填写相对于项目根目录的文件路径，或只存放本组素材的目录。
+- 素材通过会话上传时，附上原始文件，并将参考素材填写为「见附件」。
 
 ```text
 启动壁纸制作工作流。
@@ -28,13 +21,15 @@
 
 完整的六阶段流程、阶段调用指令及恢复规则见 [Workflow.md](Workflow.md)。
 
-### 创作参数
+## 2. 核心能力
 
-每组壁纸使用 [中文壁纸生成提示词模板](Mobile%20Wallpaper%20Prompt_cn.md)。ChatGPT 自动分析素材并拟定完整创作参数，覆盖创意概念、主体、场景、艺术风格、色彩、光影、氛围、构图、视角、材质、细节、屏幕适配及原创转化等专业设计维度。用户只需确认或调整简报，无需逐项填写。
-
-AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节、参考图的保留与重构要求，以及设计冲突时的优先级。参数定义见 [提示词模板第 2 节](Mobile%20Wallpaper%20Prompt_cn.md#2-创作参数)，简报输出与确认规则见 [Workflow.md](Workflow.md)。
-
-默认以参考素材启动创作，记录来源并提炼可借鉴的抽象视觉特征，避免直接复刻具体画面。无参考素材时可提供创作意向。无特别构图要求时，遵循提示词模板中的构图规范。
+| 功能 | 说明 |
+| --- | --- |
+| AI 壁纸创作 | 统一中文提示词模板，支持从参考图提炼创作方向及系列化生成。 |
+| 4K 壁纸交付 | 竖屏构图、原图保留、分辨率处理及质量验收。 |
+| 设备样机宣传图 | 使用原创 Studio-01 三维设备资产及程序化合成，保持壁纸色彩与比例。 |
+| 平台发布准备 | 按作品组管理宣传图、上传顺序、标题、文案及素材来源。 |
+| 工作流管理 | 支持分阶段确认、自动推进及从已有作品记录恢复进度。 |
 
 ## 3. 生产流程
 
@@ -47,7 +42,9 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 | 05 · 设计并制作样机宣传图 | 按壁纸成品设计单机封面、锁屏效果及按需制作的组合内页 | 人工确认 |
 | 06 · 整理发布素材 | 发布清单、标题、文案与记录 | 自动完成 |
 
-详细操作以 [Workflow.md](Workflow.md) 为准。流程完成后交付发布素材，不自动向外部平台发布。
+流程完成后交付发布素材，外部发布由用户执行。阶段指令和恢复规则见 [Workflow.md](Workflow.md)。
+
+ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成提示词模板](Mobile%20Wallpaper%20Prompt_cn.md)。没有参考素材时，可直接提供创作意向。
 
 ## 4. 设备样机宣传图
 
@@ -57,82 +54,63 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 | --- | --- |
 | 4.1 机身颜色 | `Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色） |
 | 4.2 屏幕显示 | 纯壁纸、锁屏显示 |
-| 4.3 展示方式 | 正面单机、双机并排（有边框／无边框）、三分之四斜视（倾斜／近直立，均支持左右侧；低机位露左侧）、三机组合、平放（左倾／右倾）、底部托持 |
+| 4.3 展示方式 | 正面单机和双机并排（均支持有框／无框）、三机组合（有框／无框）、无框六机、三分之四斜视、平放、底部托持 |
 | 4.4 渲染方式 | 预渲染资产合成、三维摄影棚渲染 |
 
 ### 4.1 机身颜色
 
-双机并排和三机组合均支持逐台配色，颜色可相同或不同。以下为三机组合示例：
+有框双机和有框三机支持逐台配色。下图从左到右为 `Glacier`（冰川蓝）、`Silver`（银色）、`Burgundy`（酒红色）。
 
-```text
-多手机组合
-机身颜色：
-  中间：Silver
-  左侧：Glacier
-  右侧：Burgundy
-```
-
-**多手机混色预览**（左侧 `Glacier`（冰川蓝）、中间 `Silver`（银色）、右侧 `Burgundy`（酒红色））
-
-![多手机混色组合](library/devices/Generic/Studio-01/previews/xhs-multi-device-glacier.png)
+![三机混色组合](library/devices/Generic/Studio-01/previews/xhs-multi-device-glacier.png)
 
 ### 4.2 屏幕显示
 
 | 纯壁纸 | 锁屏显示 |
 | :---: | :---: |
 | ![纯壁纸](library/devices/Generic/Studio-01/previews/screen-wallpaper.png) | ![锁屏显示](library/devices/Generic/Studio-01/previews/lockscreen-front.png) |
-| 仅显示壁纸 | 显示生成时的本地日期和 24 小时时间，以及状态栏、快捷按钮和手势指示条 |
+| 仅显示壁纸 | 默认显示本地日期与 `22:00`，并显示状态栏、快捷按钮和手势指示条 |
 
-两种预览使用同一张壁纸、同一台 `Silver`（银色）样机及相同构图，仅切换屏幕显示模式；默认使用纯壁纸。
+合成默认使用纯壁纸模式。
 
 锁屏时钟支持 **3 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](Cover%20Prompt.md#锁屏显示studio-01)。
 
 ![三种锁屏时钟字体的 Solid 与 Glass 效果对照](library/devices/Generic/Studio-01/previews/lockscreen-clock-fonts.png)
 
-预览由 Studio-01 渲染，统一使用 `19:23`、深色背景、标准字重和各材质的默认透明度。
+预览由 Studio-01 渲染，统一使用 `22:00`、深色背景、标准字重和各材质的默认透明度。
 
 ### 4.3 展示方式
 
-无框单张正面（`front-borderless`）适合以居中悬浮的方式展示一张壁纸。
+#### 正面单机与双机
 
-![无框单张正面](library/devices/Generic/Studio-01/previews/xhs-front-borderless.png)
+| 正面单机 | 无框单张正面 |
+| :---: | :---: |
+| ![正面单机](library/devices/Generic/Studio-01/previews/lockscreen-front.png) | ![无框单张正面](library/devices/Generic/Studio-01/previews/xhs-front-borderless.png) |
 
-正面双机并排（`front-duo`）适合在同一张内页并列展示两张壁纸。调用方式见 [Cover Prompt.md](Cover%20Prompt.md)。
+| 正面双机并排 | 无边框双机并排 |
+| :---: | :---: |
+| ![正面双机并排](library/devices/Generic/Studio-01/previews/xhs-front-duo.png) | ![无边框双机并排](library/devices/Generic/Studio-01/previews/xhs-front-duo-borderless.png) |
 
-![正面双机并排](library/devices/Generic/Studio-01/previews/xhs-front-duo.png)
+#### 三机与六机
 
-无边框双机并排（`front-duo-borderless`）沿用同一排布，壁纸铺至 Studio-01 的机身外轮廓。
+| 三机组合 | 无边框三机 | 无边框六机 |
+| :---: | :---: | :---: |
+| ![三机组合](library/devices/Generic/Studio-01/previews/lockscreen-multi-device.png) | ![无边框三机](library/devices/Generic/Studio-01/previews/xhs-front-trio-borderless.png) | ![无边框六机](library/devices/Generic/Studio-01/previews/xhs-front-six-borderless.png) |
 
-![无边框双机并排](library/devices/Generic/Studio-01/previews/xhs-front-duo-borderless.png)
+#### 三分之四斜视
 
-无边框三机（`front-trio-borderless`）以中央直立主机搭配两侧外倾机身。
+左右方向以成图中露出的机身侧边为准。低机位额外展示底面与接口。
 
-![无边框三机](library/devices/Generic/Studio-01/previews/xhs-front-trio-borderless.png)
-
-无边框六机（`front-six-borderless`）以三列两行展示六张壁纸。
-
-![无边框六机](library/devices/Generic/Studio-01/previews/xhs-front-six-borderless.png)
-
-三分之四斜视同时展示正面屏幕与一侧机身。侧边方向按成图中可见的机身侧边命名。近直立视角保留左右透视，机身长边更接近竖直。低机位露左侧（`three-quarter-low-left`）额外展示底面与接口。
-
-| 三分之四斜视 | 露右侧 | 露左侧 |
+| 视角 | 露右侧 | 露左侧 |
 | --- | :---: | :---: |
-| 近直立 | `three-quarter-upright-right` | `three-quarter-upright-left` |
-| | ![近直立露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-upright-right.png) | ![近直立露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-upright-left.png) |
-| 低机位 | | `three-quarter-low-left` |
-| | | ![低机位露左侧和底面](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-low-left.png) |
-| 倾斜 | `three-quarter` | `three-quarter-mirror` |
-| | ![倾斜露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter.png) | ![倾斜露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-mirror.png) |
+| 近直立 | ![近直立露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-upright-right.png) | ![近直立露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-upright-left.png) |
+| 倾斜 | ![倾斜露右侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter.png) | ![倾斜露左侧](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-mirror.png) |
+| 低机位 |    | ![低机位露左侧和底面](library/devices/Generic/Studio-01/previews/lockscreen-three-quarter-low-left.png) |
 
-| 正面 | 多手机组合 |
-| :---: | :---: |
-| ![正面](library/devices/Generic/Studio-01/previews/lockscreen-front.png) | ![多手机组合](library/devices/Generic/Studio-01/previews/lockscreen-multi-device.png) |
+#### 平放与底部托持
 
-![底部托持](library/devices/Generic/Studio-01/previews/lockscreen-handheld-bottom.png)
-
-| 平放左倾 | 平放右倾 |
-| :---: | :---: |
-| ![平放左倾](library/devices/Generic/Studio-01/previews/lockscreen-flat-left.png) | ![平放右倾](library/devices/Generic/Studio-01/previews/lockscreen-flat-right.png) |
+| 平放左倾 | 平放右倾 | 底部托持 |
+| :---: | :---: | :---: |
+| ![平放左倾](library/devices/Generic/Studio-01/previews/lockscreen-flat-left.png) | ![平放右倾](library/devices/Generic/Studio-01/previews/lockscreen-flat-right.png) | ![底部托持](library/devices/Generic/Studio-01/previews/lockscreen-handheld-bottom.png) |
 
 单独制作宣传图时，可发送：
 

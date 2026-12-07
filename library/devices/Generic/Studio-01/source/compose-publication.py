@@ -68,16 +68,22 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
     elif view == 'front-six-borderless':
         m.composite_front_six(canvas, paths, fit, chosen, device_clocks, **screen_options)
     elif view=='multi-device':
-        # Preserve the approved inward-fan positions and occlusion; fit group width.
+        framing = m.SC['publicationFraming']['multi-device']
+        spread = round(W * framing['sideSpread'])
+        group = Image.new('RGBA', (W + 2 * spread, H))
+        # Open the inner overlap slightly, then scale the fan around its center.
         for slot in m.VIEWS[view]['layers']:
             im=m.slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)
             w,h=round(m.W*slot['scale']),round(m.H*slot['scale'])
             im=im.resize((w,h),Image.Resampling.LANCZOS)
             cx,cy=slot['center']
-            x,y=round(cx-w/2),round(cy-h/2+(H-m.H)/2)
+            side_offset = {1: -spread, 2: spread}.get(slot['input'], 0)
+            x,y=round(cx-w/2)+spread+side_offset,round(cy-h/2+(H-m.H)/2)
             bb=im.getchannel('A').getbbox()
-            assert bb and 0<=x+bb[0] and 0<=y+bb[1] and x+bb[2]<=W and y+bb[3]<=H
-            canvas.alpha_composite(im,(x,y))
+            assert bb and 0<=x+bb[0] and 0<=y+bb[1] and x+bb[2]<=group.width and y+bb[3]<=H
+            group.alpha_composite(im,(x,y))
+        group = group.crop(group.getchannel('A').getbbox())
+        canvas.alpha_composite(*m.fit_publication_layer(canvas, group, framing))
     elif m.VIEWS[view].get('layout') == 'hand-grip':
         top = m.VIEWS[view]['publicationTop']
         grip = m.layer(paths[0], view, fit, color=chosen[0], **screen_options)
@@ -87,9 +93,8 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
         bb=im.getchannel('A').getbbox()
         assert bb
         im=im.crop(bb)
-        factor=min(W*.92/im.width,H*.90/im.height)
-        im=im.resize((round(im.width*factor),round(im.height*factor)),Image.Resampling.LANCZOS)
-        canvas.alpha_composite(im,((W-im.width)//2,(H-im.height)//2))
+        framing_key = 'front' if view == 'front' else 'flat' if view.startswith('flat') else 'angled'
+        canvas.alpha_composite(*m.fit_publication_layer(canvas, im, m.SC['publicationFraming'][framing_key]))
     output.parent.mkdir(parents=True,exist_ok=True)
     result=canvas.convert('RGB')
     if result.size!=PROFILES[profile]:result=result.resize(PROFILES[profile],Image.Resampling.LANCZOS)

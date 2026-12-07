@@ -8,6 +8,12 @@
   ],
   "color": "Silver",
   "background": "#000000",
+  "publicationFraming": {
+    "front": {"maxWidth": 0.86, "maxHeight": 0.85, "centerY": 0.49},
+    "angled": {"maxWidth": 0.90, "maxHeight": 0.85, "centerY": 0.5},
+    "flat": {"maxWidth": 0.87, "maxHeight": 0.85, "centerY": 0.5},
+    "multi-device": {"maxWidth": 0.90, "maxHeight": 0.57, "centerY": 0.5, "sideSpread": 0.025}
+  },
   "views": {
     "front": {
       "count": 1,
@@ -21,14 +27,10 @@
       "mask": "masks/screen-mask.png",
       "mapping": "front"
     },
-    "front-borderless": {
-      "count": 1,
-      "maxWidth": 0.86,
-      "maxHeight": 0.80
-    },
+    "front-borderless": {"count": 1},
     "front-duo": {
       "count": 2,
-      "maxWidth": 0.78,
+      "maxWidth": 0.81,
       "maxHeight": 0.76,
       "gap": 0.04,
       "layers": [
@@ -47,19 +49,24 @@
     },
     "front-trio-borderless": {
       "count": 3,
-      "heroWidth": 0.28,
+      "heroWidth": 0.368,
+      "heroHeight": 0.57,
       "layers": [
-        {"input": 1, "view": "front", "centerX": 0.25, "offsetY": 0.016, "scale": 0.83, "angle": 10},
-        {"input": 2, "view": "front", "centerX": 0.75, "offsetY": 0.016, "scale": 0.83, "angle": -10},
+        {"input": 1, "view": "front", "centerX": 0.238, "offsetY": 0.016, "scale": 0.82, "angle": 8},
+        {"input": 2, "view": "front", "centerX": 0.762, "offsetY": 0.016, "scale": 0.82, "angle": -8},
         {"input": 0, "view": "front", "centerX": 0.5, "offsetY": 0, "scale": 1, "angle": 0}
       ]
     },
     "front-six-borderless": {
       "count": 6,
       "columns": 3,
-      "maxWidth": 0.95,
-      "maxHeight": 0.95,
-      "gap": 0.022
+      "maxWidth": 0.90,
+      "maxHeight": 0.90,
+      "gap": 0.022,
+      "shadows": [
+        {"offset": [0.006, 0.021], "blur": 0.013, "opacity": 0.26},
+        {"offset": [0.002, 0.007], "blur": 0.006, "opacity": 0.19}
+      ]
     },
     "three-quarter": {
       "count": 1,
