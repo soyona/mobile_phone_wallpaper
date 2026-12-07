@@ -19,7 +19,7 @@
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
 | 展示视角 | `front`（正面、垂直、居中） | 另支持 `three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld`、`handheld-bottom`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
-| 背景颜色 | `#000000`（纯黑） | 可指定其他纯色，例如 `#FFFFFF`；以实际程序能力为准 |
+| 背景颜色 | `#000000`（纯黑） | 用 `--background` 指定机身外画布，可填任意 `#RRGGBB` 或柔光预设 `charcoal-soft-light`、`white-soft-light`，适用于全部发布视角 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
 | 屏幕显示 | `wallpaper`（纯壁纸） | `lockscreen`（锁屏：默认内容取设备 `lockscreen.json`，含状态栏及快捷按钮） |
 | 屏幕适配 | `cover`（等比例全屏填充） | `contain`（等比例保留完整构图，剩余屏幕区域补黑） |
@@ -73,8 +73,8 @@
 | 多手机组合 | `multi-device` | 已验收，可生产；中央正视主机在前，左右后层设备各向内转 40°，竖直并列、底部近齐，中央机身占组合宽约 44.2%；三张壁纸生成一张封面 |
 | 平放展示·左倾 | `flat-left`（兼容 `flat`） | 可生产；51° 斜向俯拍，机顶朝左，画面内旋转 -28°；每张壁纸对应一张宣传图 |
 | 平放展示·右倾 | `flat-right` | 可生产；51° 斜向俯拍，机顶朝右，画面内旋转 +28°；每张壁纸对应一张宣传图 |
-| 斜持 | `handheld` | 斜持取景，使用 Studio-01 设备和独立手部素材，背景固定为 `#000000`，支持纯壁纸和锁屏 |
-| 底部托持 | `handheld-bottom` | 正面竖持，拇指遮挡屏幕右下方，腕部从下缘出画，背景固定为 `#000000`，支持纯壁纸和锁屏 |
+| 斜持 | `handheld` | 斜持取景，使用 Studio-01 设备和独立手部素材，支持纯壁纸和锁屏 |
+| 底部托持 | `handheld-bottom` | 正面竖持，拇指遮挡屏幕右下方，腕部从下缘出画，支持纯壁纸和锁屏 |
 
 左右方向以画面中可见的机身侧边为准。单独的正面画面内旋转和任意角度旋转暂未提供发布参数。各展示方式预览见 [README.md 的「4.3 展示方式」](README.md#43-展示方式)。
 
@@ -93,29 +93,33 @@
 
 | 设计项 | 选型与验收 |
 | --- | --- |
-| 背景 | 默认纯黑。深色壁纸在斜视样机上与屏外背景融合、侧壁层次偏弱时，可用同一构图对比纯黑与局部近黑渐变。渐变只作用于屏外画布，在露出侧壁的一侧或机身底部轻微提亮，平滑过渡至黑色。以平台缩略图检查侧壁与背景是否更易区分、壁纸主体是否仍醒目、边缘是否自然。当前合成入口的 `--background` 仅支持纯色，渐变通过具备背景图层的合成方式制作。 |
+| 背景 | 纯黑 `#000000` 适合深色详情图，冷浅灰 `#E6E8EC` 适合纯黑壁纸的正面首图，近白 `#FCFCFC` 适合平放和斜视展示。以平台缩略图检查机身轮廓、壁纸主体和边缘过渡。`charcoal-soft-light`（炭黑斜向柔光）适合强调深色机身轮廓；`white-soft-light`（近白柔光）从左上近白过渡到右下浅灰，适合手持展示。 |
 | 机身颜色 | 结合壁纸主色、背景和机身轮廓选色。在缩略图上检查深色边框是否融入背景、亮色边框是否先于壁纸吸引视线。三机可逐台配色，中央主壁纸应最先被看见。 |
 | 展示方式 | 正面适合交代构图和细节，近直立斜视适合展示机身轮廓和空间层次，平放或手持适合有明确情境的画面，多机适合对比多张壁纸。以实际裁切、透视和遮挡核验主体与锁屏信息。 |
 
-以封面和主壁纸锁屏图检验选定的组合，再铺开整组。每对纯壁纸与锁屏单机图沿用同一机身颜色和展示布局。记录各图选定的视角、机身颜色及三机各位置颜色，便于复现。
+**背景设计标准**。用户指定色值或预设时按指定执行。其余情况，以成品壁纸的主体、色温和光向为依据，结合机身材质、视角、手部受光及锁屏信息确定候选。背景的明度用于分离屏幕与机身，色温用于衔接壁纸和样机的光色，柔光方向应与画面已有的受光一致。可从现有预设起步，也可指定自定义纯色。
 
-保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。手持场景的背景固定为 `#000000`，其余场景的背景及各场景的投影、倒影按调用参数设置。锁屏模式允许指定屏幕内信息；其余区域无文字、Logo、水印及无关装饰。
+先用封面和主壁纸锁屏图检验视觉效果。有明确取舍时，用同一构图对比少量背景候选。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，锁屏信息应可读；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准，最终背景按实际画面定稿。
+
+整组以一致的色温和明暗关系维持辨识度。首图优先保证缩略图辨识，详情图可按壁纸氛围和展示视角微调。同一对纯壁纸与锁屏单机图沿用同一背景、机身颜色和展示布局。记录各图选定的背景参数、视角、机身颜色及三机各位置颜色，便于复现。
+
+保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。机身外背景按调用参数设置，屏幕内使用本组壁纸。锁屏模式允许指定屏幕内信息；其余区域无文字、Logo、水印及无关装饰。
 
 | 模式 | 执行步骤 | 使用条件 |
 | --- | --- | --- |
 | `pre-rendered` | 加载锁定版本的对应 PNG 边框与蒙版 → 合成原壁纸 | 推荐默认方式；三种正式场景，快速、稳定 |
 | `studio-3d` | 在隔离工作目录中调用锁定的三维模型参数及渲染器 → 渲染新边框 → 验证几何及蒙版 → 合成原壁纸 | 用户明确指定三维摄影棚重渲，或对应已验收三维场景 |
 
-Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`lockscreen.json`、`source/lockscreen.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 `Silver`（银色）重渲染需先复制已验收的 `Silver`（银色）边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
+Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`source/canvas_background.py`、`lockscreen.json`、`source/lockscreen.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 `Silver`（银色）重渲染需先复制已验收的 `Silver`（银色）边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
 
 依赖：Python 3、Pillow、NumPy。使用实际可用的 Python 解释器。示例（项目根目录，PowerShell）：
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front --output "正面.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view three-quarter --output "斜视角.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-left --output "平放左倾.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front --background "#E6E8EC" --output "正面.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view three-quarter --background charcoal-soft-light --output "斜视角.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-left --background "#FCFCFC" --output "平放左倾.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-right --output "平放右倾.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld --output "手持.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld --background white-soft-light --output "手持.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld-bottom --output "底部托持.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --screen-mode lockscreen --output "组合封面.png"
 ```
@@ -124,7 +128,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 
 ## 5. 输出、验收及归档
 
-多机银色样机须使用配套侧光边框。以同一构图检查全图及 360 × 480 小红书缩略图：左上肩部至侧键应有连续的亮暗过渡，两侧银框应与黑底清楚分离。在原尺寸检查侧键边缘与金属侧面的层次。布光只作用于机身，屏幕使用原壁纸。
+多机银色样机须使用配套侧光边框。以同一构图检查全图及 360 × 480 小红书缩略图：左上肩部至侧键应有连续的亮暗过渡，两侧银框应与所选背景清楚分离。在原尺寸检查侧键边缘与金属侧面的层次。布光只作用于机身，屏幕使用原壁纸。
 
 宣传图交付画布按平台决定，所有机身均在画布内；多机布局允许预定的相互遮挡，但关键壁纸主体必须完整可辨；除指定的屏幕内锁屏信息外，无文字、Logo、水印及无关装饰。不得将未达到实际目标像素的文件标记为 4K。
 

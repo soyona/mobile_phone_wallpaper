@@ -12,7 +12,8 @@ import sys
 import os, tempfile, time
 sys.dont_write_bytecode=True
 import numpy as np
-from PIL import Image, ImageColor, ImageFilter, ImageOps
+from PIL import Image, ImageFilter, ImageOps
+from canvas_background import BACKGROUND_HELP, create_canvas
 import lockscreen
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -282,7 +283,7 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
     if view=='front':
         load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0],**screen_options)
         return
-    canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(VIEWS[view].get('background',background),'RGBA'))
+    canvas=create_canvas((W, H), background)
     if view=='multi-device':
         for slot in VIEWS[view]['layers']:
             img=slot_layer(paths,slot,fit,chosen,device_clocks,**screen_options)
@@ -308,7 +309,7 @@ if __name__=='__main__':
     p.add_argument('--output',type=Path)
     p.add_argument('--view',choices=tuple(k for k,v in VIEWS.items() if not v.get('internal')),default='front')
     p.add_argument('--fit',choices=('cover','contain'),default='cover')
-    p.add_argument('--background',default='#000000')
+    p.add_argument('--background',default='#000000',help=BACKGROUND_HELP)
     p.add_argument('--build-assets',action='store_true')
     p.add_argument('--build-fan',action='store_true',help='Only rebuild the two inward-facing perspective views')
     p.add_argument('--build-flat',action='store_true',help='Only rebuild both flat-lay perspective directions')

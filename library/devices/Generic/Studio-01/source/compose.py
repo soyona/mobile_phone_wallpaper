@@ -2,7 +2,8 @@
 import argparse
 import json
 from pathlib import Path
-from PIL import Image, ImageColor, ImageOps
+from PIL import Image, ImageOps
+from canvas_background import BACKGROUND_HELP, create_canvas
 import lockscreen
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,7 +29,7 @@ def compose(wallpaper, output, fit="cover", background="#000000", color="silver"
                                   (DISPLAY[1] - fitted.height) // 2))
         icc_profile = original.info.get("icc_profile")
     screen = lockscreen.apply(screen, **screen_options)
-    canvas = Image.new("RGBA", SIZE, ImageColor.getcolor(background, "RGBA"))
+    canvas = create_canvas(SIZE, background)
     wallpaper_layer = Image.new("RGBA", SIZE)
     wallpaper_layer.paste(screen, (S["x"], S["y"]))
     wallpaper_layer.putalpha(mask)
@@ -49,7 +50,7 @@ if __name__ == "__main__":
     parser.add_argument("wallpaper", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--fit", choices=("cover", "contain"), default="cover")
-    parser.add_argument("--background", default="#000000")
+    parser.add_argument("--background", default="#000000", help=BACKGROUND_HELP)
     parser.add_argument("--color", type=str.lower, choices=D["supportedColors"], default="silver")
     lockscreen.add_arguments(parser)
     args = parser.parse_args()

@@ -3,7 +3,8 @@ import argparse
 import importlib.util
 import sys
 from pathlib import Path
-from PIL import Image, ImageColor
+from PIL import Image
+from canvas_background import BACKGROUND_HELP, create_canvas
 import lockscreen
 sys.dont_write_bytecode=True
 
@@ -56,7 +57,7 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
         return m.compose_scene(paths,output,view,fit,background,color,colors,device_clocks,**screen_options)
     # Compose on a 2x publication master, never stretch or crop a device.
     W,H=2160,2880
-    canvas=Image.new('RGBA',(W,H),ImageColor.getcolor(m.VIEWS[view].get('background',background),'RGBA'))
+    canvas=create_canvas((W, H), background)
     if view=='multi-device':
         # Preserve the approved inward-fan positions and occlusion; fit group width.
         for slot in m.VIEWS[view]['layers']:
@@ -92,7 +93,7 @@ if __name__=='__main__':
     p.add_argument('--output',required=True,type=Path)
     p.add_argument('--view',choices=tuple(k for k,v in m.VIEWS.items() if not v.get('internal')),default='front')
     p.add_argument('--fit',choices=('cover','contain'),default='cover')
-    p.add_argument('--background',default='#000000')
+    p.add_argument('--background',default='#000000',help=BACKGROUND_HELP)
     p.add_argument('--profile',choices=tuple(PROFILES),default='xhs')
     choices=p.add_mutually_exclusive_group()
     choices.add_argument('--color',type=str.lower,choices=m.COLORS,default='silver')

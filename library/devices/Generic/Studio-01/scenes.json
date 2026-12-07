@@ -184,7 +184,6 @@
       "deviceView": "handheld-device",
       "publicationTop": 650,
       "horizontalOffset": 228,
-      "background": "#000000",
       "handUnderlay": "scenes/handheld/hand-underlay.png",
       "handOverlay": "scenes/handheld/hand-overlay.png",
       "screenQuad": [[171, 205], [732, 109], [1120, 1350], [566, 1464]]
@@ -212,7 +211,6 @@
       "deviceView": "front",
       "publicationTop": 650,
       "horizontalOffset": 0,
-      "background": "#000000",
       "handUnderlay": "scenes/handheld-bottom/hand-underlay.png",
       "handOverlay": "scenes/handheld-bottom/hand-overlay.png",
       "screenQuad": [[455, 320], [979, 320], [979, 1459.26], [455, 1459.26]],
