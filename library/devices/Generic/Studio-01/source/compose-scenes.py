@@ -312,6 +312,7 @@ def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, *, borde
     width, height = canvas.size
     if borderless:
         screen_options['clock_uses_status_viewport'] = True
+        screen_options['date_uses_status_viewport'] = True
     devices = [front_device_layer(paths, slot, fit, colors, device_clocks, borderless, **screen_options)
                for slot in view['layers']]
 

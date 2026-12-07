@@ -248,7 +248,7 @@ def capture_datetime(screen_options):
 def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, clock_style=None,
           side_slot=False, clock_opacity=None, clock_edge_opacity=None,
           clock_font=None, clock_weight=None, status_viewport=None,
-          clock_uses_status_viewport=False):
+          clock_uses_status_viewport=False, date_uses_status_viewport=False):
     if screen_mode == "wallpaper":
         return screen
     if screen_mode != "lockscreen":
@@ -302,19 +302,20 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         layer.putalpha(alpha)
         overlay.alpha_composite(layer, position)
 
-    def label(value, xy, size, max_width, *, status_label=False):
+    def label(value, xy, size, max_width, *, status_label=False, use_status_viewport=False):
         if not value or not value.strip():
             return
-        if status_label:
+        use_status_viewport = status_label or use_status_viewport
+        if use_status_viewport:
             x = status_x + round(xy[0] * status_w)
             y = status_y + round(xy[1] * status_h)
         else:
             x, y = point(xy)
         role = "cjk" if any("\u2e80" <= char <= "\uffef" for char in value) else "label"
-        mask = text_mask(value, load_font(role, status_px(size) if status_label else px(size)))
+        mask = text_mask(value, load_font(role, status_px(size) if use_status_viewport else px(size)))
         if mask is None:
             return
-        ratio = min(1, max_width*(status_w if status_label else w) / mask.width)
+        ratio = min(1, max_width*(status_w if use_status_viewport else w) / mask.width)
         mask = mask.resize((max(1, round(mask.width*ratio)), max(1, round(mask.height*ratio))),
                            Image.Resampling.LANCZOS)
         left = x if status_label else x-mask.width//2
@@ -399,7 +400,8 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
     label(c["account"] if account is None else account, layout["accountLeft"],
           layout["accountFont"], layout["accountMaxWidth"], status_label=True)
     label(date, layout["dateCenter"],
-          layout["dateFont"], min(layout["dateMaxWidth"], side_width))
+          layout["dateFont"], min(layout["dateMaxWidth"], side_width),
+          use_status_viewport=date_uses_status_viewport)
     clock(time)
 
     status = c["statusBar"]
