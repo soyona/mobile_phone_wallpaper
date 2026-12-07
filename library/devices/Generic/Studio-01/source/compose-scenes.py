@@ -136,7 +136,7 @@ def build_views(selected=None,color='silver'):
         if mat=='__display__':return np.broadcast_to(mark,(len(pos),3))
         return old_shade(pos,n,view,mat,R.PANELS,rig)
     R.shade=shade
-    for key in (selected or ('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right','handheld-device')):
+    for key in (selected or ('three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right')):
         v=VIEWS[key]
         rig=R.studio_rig(v.get('lightingView',key),rotation(v).astype(np.float32))
         if v['mapping']=='perspective':
@@ -266,9 +266,6 @@ def handheld_layer(wallpaper, view, fit, centering=(.5,.5), color='silver', **sc
         width = round(size[1]*asset.width/asset.height)
         scene.paste(asset.convert('RGBA').resize((width,size[1]), Image.Resampling.LANCZOS))
     device = handheld_device(wallpaper, view, fit, centering, color, size, **screen_options)
-    if not view.get('foregroundThumb'):
-        # The side-grip fingertips sit behind the uninterrupted metal rail.
-        scene.alpha_composite(fingers)
     hand_alpha = scene.getchannel('A')
     contact = device.getchannel('A').filter(ImageFilter.GaussianBlur(7*W/2160))
     shadow = Image.new('RGBA', size)
@@ -276,8 +273,7 @@ def handheld_layer(wallpaper, view, fit, centering=(.5,.5), color='silver', **sc
     scene = Image.alpha_composite(scene, shadow)
     scene.putalpha(hand_alpha)
     scene.alpha_composite(device)
-    if view.get('foregroundThumb'):
-        scene.alpha_composite(fingers)
+    scene.alpha_composite(fingers)
     out = Image.new('RGBA', (W,H))
     out.paste(scene, (view['horizontalOffset'],view['publicationTop']))
     return out
@@ -305,6 +301,19 @@ def front_device_layer(paths, slot, fit, colors, device_clocks, borderless, **sc
         alpha.paste(0, (right, 0, W, H))
         device.putalpha(alpha)
     return device.crop(bounds)
+
+
+def composite_front_borderless(canvas, paths, fit, colors, device_clocks=None, **screen_options):
+    view = VIEWS['front-borderless']
+    screen_options.update(clock_uses_status_viewport=True, date_uses_status_viewport=True)
+    device = front_device_layer(paths, {'input': 0, 'view': 'front'}, fit, colors,
+                                device_clocks, True, **screen_options)
+    width, height = canvas.size
+    scale = min(width * view['maxWidth'] / device.width, height * view['maxHeight'] / device.height)
+    device = device.resize((round(device.width * scale), round(device.height * scale)),
+                           Image.Resampling.LANCZOS)
+    position = ((width - device.width) // 2, (height - device.height) // 2)
+    composite_devices(canvas, [(device, position)], VIEWS['front-duo-borderless']['shadows'])
 
 
 def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, *, borderless=False, **screen_options):
@@ -402,7 +411,9 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
         load_module('studio_compose','compose.py').compose(paths[0],output,fit,background,chosen[0],**screen_options)
         return
     canvas=create_canvas((W, H), background)
-    if view == 'front-duo' or VIEWS[view].get('layout') == 'front-duo':
+    if view == 'front-borderless':
+        composite_front_borderless(canvas, paths, fit, chosen, device_clocks, **screen_options)
+    elif view == 'front-duo' or VIEWS[view].get('layout') == 'front-duo':
         composite_front_duo(canvas, paths, fit, chosen, device_clocks,
                             borderless=VIEWS[view].get('borderless', False), **screen_options)
     elif view == 'front-trio-borderless':
@@ -443,11 +454,11 @@ if __name__=='__main__':
     choices.add_argument('--colors',type=str.lower,choices=COLORS,nargs='+',help='Per-device colors in wallpaper input order')
     p.add_argument('--build-colors',action='store_true',help='Build all non-default color assets, preserving Silver and masks')
     p.add_argument('--build-color',action='store_true',help='Rebuild all independent views for --color')
-    p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right','handheld-device'),help='Rebuild selected independent views for --color')
+    p.add_argument('--build-views',nargs='+',choices=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right'),help='Rebuild selected independent views for --color')
     p.add_argument('--rebuild-all-colors',action='store_true',help='Rebuild all color/view assets, preserving geometry and masks')
     lockscreen.add_arguments(p)
     a=p.parse_args()
-    all_views=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right','handheld-device')
+    all_views=('front','three-quarter','three-quarter-mirror','three-quarter-upright-right','three-quarter-upright-left','three-quarter-low-left','fan-left','fan-right','flat','flat-right')
     if a.rebuild_all_colors or a.build_colors:
         for color in COLORS:
             if a.rebuild_all_colors or color!='silver':build_views(all_views,color)

@@ -105,13 +105,13 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         src=Path(temp)/'test.png'
         Image.new('RGB',(2160,3840),'#506080').save(src)
-        for view in ('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right','handheld'):
+        for view in ('front','three-quarter','three-quarter-mirror','fan-left','fan-right','flat','flat-right','handheld-bottom'):
             normal=np.asarray(scene.layer(src,view,'cover'))
             locked=np.asarray(scene.layer(src,view,'cover',screen_mode='lockscreen'))
             assert np.array_equal(normal[:,:,3],locked[:,:,3]),view
             assert np.any(normal[:,:,:3]!=locked[:,:,:3]),view
             print('PASS: overlay and unchanged silhouette:',view)
-        for view in ('front','three-quarter','multi-device','flat-left','flat-right','handheld'):
+        for view in ('front','three-quarter','multi-device','flat-left','flat-right','handheld-bottom'):
             out=Path(temp)/f'{view}.png'
             pub.compose([src]*(3 if view=='multi-device' else 1),out,view=view,
                         screen_mode='lockscreen',clock_style='glass')

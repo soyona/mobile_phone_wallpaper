@@ -150,7 +150,7 @@ if args.colors_only:
             detail.paste(patch,(x+18,790),patch)
             labels.text((x+170,806),'Rail texture / 2x',font=small,fill='white')
     detail.save(args.sample_directory/'material-details.png')
-    names=('front', *QUARTER_VIEWS, 'multi-device', 'flat-left', 'flat-right', 'handheld')
+    names=('front', *QUARTER_VIEWS, 'multi-device', 'flat-left', 'flat-right', 'handheld-bottom')
     tw,th=270,360
     grid=Image.new('RGB',(len(names)*tw,len(m.COLORS)*(th+34)+28),'#23262b')
     draw=ImageDraw.Draw(grid)
@@ -219,7 +219,7 @@ assert views['flat-left']==views['flat'], 'flat must remain compatible with flat
 assert views['flat-right']['rotation']==[views['flat']['rotation'][0],views['flat']['rotation'][1],-views['flat']['rotation'][2]]
 for src in args.wallpapers:
     with Image.open(src) as im:assert im.size==(W,H) and im.mode=='RGB'
-for key in ['front','three-quarter','multi-device','flat','flat-right','handheld']:
+for key in ['front','three-quarter','multi-device','flat','flat-right']:
     with Image.open(args.sample_directory/f'scene-{key}.png') as im:
         assert im.size==(W,H) and im.mode=='RGB' and im.format=='PNG'
 if args.front_reference:
@@ -259,32 +259,6 @@ for key in ('three-quarter','three-quarter-mirror','three-quarter-upright-right'
         assert np.array_equal(out[f[:,:,3]==255],f[f[:,:,3]==255,:3])
         assert not out[outside].any()
     print(f'PASS: {key}: projected coordinates, round screen mask, occluded lens, valid screen center')
-# Handheld: the mesh and screen fit inside the publication crop.
-v = views['handheld']
-top = v['publicationTop']
-assert 0 <= top <= H-2880
-device = m.handheld_device(args.wallpapers[0], v, 'cover', (.5,.5), 'silver', (W,2880))
-left, upper, right, bottom = device.getchannel('A').getbbox()
-offset = v['horizontalOffset']
-assert 0 < left+offset < right+offset < W and 0 < upper < bottom < 2880
-grip = m.layer(args.wallpapers[0], 'handheld', 'cover')
-crop = grip.crop((0,top,W,top+2880))
-assert not np.array_equal(np.asarray(device), np.asarray(crop))
-device_pixels = np.asarray(device)[:, :W-offset]
-opaque = device_pixels[:,:,3] == 255
-visible_phone = np.asarray(crop)[:,offset:]
-assert np.array_equal(visible_phone[opaque], device_pixels[opaque]), 'Grip covers the visible device rail or screen'
-# The wrist must meet the right border in one continuous region.
-edge = np.asarray(crop.getchannel('A'))[:, -1] > 128
-wrist = np.flatnonzero(edge)
-assert wrist.size > 100 and wrist[-1] - wrist[0] + 1 == wrist.size
-assert not crop.getchannel('A').crop((W-240,2640,W,2880)).getbbox(), 'Unexpected subject in lower-right background'
-with Image.open(args.sample_directory/'xhs-handheld.png') as im:
-    assert im.size == (1080, 1440) and im.mode == 'RGB' and im.format == 'PNG'
-    expected = Image.new('RGBA', (W,2880), '#000000')
-    expected.alpha_composite(grip.crop((0,top,W,top+2880)))
-    assert np.array_equal(np.asarray(im), np.asarray(expected.convert('RGB').resize(im.size, Image.Resampling.LANCZOS)))
-print('PASS: handheld mesh framing and independent grip composition')
 # Validate independent visible mask coverage for the composed scene, back to front.
 slots=views['multi-device']['layers']
 actual=np.asarray(Image.open(args.sample_directory/'scene-multi-device.png'))

@@ -1,6 +1,6 @@
 # Studio-01 通用样机
 
-生产视角包括 front、四种三分之四斜视、multi-device、flat（flat-left）、flat-right、handheld 和 handheld-bottom。使用 source/compose-publication.py，参数与 Cover Prompt 一致。
+生产视角包括 front、四种三分之四斜视、multi-device、flat（flat-left）、flat-right和 handheld-bottom。使用 source/compose-publication.py，参数与 Cover Prompt 一致。
 
 ## 几何基准
 
@@ -9,6 +9,7 @@
 - 左侧三键、右侧一键的位置及长度取自正视轮廓。键帽在侧面平面内建模，分为暗色底座、斜边与按压面。键帽厚度、玻璃截面及银色表面受光为原创近似。前摄使用独立胶囊形光学模块，详见「前置摄像头光学结构」。
 - 模型范围为当前正面及前侧视角的展示面。屏幕、镜头遮挡、银框均通过同一网格的深度测试生成。Apple 样机仅作测量参考，运行合成不需要该文件。
 - 正面双机并排（`front-duo`）复用正面边框和屏幕蒙版。两台设备按同一比例缩放，组宽、高度上限及间距读取 `scenes.json`，柔影由机身透明度轮廓生成。[小红书预览](previews/xhs-front-duo.png)
+- 无框单张正面（`front-borderless`）居中合成一层无侧键正面轮廓，共用无框双机的柔影配置。状态栏、日期和时间在缩放前使用正面屏幕坐标。[小红书预览](previews/xhs-front-borderless.png)
 - 无边框双机并排（`front-duo-borderless`）共用正面双机排布，以正面边框与屏幕合成后的 Alpha 作为裁切蒙版，并以 `device.json` 的机身左右边界去除侧键凸起。四角沿用原有抗锯齿轮廓，摄像头沿用原有渲染，锁屏状态栏按正面屏幕坐标定位。[小红书预览](previews/xhs-front-duo-borderless.png)
 - 无边框三机（`front-trio-borderless`）复用无边框正面图层与柔影配置。位置、缩放、画面内旋转及遮挡顺序读取 `scenes.json`。锁屏先按正面坐标绘制，再随整机缩放和旋转。[小红书预览](previews/xhs-front-trio-borderless.png)
 - 无边框六机（`front-six-borderless`）也复用无边框正面图层。各机身按同一比例缩放至画布允许的尺寸，网格间距和留白上限读取 `scenes.json`，柔影与无边框双机共用配置。[小红书预览](previews/xhs-front-six-borderless.png)
@@ -34,13 +35,6 @@ python source/compose-scenes.py --build-assets
 - 预览：左倾 `previews/scene-flat.png`、`previews/xhs-flat.png`；右倾 `previews/scene-flat-right.png`、`previews/xhs-flat-right.png`（分别为 9:16、3:4）。
 
 ## 手持展示
-
-### 斜持（handheld）
-
-- 参考图用于提取独立手部资产，并校准设备斜持角度与取景。设备使用 Studio-01 三维网格、四色材质和深度测试屏幕蒙版，壁纸与锁屏沿设备投影嵌入。
-- 独立手部蒙版保留参考图可见的握持姿势和肤色纹理，原设备遮挡区域保留为透明，合成时由 Studio-01 机身覆盖。设备四角与手部底层配准，左侧三指和拇指使用独立蒙版。左侧三指的轮廓以连续曲线修整，轮廓内沿用参考手部的肤色纹理和光照渐变，并去除参考图残留的银色边缘。握持区域由机身侧边遮挡，接触阴影落在手指上。手机和手整体右移，手部底层按发布画布右缘裁切，让手腕在素材和成品中都从右缘出画。调整水平偏移后需重建手部底层。发布合成默认使用纯黑，支持使用 `--background` 调整机身外背景。
-- 重建手部运行 `python source/build-handheld.py reference.jpg`。重建设备使用 `python source/compose-scenes.py --build-views handheld-device --color silver`，其他机身颜色分别使用对应参数。
-- [纯壁纸预览](previews/xhs-handheld.png) · [锁屏预览](previews/lockscreen-handheld.png)
 
 ### 底部托持（handheld-bottom）
 

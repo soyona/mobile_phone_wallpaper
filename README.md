@@ -57,7 +57,7 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 | --- | --- |
 | 4.1 机身颜色 | `Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色） |
 | 4.2 屏幕显示 | 纯壁纸、锁屏显示 |
-| 4.3 展示方式 | 正面单机、双机并排（有边框／无边框）、三分之四斜视（倾斜／近直立，均支持左右侧；低机位露左侧）、三机组合、平放（左倾／右倾）、手持（斜持／底部托持） |
+| 4.3 展示方式 | 正面单机、双机并排（有边框／无边框）、三分之四斜视（倾斜／近直立，均支持左右侧；低机位露左侧）、三机组合、平放（左倾／右倾）、底部托持 |
 | 4.4 渲染方式 | 预渲染资产合成、三维摄影棚渲染 |
 
 ### 4.1 机身颜色
@@ -93,6 +93,10 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 
 ### 4.3 展示方式
 
+无框单张正面（`front-borderless`）适合以居中悬浮的方式展示一张壁纸。
+
+![无框单张正面](library/devices/Generic/Studio-01/previews/xhs-front-borderless.png)
+
 正面双机并排（`front-duo`）适合在同一张内页并列展示两张壁纸。调用方式见 [Cover Prompt.md](Cover%20Prompt.md)。
 
 ![正面双机并排](library/devices/Generic/Studio-01/previews/xhs-front-duo.png)
@@ -124,9 +128,7 @@ AI 根据已确认的简报填写提示词，明确视觉焦点、题材细节�
 | :---: | :---: |
 | ![正面](library/devices/Generic/Studio-01/previews/lockscreen-front.png) | ![多手机组合](library/devices/Generic/Studio-01/previews/lockscreen-multi-device.png) |
 
-| 斜持 | 底部托持 |
-| :---: | :---: |
-| ![斜持](library/devices/Generic/Studio-01/previews/lockscreen-handheld.png) | ![底部托持](library/devices/Generic/Studio-01/previews/lockscreen-handheld-bottom.png) |
+![底部托持](library/devices/Generic/Studio-01/previews/lockscreen-handheld-bottom.png)
 
 | 平放左倾 | 平放右倾 |
 | :---: | :---: |

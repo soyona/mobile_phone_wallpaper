@@ -21,6 +21,11 @@
       "mask": "masks/screen-mask.png",
       "mapping": "front"
     },
+    "front-borderless": {
+      "count": 1,
+      "maxWidth": 0.86,
+      "maxHeight": 0.80
+    },
     "front-duo": {
       "count": 2,
       "maxWidth": 0.78,
@@ -213,33 +218,6 @@
       "cameraDistance": 8500,
       "cameraY": 0
     },
-    "handheld": {
-      "count": 1,
-      "layout": "hand-grip",
-      "deviceView": "handheld-device",
-      "publicationTop": 650,
-      "horizontalOffset": 228,
-      "handUnderlay": "scenes/handheld/hand-underlay.png",
-      "handOverlay": "scenes/handheld/hand-overlay.png",
-      "screenQuad": [[171, 205], [732, 109], [1120, 1350], [566, 1464]]
-    },
-    "handheld-device": {
-      "internal": true,
-      "count": 1,
-      "rotation": [
-        10,
-        17,
-        -16
-      ],
-      "scale": 0.65,
-      "bezel": "scenes/handheld/bezel.png",
-      "mask": "scenes/handheld/screen-mask.png",
-      "mapping": "perspective",
-      "screenPlaneZ": 33,
-      "cameraDistance": 7900,
-      "cameraY": 0,
-      "lightingView": "three-quarter-low-left"
-    },
     "handheld-bottom": {
       "count": 1,
       "layout": "hand-grip",
@@ -249,7 +227,6 @@
       "handUnderlay": "scenes/handheld-bottom/hand-underlay.png",
       "handOverlay": "scenes/handheld-bottom/hand-overlay.png",
       "screenQuad": [[455, 320], [979, 320], [979, 1459.26], [455, 1459.26]],
-      "foregroundThumb": true,
       "wristEdge": "bottom"
     },
     "three-quarter-upright-right": {
