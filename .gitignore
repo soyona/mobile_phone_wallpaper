@@ -4,3 +4,4 @@ __pycache__/
 !/sets/_template/wallpapers/.gitkeep
 /sets/*/sources/*
 !/sets/_template/sources/.gitkeep
+from.md
