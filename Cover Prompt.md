@@ -70,7 +70,7 @@
 | 三分之四斜视·倾斜 | `three-quarter`（露右侧）、`three-quarter-mirror`（露左侧） | 透视投影，带画面内旋转 |
 | 三分之四斜视·近直立 | `three-quarter-upright-right`（露右侧）、`three-quarter-upright-left`（露左侧） | 透视投影，机身长边接近竖直 |
 | 三分之四斜视·低机位 | `three-quarter-low-left`（露左侧和底面） | 同时展示屏幕、左侧壁和底部接口 |
-| 多手机组合 | `multi-device` | 已验收，可生产；中央正视主机在前，左右后层设备各向内转 40°，竖直并列、底部近齐，中央机身占组合宽约 44.2%；三张壁纸生成一张封面 |
+| 多手机组合 | `multi-device` | 已验收，可生产；中央正视主机在前，左右后层设备各向内转 40°，竖直并列、底部近齐，中央机身占组合宽约 44.2%；三张壁纸可生成一张组合内页 |
 | 平放展示·左倾 | `flat-left`（兼容 `flat`） | 可生产；51° 斜向俯拍，机顶朝左，画面内旋转 -28°；每张壁纸对应一张宣传图 |
 | 平放展示·右倾 | `flat-right` | 可生产；51° 斜向俯拍，机顶朝右，画面内旋转 +28°；每张壁纸对应一张宣传图 |
 | 斜持 | `handheld` | 斜持取景，使用 Studio-01 设备和独立手部素材，支持纯壁纸和锁屏 |
@@ -99,7 +99,7 @@
 
 **背景设计标准**。用户指定色值或预设时按指定执行。其余情况，以成品壁纸的主体、色温和光向为依据，结合机身材质、视角、手部受光及锁屏信息确定候选。背景的明度用于分离屏幕与机身，色温用于衔接壁纸和样机的光色，柔光方向应与画面已有的受光一致。可从现有预设起步，也可指定自定义纯色。
 
-先用封面和主壁纸锁屏图检验视觉效果。有明确取舍时，用同一构图对比少量背景候选。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，锁屏信息应可读；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准，最终背景按实际画面定稿。
+默认以主壁纸的正面单机锁屏图作为首图 `01-封面.png`，并用该图检验视觉效果。三机组合按需用作内页。有明确取舍时，用同一构图对比少量背景候选。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，锁屏信息应可读；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准，最终背景按实际画面定稿。
 
 整组以一致的色温和明暗关系维持辨识度。首图优先保证缩略图辨识，详情图可按壁纸氛围和展示视角微调。同一对纯壁纸与锁屏单机图沿用同一背景、机身颜色和展示布局。记录各图选定的背景参数、视角、机身颜色及三机各位置颜色，便于复现。
 
@@ -121,7 +121,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-right --output "平放右倾.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld --background white-soft-light --output "手持.png"
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld-bottom --output "底部托持.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --screen-mode lockscreen --output "组合封面.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --screen-mode lockscreen --output "组合内页.png"
 ```
 
 上例为预渲染资产合成入口；正式任务应先输出至隔离工作目录，验收后再归档，避免直接覆盖既有发布记录。三维重渲后将同一命令中的脚本路径指向已验证的隔离资产目录。
@@ -197,7 +197,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 - 单机斜视：展示视角：三分之四斜视·近直立露右侧（three-quarter-upright-right）。倾斜或另一侧使用上表对应参数。
 - 单机平放：展示视角：平放展示·左倾（flat-left）或平放展示·右倾（flat-right）；屏幕朝上斜向俯拍，默认无投影及倒影。仅指定平放（flat）时默认左倾；右倾为独立三维透视，壁纸不得镜像。
 - 手持展示选用斜持（`handheld`）或底部托持（`handheld-bottom`），检查手指遮挡、腕部出画和屏幕透视。底部托持另需确认拇指避开壁纸主体和锁屏快捷按钮。
-- 系列封面：展示视角：多手机组合（multi-device）；壁纸顺序：主图、左侧图、右侧图（指定三张源图）。仅生成一张多机封面，不自动覆盖原单机版本，按本次指定的发布清单归档。
+- 系列内页：展示视角：多手机组合（multi-device）；壁纸顺序：主图、左侧图、右侧图（指定三张源图）。生成一张多机锁屏内页，排在单机封面之后，按本次指定的发布清单归档。
 
 
 ## 机身颜色调用
@@ -219,4 +219,4 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图
 
 - 三机逐屏设置示例。
 
-  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock glass,0.30,0.28,font=sans --device-clock solid,0.90,font=stencil,weight=semibold --device-clock glass --output "三机封面.png"`
+  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock glass,0.30,0.28,font=sans --device-clock solid,0.90,font=stencil,weight=semibold --device-clock glass --output "三机内页.png"`
