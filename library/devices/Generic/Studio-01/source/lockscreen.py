@@ -1,6 +1,5 @@
 """Original Studio-01 lock-screen graphics in local display coordinates."""
 import json
-from datetime import datetime
 from functools import lru_cache
 from math import isqrt
 from pathlib import Path
@@ -13,8 +12,6 @@ MODES = ("wallpaper", "lockscreen")
 CLOCK_STYLES = ("solid", "glass")
 CLOCK_FONTS = tuple(CONFIG["clockFonts"])
 CLOCK_WEIGHTS = tuple(CONFIG["clockWeights"])
-WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 def erode_rounded(mask, radius):
@@ -229,8 +226,7 @@ def options(args):
 
 def resolve_datetime(date, time):
     if date is None:
-        now = datetime.now()
-        date = f"{WEEKDAYS[now.weekday()]} {MONTHS[now.month - 1]} {now.day}"
+        date = CONFIG["defaultDate"]
         suffix = CONFIG.get("dateSuffix", "")
         if suffix:
             date = f"{date} · {suffix}"
