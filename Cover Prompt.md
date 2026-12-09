@@ -84,9 +84,9 @@
 
 ### 2.2 iPhone Duo
 
-使用 `--device iphone-duo` 生成单机宣传图。默认采用闭合外屏竖向，机身颜色为 Star White（星白色），可省略 `--color`。
+使用 `--device iphone-duo` 生成单机宣传图。每件作品默认一张闭合外屏竖向正面有框纯壁纸图，机身颜色为 Star White（星白色），可省略 `--color`。优先使用对应外屏成品；只有内屏成品时用 `--fit contain` 完整显示并记录来源。展开内屏等视角按需追加。
 
-闭合外屏竖向默认从用户的 `Downloads/Bezel-iPhone-Duo/PNG/` 读取 `iPhone Duo - Star White - Outer Closed Portrait.png`。素材放在其他位置时，将环境变量 `STUDIO01_IPHONE_DUO_BEZEL` 设为该 PNG 的本机路径。
+开始合成前检查闭合外屏边框 PNG 可读。默认路径为用户的 `Downloads/Bezel-iPhone-Duo/PNG/iPhone Duo - Star White - Outer Closed Portrait.png`。素材放在其他位置时，将环境变量 `STUDIO01_IPHONE_DUO_BEZEL` 设为该 PNG 的本机路径。
 
 | 展示方式 | `--view` |
 | --- | --- |
@@ -96,7 +96,7 @@
 | 全展开内屏横向 | `inner-open-landscape` |
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_Duo内屏_8K.png" --device iphone-duo --view inner-open-portrait --color star-white --fit contain --profile xhs --output "01-内屏.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_Duo外屏_4K.png" --device iphone-duo --view outer-closed-portrait --screen-mode wallpaper --fit contain --profile xhs --output "Duo闭合外屏.png"
 ```
 
 竖向宣传图优先选用对应内屏或外屏的 [iPhone Duo 专用壁纸](README.md#iphone-duo-专用壁纸)。横向视图如需铺满，使用按横向画幅构图的原图。
@@ -105,23 +105,31 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸
 
 ### 2.3 iPad 无边框宣传图
 
-作品组交付 iPad 壁纸时，在小红书上传序列中增加一张 iPad 无边框展示图。选一张已验收的 iPad 横版或竖版成品，优先采用 4K，只有 8K 时直接使用 8K。将原画幅等比例居中放入 1080 × 1440 画布，沿用本组背景。画面采用轻微圆角，展示纯壁纸。
+作品组交付 iPad 横版时，选一张已验收的 4:3 成品，优先采用 4K，只有 8K 时直接使用 8K。将原画幅等比例居中放入平台画布，沿用本组背景，采用轻微圆角并展示纯壁纸。
 
 ```powershell
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "iPad横屏_4K.png" --view ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "iPad无边框.png"
 ```
 
-验收时核对横版 4:3 或竖版 3:4 的构图、色彩及发布画布像素。按上传顺序命名，并在作品记录登记源壁纸、方向和背景。
+验收时核对 4:3 构图、色彩和发布画布像素，在作品记录登记实际使用的成品和背景。
 
-同组同时交付 iPhone 和 iPad 壁纸时，增加一张无边框组合内页，顺序排在单机展示之后。先传手机壁纸，再传 iPad 壁纸。手机使用 Studio-01 的无边框正面轮廓。采用左右并排布局，iPhone 居左，横版或竖版 iPad 均居右，横版组合的两台设备等高，上下边缘对齐。竖版组合的两台设备垂直居中。两幅画面互不遮挡，共用本组背景，记录两张源壁纸。
+同组交付 iPhone 通用版和 iPad 横版时，可在单机展示之后增加无边框组合内页。先传手机成品，再传 iPad 成品。iPhone 居左，iPad 居右，等高并排，上下边缘对齐。两幅画面互不遮挡，共用本组背景，在记录中关联两个验收成品。
 
 ```powershell
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "手机_4K.png" "iPad横屏_4K.png" --view iphone-ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "iPhone与iPad无边框组合.png"
 ```
 
+### 2.4 MacBook 无边框宣传图
+
+选一张已验收的 MacBook 横版成品。使用 `macbook-borderless` 等比居中完整展示，支持通用版 16:10 和 MacBook Pro 16 英寸专用版 1728:1117。沿用本组背景，采用轻微圆角。小红书输出为 1080 × 1440 RGB PNG。验收时核对内层画幅、主体完整性和发布画布像素。
+
+```powershell
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "桌面_MacBook_4K.png" --view macbook-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "MacBook无边框.png"
+```
+
 ## 3. 壁纸嵌入
 
-- 使用作品组内通过验收的原始 4K 壁纸作为屏幕内容，保留原图，禁止重新生成、重绘、改变配色、拉伸、变形或添加滤镜。
+- 使用作品组内对应设备且通过验收的壁纸成品作为屏幕内容，保留原图，禁止重新生成、重绘、改变配色、拉伸、变形或添加滤镜。
 - 优先使用程序化等比例重采样（Lanczos）和对应视角的屏幕蒙版，将壁纸正确嵌入设备显示区域。维持主体、颜色、构图及细节；正确处理屏幕圆角、摄像头开孔。
 - `cover`：等比填满屏幕，因画布与屏幕比例不同可能居中裁切，需检查主体及关键细节，明确记录裁切量；禁止意外裁切。Studio-01 正面嵌入 9:16 母版时，合计约裁去 18.2% 的横向宽度（每侧约 9.1%）。多机并列内转场景采用场景定义的外侧偏移裁切，使两侧壁纸核心主体避开中间主机遮挡；实际视觉仍须逐图验收。
 - `contain`：等比适配，保留完整构图，剩余屏幕区域补黑。若全屏填充会裁掉关键主体，应提示冲突并根据任务要求选择合适适配方式；不得擅自改变明确指定的适配方式。
@@ -140,9 +148,9 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "手机
 
 **背景设计标准**。用户指定色值或预设时按指定执行。其余情况，以成品壁纸的主体、色温和光向为依据，结合机身材质、视角、手部受光及锁屏信息确定候选。背景的明度用于分离屏幕与机身，色温用于衔接壁纸和样机的光色，柔光方向应与画面已有的受光一致。可从现有预设起步，也可指定自定义纯色。
 
-默认以主壁纸的正面单机锁屏图作为首图 `01-封面.png`，并用该图检验视觉效果。双机并排和三机组合按需用作内页。有明确取舍时，用同一构图对比少量背景候选。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，锁屏信息应可读；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准，最终背景按实际画面定稿。
+按 [Workflow.md 阶段 05](Workflow.md#05设计并制作样机宣传图) 选定首图，并用它对比少量背景候选。双机并排和三机组合按需用作内页。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，适用时检查锁屏信息可读性；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准。
 
-整组以一致的色温和明暗关系维持辨识度。首图优先保证缩略图辨识，详情图可按壁纸氛围和展示视角微调。同一张壁纸的无边框正面单机纯壁纸图和正面单机锁屏图共用背景，按各自轮廓调整构图。近直立斜视锁屏图优先沿用封面背景。记录各图选定的背景参数、视角、机身颜色及组合图各位置对应的壁纸和机身颜色，便于复现。
+整组定稿后共用同一背景色值或预设。按设备轮廓和展示方式调整位置、大小和投影。记录共用背景参数、各图视角、机身颜色及各屏实际使用的验收成品。
 
 保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。机身外背景按调用参数设置，屏幕内使用本组壁纸。锁屏模式允许指定屏幕内信息；其余区域无文字、Logo、水印及无关装饰。
 
@@ -195,7 +203,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "01_4K.
 | 3:4 高分辨率宣传母版（按需） | master-3x4 | 2160 × 2880，RGB PNG |
 | 通用 9:16 宣传母版／其他未指定比例的平台 | master-9x16 | 2160 × 3840，RGB PNG |
 
-壁纸输入可用 4K 竖屏版或 8K 全面屏版成品，规格见 [README.md](README.md#交付规格)。按场景检查 `contain` 留边或 `cover` 裁切，保留壁纸母版。小红书规格优先采用用户指定的 1080 × 1440。程序在独立 2160 × 2880 的画布按场景等比布局后缩放输出，不以拉伸或直接裁切旧宣传图代替。
+壁纸输入使用对应设备的验收成品，规格见 [README.md](README.md#交付规格)。按场景检查 `contain` 留边或 `cover` 裁切，横版无边框图保持原画幅完整。小红书规格采用 1080 × 1440。程序在独立 2160 × 2880 的画布按场景等比布局后缩放输出，不以拉伸或直接裁切旧宣传图代替。
 
 | 验收项 | PASS 条件 |
 | --- | --- |
@@ -224,15 +232,13 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "01_4K.
 按照《Cover Prompt.md》制作壁纸宣传图。
 
 作品组：[YYYY-MM-DD_主题]
-壁纸来源：本组 wallpapers 目录中的 4K 壁纸
-设备样机：Studio-01
-样机类型：原创三维模型（3D）
-机身颜色：Silver（银色）
-渲染方式：预渲染资产合成（pre-rendered）
-展示视角：正面（front）
-背景颜色：#000000
-展示效果：无投影、无倒影
-屏幕适配：等比例全屏填充（cover）
+壁纸来源：本组 wallpapers 目录中对应目标设备的验收成品
+目标设备及展示方式：按本组记录和流程阶段 05
+机身颜色：按已选有框样机定稿
+渲染方式：使用对应样机资产或无边框合成入口
+背景颜色：沿用本组共用背景色值或预设
+展示效果：沿用所选展示方式的参数
+屏幕适配：按目标设备选择等比填充或完整展示
 输出规格：1080 × 1440，3:4，PNG
 发布平台：小红书
 

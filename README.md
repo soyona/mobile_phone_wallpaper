@@ -1,6 +1,6 @@
 # 手机壁纸创作与发布
 
-面向手机壁纸创作的 AI 辅助生产项目，覆盖创作简报、图像生成、4K 与 8K 全面屏壁纸制作、设备样机展示及发布素材整理。
+面向手机、iPad 和 MacBook 壁纸创作的 AI 辅助生产项目，覆盖创作简报、图像生成、壁纸成品制作、设备样机展示及发布素材整理。
 
 ## 1. 快速开始
 
@@ -12,7 +12,8 @@
 ```text
 启动壁纸制作工作流。
 数量：[张数]
-交付规格：[4K／8K／双规格，可加 iPhone Duo 外屏／内屏／内外屏，可省略]
+目标设备：[必填，如 iPhone 通用版、iPad 横版、MacBook 横版]
+交付规格：[逐设备填写，如 iPhone 4K、iPad 8K、MacBook 3840 × 2400]
 参考素材：.tmp/参考图.jpg、.tmp/prompt.md
 发布平台：小红书
 
@@ -20,7 +21,7 @@
 需要人工确认的阶段暂停，其余阶段自动推进。
 ```
 
-完整的六阶段流程、阶段调用指令及恢复规则见 [Workflow.md](Workflow.md)。
+目标设备须在创作简报中确认，随后确定比例、像素与默认宣传图张数。iPhone Duo 请注明闭合外屏、展开内屏或两者。手机或 iPad 省略档位时采用该设备 4K。可选尺寸见[交付规格](#交付规格)，完整流程见 [Workflow.md](Workflow.md)。
 
 ## 2. 核心能力
 
@@ -59,7 +60,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 | --- | --- |
 | 4.1 机身颜色 | `Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色） |
 | 4.2 屏幕显示 | 纯壁纸、锁屏显示 |
-| 4.3 展示方式 | 正面单机和双机并排（均支持有框／无框）、三机组合（有框／无框）、无框六机、三分之四斜视、平放、底部托持、iPad 无边框单机、iPhone＋iPad 无边框组合 |
+| 4.3 展示方式 | 正面单机和双机并排（均支持有框／无框）、三机组合（有框／无框）、无框六机、三分之四斜视、平放、底部托持、iPad 和 MacBook 无边框单机、iPhone＋iPad 无边框组合 |
 | 4.4 渲染方式 | 预渲染资产合成、三维摄影棚渲染 |
 | [4.5 背景颜色](#45-背景颜色) | 任意 `#RRGGBB` 纯色或 4 种背景预设 |
 
@@ -86,12 +87,21 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 ### 4.3 展示方式
 
-| iPad 展示方式 | 适用场景 | 调用参数 |
+| 横版壁纸展示方式 | 适用场景 | 调用参数 |
 | --- | --- | --- |
-| iPad 无边框单机 | 单独展示 4:3 横版或 3:4 竖版壁纸 | `--view ipad-borderless` |
-| iPhone＋iPad 无边框组合 | 同页展示手机和平板壁纸。iPhone 居左，横版或竖版 iPad 均居右 | `--view iphone-ipad-borderless` |
+| iPad 无边框单机 | 完整展示 4:3 横版壁纸 | `--view ipad-borderless` |
+| iPhone＋iPad 无边框组合 | iPhone 居左，横版 iPad 居右，等高并排 | `--view iphone-ipad-borderless` |
+| MacBook 无边框单机 | 完整展示 16:10 通用版或 1728:1117 的 MacBook Pro 16 英寸专用版 | `--view macbook-borderless` |
+
+| iPad 横版无边框单机 | iPhone＋横版 iPad 无边框组合 |
+| :---: | :---: |
+| ![iPad 横版无边框单机](sets/2026-12-08_伸爪一瞬_A1208/publish/xhs/06-iPad横版-无边框.png) | ![iPhone 与横版 iPad 等高并排](sets/2026-12-08_伸爪一瞬_A1208/publish/xhs/07-iPhone-iPad-无边框组合.png) |
 
 完整调用示例见 [iPad 无边框宣传图](Cover%20Prompt.md#23-ipad-无边框宣传图)。
+
+![MacBook 横版无边框预览](library/devices/Generic/Studio-01/previews/xhs-macbook-borderless.png)
+
+调用示例见 [MacBook 无边框宣传图](Cover%20Prompt.md#24-macbook-无边框宣传图)。
 
 #### 正面单机与双机
 
@@ -136,7 +146,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 ### 4.5 背景颜色
 
-制作宣传图时，可以直接说「背景用蓝灰色 `#343D49`」或「无框图用展陈浅中性灰」。在命令行中，用 `--background` 指定手机外侧画布的颜色。
+制作宣传图时，可以直接说「整组背景用蓝灰色 `#343D49`」或「整组背景用展陈浅中性灰」。命令行中，同组各图使用相同的 `--background` 值。
 
 | 选择 | 命令行参数 |
 | --- | --- |
@@ -170,21 +180,93 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 按手机型号选择。忘记型号时，可在 iPhone 的「设置 → 通用 → 关于本机」查看「机型名称」。机型依据见 [Apple 官方机型比较](https://www.apple.com/tw/iphone/compare/)；8K 全面屏版是项目对 4320 × 9360 规格的名称。
 
-### iPad 横屏与竖屏壁纸
+### MacBook 横版壁纸
+
+统一交付 **3840 × 2400 PNG · 16:10**，适合 MacBook Neo 13 英寸、MacBook Air 13／15 英寸及 MacBook Pro 14／16 英寸。Air 和 Pro 等比居中铺满时，左右合计约裁掉 3%–4% 的图像宽度。按 16:10 独立构图，将关键主体置于中央 90% 宽度内，顶部为菜单栏与刘海留空。
+
+启动时填写「MacBook 横版」。建组目标为 `macbook-landscape`，内部档位固定为 `4k`。
+
+```powershell
+python script/export-wallpaper.py 横版原图.png --target macbook-landscape --output-dir .tmp/作品组编号
+```
+
+验收后以 `_MacBook_4K.png` 归档。小红书文案可写「MacBook 横版｜3840 × 2400 · 16:10｜适合 Neo 13 英寸、Air 13／15 英寸、Pro 14／16 英寸，Air 和 Pro 铺满时左右略有裁切」。
+
+**MacBook Pro 16 英寸专用版**为 **6912 × 4468 PNG（1728:1117，约 1.547:1）**，采用 3456 × 2234 原生分辨率的宽高各两倍。启动时将目标设备写为「MacBook Pro 16 英寸」，交付规格写「6912 × 4468」。建组目标为 `macbook-pro-16`，档位为 `2x`，可与其他设备同时交付。
+
+```powershell
+python script/export-wallpaper.py 横版原图.png --target macbook-pro-16 --output-dir .tmp/作品组编号
+```
+
+验收后以 `_MacBookPro16_6912x4468.png` 归档。小红书文案可写「MacBook Pro 16 英寸专用壁纸｜6912 × 4468 · 原生比例」。同时交付两种 MacBook 画幅时，默认共用一张 MacBook 宣传图，选用其中一份验收成品并登记。
+
+### iPad 横版壁纸
 
 | 方向 | 比例（宽:高） | 4K PNG | 8K PNG |
 | --- | --- | --- | --- |
 | 横屏 | 4:3 | 4096 × 3072 | 8192 × 6144 |
-| 竖屏 | 3:4 | 3072 × 4096 | 6144 × 8192 |
 
-启动时注明「iPad 横屏 4K」或「iPad 竖屏双规格」。建组清单的 `wallpaperTarget` 填 `ipad-landscape` 或 `ipad-portrait`，`delivery` 填 `4k`、`8k` 或 `dual`。横版和竖版按各自画幅制作原图，同一方向的两档分辨率共用构图。
+启动时注明「iPad 横版 4K」「iPad 横版 8K」或「iPad 横版双规格」。建组目标为 `ipad-landscape`。两档分辨率共用构图，成品以 `_iPad横版_4K.png` 或 `_iPad横版_8K.png` 归档。
 
 ```powershell
 python script/export-wallpaper.py 横屏原图.png --target ipad-landscape --delivery dual --output-dir .tmp/作品组编号
-python script/export-wallpaper.py 竖屏原图.png --target ipad-portrait --delivery dual --output-dir .tmp/作品组编号
 ```
 
 小红书文案按实际交付列出方向、4K／8K、像素及比例。注明 iPad Pro／Air 13 英寸接近原屏比例，iPad Pro／Air 11 英寸、iPad（A16）和 iPad mini 铺满时可能裁切画面边缘。以对应方向的锁屏预览检查主体和时间遮挡。参见 [Apple 机型比较](https://www.apple.com/ipad/compare/)。
+
+### 三端同组交付
+
+启动时在「目标设备」列出需要交付的设备，在「交付规格」逐设备填写档位或像素。发布文案按设备列出实际交付的像素和比例。
+
+小红书标题可用与实际交付对应的搜索词，如「4K壁纸｜编号」或「8K壁纸｜编号」，完整标题最多 20 个字符。手机壁纸区分「iPhone 通用版」和「iPhone Duo 专用版」。正文可写「4K iPhone 壁纸」「8K iPhone Duo 壁纸」或「8K iPad 横版壁纸」，在同一行标明实际像素和比例。iPhone Duo 分别标注闭合外屏或展开内屏。MacBook 使用「MacBook 桌面壁纸」或「MacBook Pro 16 英寸壁纸」作为搜索词，按实际交付列出像素和比例。
+
+比例统一按「宽:高」标注，文案先写设备或使用方式，再写比例。用户可直接按机型和屏幕选择。
+
+| 比例 | 面向用户的写法 |
+| --- | --- |
+| 9:16 | iPhone 经典竖屏，适合 iPhone SE 第 2／3 代、iPhone 6／6s／7／8 系列 |
+| 9:19.5 | iPhone 全面屏竖版，适合 iPhone X 及后续全面屏系列，具体型号见上方规格表 |
+| 233:339 | iPhone Duo 闭合外屏，手机合上时使用 |
+| 313:445 | iPhone Duo 展开内屏，手机展开时使用 |
+| 4:3 | iPad 横屏，适合横拿或用支架摆放时使用 |
+| 16:10 | MacBook 横版桌面，适合 MacBook 内置屏幕 |
+| 1728:1117 | MacBook Pro 16 英寸原生屏幕比例 |
+
+三端交付文案示例（手机和 iPad 均交付 8K）：
+
+> 本次提供
+>
+> 8K iPhone 全面屏竖版｜4320 × 9360（9:19.5）
+>
+> 8K iPad 横版壁纸｜8192 × 6144（4:3）
+>
+> MacBook 桌面壁纸｜3840 × 2400（16:10）
+
+话题可选 `#4K壁纸` 或 `#8K壁纸`，搭配实际交付的设备话题，例如 `#iPad壁纸`、`#MacBook壁纸`。双规格可同时使用 4K 和 8K 话题。
+
+建组清单的 `wallpaperTargets` 按设备分别填写 `target` 和 `delivery`。例如手机 4K、iPad 8K、MacBook 固定尺寸可写成：
+
+```json
+{
+  "wallpaperTargets": [
+    {"target": "standard", "delivery": "4k"},
+    {"target": "ipad-landscape", "delivery": "8k"},
+    {"target": "macbook-landscape", "delivery": "4k"}
+  ]
+}
+```
+
+下表的档位在各设备上独立选择，尺寸为宽 × 高。若使用 MacBook Pro 16 英寸专用版，将示例中的 MacBook 目标替换为 `macbook-pro-16`，档位填 `2x`。
+
+| `delivery` | iPhone 通用版 | iPad 横版 | MacBook 横版 |
+| --- | --- | --- | --- |
+| `4k` | 2160 × 3840（9:16） | 4096 × 3072（4:3） | 3840 × 2400（16:10） |
+| `8k` | 4320 × 9360（9:19.5） | 8192 × 6144（4:3） | 3840 × 2400（16:10） |
+| `dual` | 上述两种手机尺寸 | 上述两种 iPad 尺寸 | 3840 × 2400（16:10） |
+
+为同一主题分别准备三种画幅的原图，再按各设备命令导出。单作品的 iPhone 通用版三端默认交付四张宣传图，见 [制作样机宣传图](Workflow.md#05设计并制作样机宣传图)。
+
+iPhone Duo 可加入同一组，按下节的对应画幅导出和登记。发布文案只列实际交付的外屏或内屏规格。单作品的 Duo＋iPad＋MacBook 默认出三张宣传图。
 
 ### iPhone Duo 专用壁纸
 
@@ -195,7 +277,7 @@ python script/export-wallpaper.py 竖屏原图.png --target ipad-portrait --deli
 
 按 [Apple 屏幕原生比例](https://www.apple.com/tw/iphone-duo/specs/) 等比交付。专用版以长边至少 3840 像素作为 4K 基准，8K 将宽高各翻倍。
 
-启动时可填写「交付规格：iPhone Duo 内外屏双规格」，每张作品交付四份 PNG。也可单选外屏或内屏、4K 或 8K。建组清单沿用 `delivery` 的 `4k`、`8k`、`dual`，另填 `wallpaperTarget` 为 `iphone-duo`（内外屏）、`iphone-duo-outer` 或 `iphone-duo-inner`；省略时按通用规格处理。
+启动时填写目标设备「iPhone Duo 闭合外屏」「iPhone Duo 展开内屏」或两者。建组清单分别使用 `iphone-duo-outer` 和 `iphone-duo-inner`，每个目标可选 `4k`、`8k` 或 `dual`。内外屏均选双规格时，每件作品交付四份 PNG。宣传图每件作品默认一张闭合外屏正面有框图。
 
 用已确认对应构图的原图分别导出，`--delivery dual` 生成该屏幕的两种尺寸候选。
 

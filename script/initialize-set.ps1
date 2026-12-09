@@ -1,4 +1,4 @@
-﻿# Initialize a wallpaper set from a confirmed stage-01 manifest.
+# Initialize a wallpaper set from a confirmed stage-01 manifest.
 #requires -Version 7.0
 [CmdletBinding()]
 param(
@@ -19,27 +19,71 @@ if ($setId -cnotmatch "^[A-Z]${monthDay}$") {
     throw "setId must be a user-provided uppercase letter followed by $monthDay."
 }
 $platform = if ($m.platform) { [string]$m.platform } else { '小红书' }
-$delivery = if ($null -eq $m.delivery) { '4k' } else { [string]$m.delivery }
-$deliveryLabel = switch -CaseSensitive ($delivery) {
-    '4k' { '4K 竖屏版' }
-    '8k' { '8K 全面屏版' }
-    'dual' { '双规格（4K 竖屏版 + 8K 全面屏版）' }
-    default { throw 'delivery must be 4k, 8k, or dual.' }
+$catalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'wallpaper-sizes.json') -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
+$labels = @{
+    'standard' = 'iPhone 通用版'
+    'iphone-duo-outer' = 'iPhone Duo 闭合外屏'
+    'iphone-duo-inner' = 'iPhone Duo 展开内屏'
+    'ipad-landscape' = 'iPad 横版'
+    'macbook-landscape' = 'MacBook 横版'
+    'macbook-pro-16' = 'MacBook Pro 16 英寸专用版'
 }
-$wallpaperTarget = if ($null -eq $m.wallpaperTarget) { 'standard' } else { [string]$m.wallpaperTarget }
-$targetLabel = switch -CaseSensitive ($wallpaperTarget) {
-    'standard' { '' }
-    'iphone-duo' { 'iPhone Duo 内外屏' }
-    'iphone-duo-outer' { 'iPhone Duo 外屏' }
-    'iphone-duo-inner' { 'iPhone Duo 内屏' }
-    'ipad-landscape' { 'iPad 横屏（4:3）' }
-    'ipad-portrait' { 'iPad 竖屏（3:4）' }
-    default { throw 'wallpaperTarget must be standard, iphone-duo, iphone-duo-outer, iphone-duo-inner, ipad-landscape, or ipad-portrait.' }
+$ratios = @{
+    'standard' = @{ '4k' = '9:16'; '8k' = '9:19.5' }
+    'iphone-duo-outer' = @{ '4k' = '233:339'; '8k' = '233:339' }
+    'iphone-duo-inner' = @{ '4k' = '313:445'; '8k' = '313:445' }
+    'ipad-landscape' = @{ '4k' = '4:3'; '8k' = '4:3' }
+    'macbook-landscape' = @{ '4k' = '16:10' }
+    'macbook-pro-16' = @{ '2x' = '1728:1117' }
 }
-if ($targetLabel) {
-    $tierLabel = if ($delivery -eq 'dual') { '4K + 8K' } else { $delivery.ToUpperInvariant() }
-    $deliveryLabel = "$targetLabel · $tierLabel"
+if ($m.PSObject.Properties['wallpaperTargets']) {
+    if ($m.wallpaperTargets -isnot [array] -or !$m.wallpaperTargets.Count) {
+        throw 'wallpaperTargets must be a non-empty array.'
+    }
+    if ($m.PSObject.Properties['wallpaperTarget'] -or $m.PSObject.Properties['delivery']) {
+        throw 'Use wallpaperTargets by itself or the legacy wallpaperTarget and delivery fields.'
+    }
+    $targets = $m.wallpaperTargets
+} else {
+    $legacyTarget = if ($null -eq $m.wallpaperTarget) { 'standard' } else { [string]$m.wallpaperTarget }
+    $legacyDelivery = if ($null -eq $m.delivery) { '4k' } else { [string]$m.delivery }
+    $targets = switch -CaseSensitive ($legacyTarget) {
+        'three-device' {
+            @{ target = 'standard'; delivery = $legacyDelivery }
+            @{ target = 'ipad-landscape'; delivery = $legacyDelivery }
+            @{ target = 'macbook-landscape'; delivery = '4k' }
+        }
+        'iphone-duo' {
+            @{ target = 'iphone-duo-outer'; delivery = $legacyDelivery }
+            @{ target = 'iphone-duo-inner'; delivery = $legacyDelivery }
+        }
+        default { @{ target = $legacyTarget; delivery = $legacyDelivery } }
+    }
 }
+$seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+$specs = foreach ($item in $targets) {
+    $key = [string]$item.target
+    $tier = [string]$item.delivery
+    if (!$catalog.Contains($key)) { throw "Unknown wallpaper target: $key" }
+    if (!$seen.Add($key)) { throw "Duplicate wallpaper target: $key" }
+    if ($tier -cnotin '4k','8k','2x','dual' -or
+        ($tier -eq 'dual' -and $catalog[$key].Count -lt 2) -or
+        ($tier -ne 'dual' -and !$catalog[$key].Contains($tier))) {
+        throw "Invalid delivery '$tier' for wallpaper target '$key'."
+    }
+    $tiers = if ($tier -eq 'dual') { '4k', '8k' } else { $tier }
+    $sizes = foreach ($sizeTier in $tiers) {
+        $width, $height = $catalog[$key][$sizeTier]
+        "$width × $height（$($ratios[$key][$sizeTier])）"
+    }
+    "$($labels[$key]) $($sizes -join '、')"
+}
+$deliveryLabel = $specs -join '；'
+$publicationCount = 0
+if ($seen.Contains('standard')) { $publicationCount += 2 * $m.count }
+if ($seen.Contains('iphone-duo-outer') -or $seen.Contains('iphone-duo-inner')) { $publicationCount += $m.count }
+if ($seen.Contains('ipad-landscape')) { $publicationCount++ }
+if ($seen.Contains('macbook-landscape') -or $seen.Contains('macbook-pro-16')) { $publicationCount++ }
 $slug = switch ($platform) {
     '小红书' { 'xhs' }
     '抖音' { 'douyin' }
@@ -91,7 +135,7 @@ foreach ($item in @($m.sources)) {
 }
 if ($rows.Count -eq 0) { $rows.Add('| 无参考素材 | — | 根据原创意向创作 |') }
 
-$brief = "## 创作简报`n`n- 主题：$theme`n- 数量：$($m.count)`n- 交付规格：$deliveryLabel`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())`n`n## 当前进度`n`n- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03 生成壁纸。`n`n"
+$brief = "## 创作简报`n`n- 主题：$theme`n- 数量：$($m.count)`n- 交付规格：$deliveryLabel`n- 默认宣传图：$publicationCount 张`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())`n`n## 当前进度`n`n- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03 生成壁纸。`n`n"
 $record = $record.Replace('# [本组主题]', "# $theme").Replace('### [小红书或抖音，每次发布复制本节]', "### $platform").Replace('[作品组编号]', $setId)
 $record = [regex]::Replace($record, '(?s)## 创作简报\r?\n.*?(?=## 实际提示词)', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $brief })
 $record = [regex]::Replace($record, '(?m)(## 素材来源\r?\n\r?\n[^\n]+\n[^\n]+\n)\| \| \| \|[ \t]*\r?$', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + ($rows -join "`n") })

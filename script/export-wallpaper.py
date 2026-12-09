@@ -1,31 +1,29 @@
 """Render exact-size PNG candidates for wallpaper review."""
 
 import argparse
+import json
 from pathlib import Path
 
 from PIL import Image, ImageOps
 
 
-SIZES = {
-    "standard": {"4k": (2160, 3840), "8k": (4320, 9360)},
-    "iphone-duo-outer": {"4k": (2796, 4068), "8k": (5592, 8136)},
-    "iphone-duo-inner": {"4k": (2817, 4005), "8k": (5634, 8010)},
-    "ipad-landscape": {"4k": (4096, 3072), "8k": (8192, 6144)},
-    "ipad-portrait": {"4k": (3072, 4096), "8k": (6144, 8192)},
-}
+SIZES = json.loads(Path(__file__).with_name("wallpaper-sizes.json").read_text(encoding="utf-8"))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("--delivery", choices=("4k", "8k", "dual"), default="4k")
+    parser.add_argument("--delivery", choices=("4k", "8k", "2x", "dual"))
     parser.add_argument("--target", choices=SIZES, default="standard")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
 
     # Use unmarked candidates until the workflow's visual review is complete.
     sizes = SIZES[args.target]
-    specs = tuple(sizes) if args.delivery == "dual" else (args.delivery,)
+    delivery = args.delivery or next(iter(sizes))
+    if delivery not in sizes and (delivery != "dual" or len(sizes) < 2):
+        parser.error(f"--target {args.target} supports --delivery {', '.join(sizes)}.")
+    specs = tuple(sizes) if delivery == "dual" else (delivery,)
     outputs = [
         (args.output_dir / f"{args.source.stem}-{width}x{height}.png", (width, height))
         for width, height in (sizes[spec] for spec in specs)

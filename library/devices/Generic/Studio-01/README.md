@@ -2,6 +2,8 @@
 
 生产视角包括 front、四种三分之四斜视、multi-device、flat（flat-left）、flat-right和 handheld-bottom。使用 source/compose-publication.py，参数与 Cover Prompt 一致。
 
+发布合成器也支持 iPad 和 MacBook 无边框横版。MacBook 入口校验输入为 16:10 或 1728:1117，执行等比缩放、轻圆角蒙版和居中合成。预览见 [xhs-macbook-borderless.png](previews/xhs-macbook-borderless.png)。
+
 ## 几何基准
 
 - 标称机身宽、高、厚取 78.0、163.4、8.75 mm。网格以宽 1524 个内部单位建立，OBJ 导出时再除以 100。按键突出部分单独计算。[Apple 技术规格](https://support.apple.com/en-asia/148591)
