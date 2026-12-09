@@ -113,6 +113,12 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "iPad�
 
 验收时核对横版 4:3 或竖版 3:4 的构图、色彩及发布画布像素。按上传顺序命名，并在作品记录登记源壁纸、方向和背景。
 
+同组同时交付 iPhone 和 iPad 壁纸时，增加一张无边框组合内页，顺序排在单机展示之后。先传手机壁纸，再传 iPad 壁纸。手机使用 Studio-01 的无边框正面轮廓。采用左右并排布局，iPhone 居左，横版或竖版 iPad 均居右，横版组合的两台设备等高，上下边缘对齐。竖版组合的两台设备垂直居中。两幅画面互不遮挡，共用本组背景，记录两张源壁纸。
+
+```powershell
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "手机_4K.png" "iPad横屏_4K.png" --view iphone-ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "iPhone与iPad无边框组合.png"
+```
+
 ## 3. 壁纸嵌入
 
 - 使用作品组内通过验收的原始 4K 壁纸作为屏幕内容，保留原图，禁止重新生成、重绘、改变配色、拉伸、变形或添加滤镜。

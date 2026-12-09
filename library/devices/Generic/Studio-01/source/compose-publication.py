@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from io import BytesIO
 from pathlib import Path
-from PIL import Image, ImageCms, ImageDraw, ImageOps
+from PIL import Image, ImageChops, ImageCms, ImageDraw, ImageOps
 from canvas_background import BACKGROUND_HELP, create_canvas
 import lockscreen
 import iphone_duo
@@ -16,17 +16,16 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
 PROFILES={'xhs':(1080,1440),'master-3x4':(2160,2880),'master-9x16':(2160,3840)}
 IPAD_VIEW = 'ipad-borderless'
+PHONE_IPAD_VIEW = 'iphone-ipad-borderless'
 
 
-def compose_ipad_preview(source, output, background, profile):
-    master_size = PROFILES['master-3x4'] if profile == 'xhs' else PROFILES[profile]
-    canvas = create_canvas(master_size, background)
+def ipad_preview_layer(source, landscape_bounds, portrait_bounds):
     with Image.open(source) as original:
         wallpaper = ImageOps.exif_transpose(original)
         width, height = wallpaper.size
         if abs(3 * max(width, height) - 4 * min(width, height)) > 2:
             raise ValueError('iPad preview requires a 4:3 landscape or 3:4 portrait wallpaper')
-        bounds = (round(canvas.width * 0.88), round(canvas.height * 0.84))
+        bounds = landscape_bounds if width > height else portrait_bounds
         rgba = wallpaper.convert('RGBA')
         embedded_profile = wallpaper.info.get('icc_profile')
         if embedded_profile:
@@ -39,9 +38,36 @@ def compose_ipad_preview(source, output, background, profile):
         (0, 0, artwork.width - 1, artwork.height - 1),
         radius=round(min(artwork.size) * 0.025), fill=255,
     )
-    position = ((canvas.width - artwork.width) // 2, (canvas.height - artwork.height) // 2)
-    canvas.alpha_composite(Image.composite(artwork, Image.new('RGBA', artwork.size), mask), position)
-    save_publication(canvas, output, IPAD_VIEW, profile)
+    artwork.putalpha(ImageChops.multiply(artwork.getchannel('A'), mask))
+    return artwork
+
+
+def compose_ipad_preview(paths, output, view, fit, background, profile):
+    master_size = PROFILES['master-3x4'] if profile == 'xhs' else PROFILES[profile]
+    canvas = create_canvas(master_size, background)
+    width, height = canvas.size
+    if view == IPAD_VIEW:
+        bounds = (round(width * 0.88), round(height * 0.84))
+        tablet = ipad_preview_layer(paths[0], bounds, bounds)
+        canvas.alpha_composite(tablet, ((width - tablet.width) // 2, (height - tablet.height) // 2))
+    else:
+        tablet = ipad_preview_layer(paths[1], (round(width * 0.615), round(height * 0.47)),
+                                    (round(width * 0.57), round(height * 0.69)))
+        phone = m.front_device_layer(paths[:1], {'input': 0, 'view': 'front'}, fit, ['silver'],
+                                     None, True, screen_mode='wallpaper')
+        if tablet.width > tablet.height:
+            gap = round(width * 0.039)
+            phone_width = round(phone.width * tablet.height / phone.height)
+            phone = phone.resize((phone_width, tablet.height), Image.Resampling.LANCZOS)
+        else:
+            gap = round(width * 0.045)
+            phone = ImageOps.contain(phone, (round(width * 0.25), round(height * 0.6)),
+                                     Image.Resampling.LANCZOS)
+        left = (width - phone.width - gap - tablet.width) // 2
+        placements = [(phone, (left, (height - phone.height) // 2)),
+                      (tablet, (left + phone.width + gap, (height - tablet.height) // 2))]
+        m.composite_devices(canvas, placements, m.VIEWS['front-duo-borderless']['shadows'])
+    save_publication(canvas, output, view, profile)
 
 def parse_device_clock(value):
     style, *values = value.split(',')
@@ -72,17 +98,18 @@ def parse_device_clock(value):
 
 def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',**screen_options):
     paths=[Path(p) for p in wallpapers];output=Path(output)
-    if view == IPAD_VIEW:
-        if len(paths) != 1:
-            raise ValueError('iPad preview requires exactly one wallpaper')
-        if output.suffix.lower() != '.png' or output.resolve() == paths[0].resolve():
+    if view in (IPAD_VIEW, PHONE_IPAD_VIEW):
+        count = 1 if view == IPAD_VIEW else 2
+        if len(paths) != count:
+            raise ValueError(f'{view} requires {count} wallpaper(s)')
+        if output.suffix.lower() != '.png' or any(output.resolve() == path.resolve() for path in paths):
             raise ValueError('Require independent PNG output')
         if (
             device != 'studio-01' or color is not None or colors is not None
             or device_clocks is not None or screen_options.get('screen_mode', 'wallpaper') != 'wallpaper'
         ):
             raise ValueError('iPad preview uses wallpaper mode without a device, colors, or clocks')
-        return compose_ipad_preview(paths[0], output, background, profile)
+        return compose_ipad_preview(paths, output, view, fit, background, profile)
     if device not in ('studio-01', 'iphone-duo'):
         raise ValueError(f'Unknown device: {device}')
     duo = device == 'iphone-duo'
@@ -176,7 +203,7 @@ if __name__=='__main__':
     p.add_argument('wallpapers',nargs='+',type=Path)
     p.add_argument('--output',required=True,type=Path)
     p.add_argument('--device',choices=('studio-01', 'iphone-duo'),default='studio-01')
-    p.add_argument('--view',choices=(*[k for k,v in m.VIEWS.items() if not v.get('internal')], *iphone_duo.VIEWS, IPAD_VIEW),default='front')
+    p.add_argument('--view',choices=(*[k for k,v in m.VIEWS.items() if not v.get('internal')], *iphone_duo.VIEWS, IPAD_VIEW, PHONE_IPAD_VIEW),default='front')
     p.add_argument('--fit',choices=('cover','contain'),default='cover')
     p.add_argument('--background',default='#000000',help=BACKGROUND_HELP)
     p.add_argument('--profile',choices=tuple(PROFILES),default='xhs')
