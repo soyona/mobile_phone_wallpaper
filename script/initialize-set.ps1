@@ -19,6 +19,13 @@ if ($setId -cnotmatch "^[A-Z]${monthDay}$") {
     throw "setId must be a user-provided uppercase letter followed by $monthDay."
 }
 $platform = if ($m.platform) { [string]$m.platform } else { '小红书' }
+$delivery = if ($null -eq $m.delivery) { '4k' } else { [string]$m.delivery }
+$deliveryLabel = switch -CaseSensitive ($delivery) {
+    '4k' { '4K 竖屏版' }
+    '8k' { '8K 全面屏版' }
+    'dual' { '双规格（4K 竖屏版 + 8K 全面屏版）' }
+    default { throw 'delivery must be 4k, 8k, or dual.' }
+}
 $slug = switch ($platform) {
     '小红书' { 'xhs' }
     '抖音' { 'douyin' }
@@ -70,7 +77,7 @@ foreach ($item in @($m.sources)) {
 }
 if ($rows.Count -eq 0) { $rows.Add('| 无参考素材 | — | 根据原创意向创作 |') }
 
-$brief = "## 创作简报`n`n- 主题：$theme`n- 数量：$($m.count)`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())`n`n## 当前进度`n`n- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03 生成壁纸。`n`n"
+$brief = "## 创作简报`n`n- 主题：$theme`n- 数量：$($m.count)`n- 交付规格：$deliveryLabel`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())`n`n## 当前进度`n`n- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03 生成壁纸。`n`n"
 $record = $record.Replace('# [本组主题]', "# $theme").Replace('### [小红书或抖音，每次发布复制本节]', "### $platform").Replace('[作品组编号]', $setId)
 $record = [regex]::Replace($record, '(?s)## 创作简报\r?\n.*?(?=## 实际提示词)', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $brief })
 $record = [regex]::Replace($record, '(?m)(## 素材来源\r?\n\r?\n[^\n]+\n[^\n]+\n)\| \| \| \|[ \t]*\r?$', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + ($rows -join "`n") })

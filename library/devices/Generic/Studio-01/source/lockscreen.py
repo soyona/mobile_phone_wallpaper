@@ -241,10 +241,27 @@ def capture_datetime(screen_options):
             screen_options.get("date"), screen_options.get("time"))
 
 
+def side_wifi_glyph(size, connected):
+    # Draw at four times the reference size for clean curves and round caps.
+    glyph = Image.new("RGBA", (144, 144))
+    pen = ImageDraw.Draw(glyph)
+    white = (246, 251, 255, 245)
+    pen.arc((5, 4, 138, 137), 146, 394, fill=white, width=9)
+    for x in (16, 127):
+        pen.ellipse((x-4, 103, x+4, 111), fill=white)
+    if connected:
+        pen.arc((40, 48, 104, 89), 224, 316, fill=white, width=8)
+        pen.arc((50, 61, 94, 92), 223, 317, fill=white, width=7)
+        pen.ellipse((67, 84, 77, 94), fill=white)
+    for x, y in ((37, 126), (59, 137), (85, 137), (107, 126)):
+        pen.ellipse((x-5, y-5, x+5, y+5), fill=white)
+    return glyph.resize((size, size), Image.Resampling.LANCZOS)
+
+
 def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, clock_style=None,
           side_slot=False, clock_opacity=None, clock_edge_opacity=None,
           clock_font=None, clock_weight=None, status_viewport=None,
-          clock_uses_status_viewport=False, date_uses_status_viewport=False):
+          clock_uses_status_viewport=False, date_uses_status_viewport=False, layout_overrides=None):
     if screen_mode == "wallpaper":
         return screen
     if screen_mode != "lockscreen":
@@ -260,7 +277,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         raise ValueError(f"Unknown clock font: {font_name}")
     if weight not in CLOCK_WEIGHTS:
         raise ValueError(f"Unknown clock weight: {weight}")
-    layout = c["layout"]
+    layout = {**c["layout"], **(layout_overrides or {})}
     side_width = layout["sideTextMaxWidth"] if side_slot else 1
     material = dict(c["clockMaterial"])
     if clock_opacity is not None:
@@ -401,7 +418,12 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
     clock(time)
 
     status = c["statusBar"]
-    if status["enabled"]:
+    side_status = layout.get("sideStatusCenter")
+    if status["enabled"] and side_status:
+        x, y = point(side_status)
+        icon = side_wifi_glyph(max(1, round(w * .09)), status["wifi"])
+        overlay.alpha_composite(icon, (x - icon.width//2, y - icon.height//2))
+    elif status["enabled"]:
         right = status_x + round(layout["statusRight"] * status_w)
         y = status_y + round(layout["statusY"] * status_h)
         sizes = layout["statusIconSizes"]
@@ -457,7 +479,8 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
             continue
         x,y = point(location)
         r = px(layout["shortcutDiameter"]/2)
-        draw.ellipse((x-r,y-r,x+r,y+r),fill=(28,28,28,145),outline=(255,255,255,85),width=px(2))
+        fill = (255,255,255,45) if layout.get("shortcutLight") else (28,28,28,145)
+        draw.ellipse((x-r,y-r,x+r,y+r),fill=fill,outline=(255,255,255,85),width=px(2))
         def p(a,b): return x+px(a) if a>=0 else x-px(-a),y+px(b) if b>=0 else y-px(-b)
         if name=="flashlight":
             glyph = flashlight_mask((px(48), px(110)))

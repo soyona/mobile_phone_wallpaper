@@ -82,6 +82,25 @@
 
 左右方向以画面中可见的机身侧边为准。单独的正面画面内旋转和任意角度旋转暂未提供发布参数。各展示方式预览见 [README.md 的「4.3 展示方式」](README.md#43-展示方式)。
 
+### 2.2 iPhone Duo
+
+使用 `--device iphone-duo` 生成单机宣传图。默认采用闭合外屏竖向，机身颜色为 Star White（星白色），可省略 `--color`。
+
+闭合外屏竖向默认从用户的 `Downloads/Bezel-iPhone-Duo/PNG/` 读取 `iPhone Duo - Star White - Outer Closed Portrait.png`。素材放在其他位置时，将环境变量 `STUDIO01_IPHONE_DUO_BEZEL` 设为该 PNG 的本机路径。
+
+| 展示方式 | `--view` |
+| --- | --- |
+| 闭合外屏竖向 | `outer-closed-portrait` |
+| 闭合外屏横向 | `outer-closed-landscape` |
+| 全展开内屏竖向 | `inner-open-portrait` |
+| 全展开内屏横向 | `inner-open-landscape` |
+
+```powershell
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_8K.png" --device iphone-duo --view inner-open-portrait --color star-white --fit contain --profile xhs --output "01-内屏.png"
+```
+
+沿用背景、画布与锁屏参数。展开内屏使用 `--fit contain` 可保留竖版壁纸完整构图，使用 `--fit cover` 可铺满屏幕。
+
 ## 3. 壁纸嵌入
 
 - 使用作品组内通过验收的原始 4K 壁纸作为屏幕内容，保留原图，禁止重新生成、重绘、改变配色、拉伸、变形或添加滤镜。
@@ -158,7 +177,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "01_4K.
 | 3:4 高分辨率宣传母版（按需） | master-3x4 | 2160 × 2880，RGB PNG |
 | 通用 9:16 宣传母版／其他未指定比例的平台 | master-9x16 | 2160 × 3840，RGB PNG |
 
-壁纸原图仍按 Mobile Wallpaper 标准保持 2160 × 3840，9:16；不得因平台宣传图比例修改壁纸母版。小红书规格优先采用用户指定的 1080 × 1440。程序在独立 2160 × 2880 的画布按场景等比布局后缩放输出，不以拉伸或直接裁切旧宣传图代替。
+壁纸输入可用 4K 竖屏版或 8K 全面屏版成品，规格见 [README.md](README.md#交付规格)。按场景检查 `contain` 留边或 `cover` 裁切，保留壁纸母版。小红书规格优先采用用户指定的 1080 × 1440。程序在独立 2160 × 2880 的画布按场景等比布局后缩放输出，不以拉伸或直接裁切旧宣传图代替。
 
 | 验收项 | PASS 条件 |
 | --- | --- |

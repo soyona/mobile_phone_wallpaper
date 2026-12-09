@@ -1,4 +1,4 @@
-"""Platform-specific publication composition; retains independent 9:16 source assets."""
+"""Platform-specific publication composition; uses independent wallpaper source assets."""
 import argparse
 import importlib.util
 import sys
@@ -6,6 +6,7 @@ from pathlib import Path
 from PIL import Image
 from canvas_background import BACKGROUND_HELP, create_canvas
 import lockscreen
+import iphone_duo
 sys.dont_write_bytecode=True
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -41,11 +42,29 @@ def parse_device_clock(value):
                 **overrides)
 
 
-def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color='silver',colors=None,device_clocks=None,**screen_options):
+def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',**screen_options):
     paths=[Path(p) for p in wallpapers];output=Path(output)
-    if len(paths)!=m.VIEWS[view]['count']:raise ValueError(f'{view} requires {m.VIEWS[view]["count"]} wallpaper(s)')
+    if device not in ('studio-01', 'iphone-duo'):
+        raise ValueError(f'Unknown device: {device}')
+    duo = device == 'iphone-duo'
+    if duo:
+        view = 'outer-closed-portrait' if view == 'front' else view
+        color = 'star-white' if color is None else color
+        if view not in iphone_duo.VIEWS:
+            raise ValueError(f'iPhone Duo views: {", ".join(iphone_duo.VIEWS)}')
+        if colors is not None or color not in iphone_duo.COLORS:
+            raise ValueError(f'iPhone Duo --color choices: {", ".join(iphone_duo.COLORS)}')
+        count = 1
+    else:
+        if view not in m.VIEWS:
+            raise ValueError(f'Unknown Studio-01 view: {view}')
+        color = 'silver' if color is None else color
+        count = m.VIEWS[view]['count']
+    if len(paths) != count:
+        raise ValueError(f'{view} requires {count} wallpaper(s)')
     if output.suffix.lower()!='.png' or any(output.resolve()==p.resolve() for p in paths):raise ValueError('Require independent PNG output')
-    chosen=m.resolve_colors(color,colors,len(paths))
+    if duo and view == 'outer-closed-portrait' and output.resolve() == iphone_duo.official_outer_bezel_path().resolve():
+        raise ValueError('Output must be separate from the official iPhone Duo bezel')
     if device_clocks is not None:
         if len(device_clocks) != len(paths):
             raise ValueError('Supply one device clock per wallpaper in input order')
@@ -53,6 +72,14 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
             screen_options.update(device_clocks[0])
             device_clocks = None
     lockscreen.capture_datetime(screen_options)
+    if duo:
+        master_size = PROFILES['master-9x16' if profile == 'master-9x16' else 'master-3x4']
+        canvas = create_canvas(master_size, background)
+        layer = iphone_duo.render(paths[0], view, fit, color, **screen_options)
+        canvas.alpha_composite(*m.fit_publication_layer(canvas, layer, m.SC['publicationFraming']['front']))
+        save_publication(canvas, output, view, profile)
+        return
+    chosen=m.resolve_colors(color,colors,len(paths))
     if profile=='master-9x16':
         return m.compose_scene(paths,output,view,fit,background,color,colors,device_clocks,**screen_options)
     # Compose on a 2x publication master, never stretch or crop a device.
@@ -95,6 +122,10 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
         im=im.crop(bb)
         framing_key = 'front' if view == 'front' else 'flat' if view.startswith('flat') else 'angled'
         canvas.alpha_composite(*m.fit_publication_layer(canvas, im, m.SC['publicationFraming'][framing_key]))
+    save_publication(canvas, output, view, profile)
+
+
+def save_publication(canvas, output, view, profile):
     output.parent.mkdir(parents=True,exist_ok=True)
     result=canvas.convert('RGB')
     if result.size!=PROFILES[profile]:result=result.resize(PROFILES[profile],Image.Resampling.LANCZOS)
@@ -105,12 +136,13 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('wallpapers',nargs='+',type=Path)
     p.add_argument('--output',required=True,type=Path)
-    p.add_argument('--view',choices=tuple(k for k,v in m.VIEWS.items() if not v.get('internal')),default='front')
+    p.add_argument('--device',choices=('studio-01', 'iphone-duo'),default='studio-01')
+    p.add_argument('--view',choices=(*[k for k,v in m.VIEWS.items() if not v.get('internal')], *iphone_duo.VIEWS),default='front')
     p.add_argument('--fit',choices=('cover','contain'),default='cover')
     p.add_argument('--background',default='#000000',help=BACKGROUND_HELP)
     p.add_argument('--profile',choices=tuple(PROFILES),default='xhs')
     choices=p.add_mutually_exclusive_group()
-    choices.add_argument('--color',type=str.lower,choices=m.COLORS,default='silver')
+    choices.add_argument('--color',type=str.lower,choices=(*m.COLORS, *iphone_duo.COLORS))
     choices.add_argument('--colors',type=str.lower,choices=m.COLORS,nargs='+',help='Per-device colors in wallpaper input order')
     lockscreen.add_arguments(p)
     p.add_argument('--device-clock', action='append', type=parse_device_clock,
@@ -119,5 +151,10 @@ if __name__=='__main__':
     a = p.parse_args()
     if a.device_clock is not None and len(a.device_clock) != len(a.wallpapers):
         p.error('--device-clock requires one value per wallpaper in input order')
-    compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile,a.color,a.colors,
-            device_clocks=a.device_clock,**lockscreen.options(a))
+    if a.device == 'studio-01' and a.color is not None and a.color not in m.COLORS:
+        p.error(f'Studio-01 --color choices: {", ".join(m.COLORS)}')
+    try:
+        compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile,a.color,a.colors,
+                device_clocks=a.device_clock,device=a.device,**lockscreen.options(a))
+    except ValueError as error:
+        p.error(str(error))
