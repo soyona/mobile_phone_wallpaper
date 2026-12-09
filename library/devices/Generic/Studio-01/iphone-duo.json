@@ -23,18 +23,17 @@
   "outerLockscreen": {
     "accountLeft": [0.865, 0.212],
     "accountMaxWidth": 0.12,
-    "dateCenter": [0.423, 0.078],
-    "dateFont": 58,
-    "dateMaxWidth": 0.70,
-    "timeCenter": [0.423, 0.242],
-    "clockHeight": 0.257,
-    "clockReferenceWidth": 0.56,
-    "clockMaxWidth": 0.70,
+    "dateCenter": [0.424, 0.075],
+    "timeCenter": [0.419, 0.163],
+    "clockReferenceWidth": 0.49,
+    "clockMaxWidth": 0.50,
     "shortcutCenters": [[0.895, 0.813], [0.895, 0.913]],
-    "shortcutDiameter": 138,
+    "shortcutDiameter": 149,
+    "shortcutGlyphScale": 0.72,
     "shortcutLight": true,
+    "statusBarEnabled": false,
     "sideStatusCenter": [0.895, 0.158],
-    "homeIndicator": {"centerY": 0.983, "width": 0.36, "height": 0.008}
+    "homeIndicator": {"centerY": 0.982, "width": 0.36, "height": 0.008, "foreground": "#F5FAFF"}
   },
   "colors": {
     "star-white": ["#b3b5b7", "#f3f1ed", "#dbdad7"]

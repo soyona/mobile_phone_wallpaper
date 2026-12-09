@@ -272,7 +272,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "01_4K.
 ## 锁屏显示（Studio-01）
 
 - 默认 `--screen-mode wallpaper`，显示纯壁纸。选择 `--screen-mode lockscreen` 后画面包含日期、时间、状态栏、两个快捷按钮和底部手势指示条，左上角默认留空。
-- 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。阶段 05 及其重渲染统一使用设备配置中的固定日期和时间，省略 `--date`、`--time`。Studio-01 的锁屏应显示 `Dec 26 · less Beijing` 和 `22:00`，与制作日期无关。逐张检查锁屏效果，多机图逐屏检查。独立调用可用 `--account`、`--date`、`--time` 指定对应内容，`--date` 会替换整行。布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
+- 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。阶段 05 及其重渲染统一使用设备配置中的固定日期和时间，省略 `--date`、`--time`。Studio-01 的锁屏应显示 `Dec 26` 和 `22:00`，与制作日期无关。逐张检查锁屏效果，多机图逐屏检查。独立调用可用 `--account`、`--date`、`--time` 指定对应内容，`--date` 会替换整行。布局、字体要求与专项验证见 [Studio-01 README](library/devices/Generic/Studio-01/README.md)。
 - 用 `--clock-font` 选择 `sans`（无衬线）、`stencil`（断笔无衬线）或 `classic`（经典衬线，默认）。用 `--clock-weight` 选择 `regular`（基准，默认）或 `semibold`（加粗）。字形和字重均可搭配实色或玻璃材质。
 - 平台合成入口支持 `--device-clock solid[,opacity]` 或 `--device-clock glass[,fill[,edge]]`，可在末尾追加 `,font=字形` 和 `,weight=字重`。这些参数取值为 0–1，省略时使用设备配置值。Solid 的 `opacity` 控制实色填充不透明度。Glass 是玻璃材质，`fill` 控制玻璃内部的着色强度，`edge` 控制边缘高光的不透明度。Glass 的 `fill=0` 呈近透明玻璃，保留微弱底色。`fill=1` 呈着色更明显的半透玻璃，背景仍可透出。为每张输入壁纸传一次，按壁纸输入顺序指定。逐屏参数覆盖对应的全局设置，省略的字形和字重沿用全局设置。
 - 为同一张壁纸对比两组时钟设置。清晰留白可先试玻璃和基准字重，纹理密集时试实色和加粗。检查发布尺寸和缩略图的读时效果、画面焦点、开孔安全区、组合图各屏及手持遮挡。同一壁纸的多视角默认沿用选定设置，必要时按场景调整。在作品组记录实际屏幕模式、字形、字重、材质、透明度、账号、日期和时间。

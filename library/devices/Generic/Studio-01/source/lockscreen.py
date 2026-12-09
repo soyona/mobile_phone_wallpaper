@@ -227,9 +227,6 @@ def options(args):
 def resolve_datetime(date, time):
     if date is None:
         date = CONFIG["defaultDate"]
-        suffix = CONFIG.get("dateSuffix", "")
-        if suffix:
-            date = f"{date} · {suffix}"
     if time is None:
         time = CONFIG["defaultTime"]
     return date, time
@@ -418,12 +415,13 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
     clock(time)
 
     status = c["statusBar"]
+    status_enabled = layout.get("statusBarEnabled", status["enabled"])
     side_status = layout.get("sideStatusCenter")
-    if status["enabled"] and side_status:
+    if status_enabled and side_status:
         x, y = point(side_status)
         icon = side_wifi_glyph(max(1, round(w * .09)), status["wifi"])
         overlay.alpha_composite(icon, (x - icon.width//2, y - icon.height//2))
-    elif status["enabled"]:
+    elif status_enabled:
         right = status_x + round(layout["statusRight"] * status_w)
         y = status_y + round(layout["statusY"] * status_h)
         sizes = layout["statusIconSizes"]
@@ -474,6 +472,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
             icon.paste(fill, (0,0), ImageChops.multiply(icon.getchannel("A"), fill.getchannel("A")))
         place(icon,"battery",x)
 
+    glyph_scale = layout.get("shortcutGlyphScale", 1)
     for name, location in zip(("flashlight","camera"),layout["shortcutCenters"]):
         if not c["shortcuts"][name]:
             continue
@@ -481,13 +480,17 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         r = px(layout["shortcutDiameter"]/2)
         fill = (255,255,255,45) if layout.get("shortcutLight") else (28,28,28,145)
         draw.ellipse((x-r,y-r,x+r,y+r),fill=fill,outline=(255,255,255,85),width=px(2))
-        def p(a,b): return x+px(a) if a>=0 else x-px(-a),y+px(b) if b>=0 else y-px(-b)
+        def p(a, b):
+            dx = px(abs(a) * glyph_scale)
+            dy = px(abs(b) * glyph_scale)
+            return x + (dx if a >= 0 else -dx), y + (dy if b >= 0 else -dy)
+
         if name=="flashlight":
-            glyph = flashlight_mask((px(48), px(110)))
+            glyph = flashlight_mask((px(48 * glyph_scale), px(110 * glyph_scale)))
             composite(glyph, (x-glyph.width//2, y-glyph.height//2), "#F4F4F4")
         else:
-            draw.rounded_rectangle((*p(-49,-29),*p(49,36)),radius=px(12),fill="white")
-            draw.rounded_rectangle((*p(-25,-43),*p(12,-22)),radius=px(5),fill="white")
+            draw.rounded_rectangle((*p(-49,-29),*p(49,36)),radius=px(12 * glyph_scale),fill="white")
+            draw.rounded_rectangle((*p(-25,-43),*p(12,-22)),radius=px(5 * glyph_scale),fill="white")
             draw.ellipse((*p(-22,-20),*p(22,24)),fill="#30343B")
             draw.ellipse((*p(-9,-7),*p(9,11)),fill="white")
             draw.ellipse((*p(25,-18),*p(34,-9)),fill="#30343B")
@@ -497,5 +500,5 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
     half_width = round(w*home["width"]/2)
     half_height = max(1, round(h*home["height"]/2))
     box = (x-half_width, y-half_height, x+half_width, y+half_height)
-    draw.rounded_rectangle(box, radius=half_height, fill=color(box))
+    draw.rounded_rectangle(box, radius=half_height, fill=home.get("foreground") or color(box))
     return Image.alpha_composite(base,overlay).convert("RGB")

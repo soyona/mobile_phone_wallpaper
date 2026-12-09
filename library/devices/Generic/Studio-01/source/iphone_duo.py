@@ -209,8 +209,6 @@ def render(path, view, fit, color, **screen_options):
     screen.alpha_composite(wallpaper, ((screen.width - wallpaper.width) // 2,
                                        (screen.height - wallpaper.height) // 2))
     if view == 'outer-closed-portrait':
-        if screen_options.get('clock_font') is None:
-            screen_options['clock_font'] = 'sans'
         screen_options['layout_overrides'] = CONFIG['outerLockscreen']
     screen = lockscreen.apply(screen, **screen_options)
     if view == 'outer-closed-portrait':

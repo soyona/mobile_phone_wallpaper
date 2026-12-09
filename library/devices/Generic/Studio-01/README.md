@@ -140,4 +140,4 @@ python source/compose-scenes.py --build-assets
 
 外屏画面按官方 1398 × 2034 像素的矩形规格等比合成。独立绘制的外屏横向几何参考 [Apple 工程尺寸图](https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-duo.pdf) 和官方正视 PNG。
 
-闭合外屏竖向锁屏按官方展示截图单独布局。日期和高窄时钟位于左侧，状态图标与两个快捷键沿右侧纵向排列。默认使用无衬线时钟，仍可通过锁屏参数指定字体、日期和时间。
+闭合外屏竖向的时间和日期沿用 Studio-01 正面锁屏的默认内容和字体。日期位置、时钟位置与宽度按 Duo 闭合外屏参考图校准，日期按文字的自然比例排版。可通过锁屏参数指定字体、日期和时间。手电筒、相机快捷键沿右侧纵向排列，右上角状态区隐藏。
