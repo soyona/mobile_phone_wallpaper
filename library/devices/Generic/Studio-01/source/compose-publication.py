@@ -18,7 +18,10 @@ PROFILES={'xhs':(1080,1440),'master-3x4':(2160,2880),'master-9x16':(2160,3840)}
 IPAD_VIEW = 'ipad-borderless'
 PHONE_IPAD_VIEW = 'iphone-ipad-borderless'
 MACBOOK_VIEW = 'macbook-borderless'
-WALLPAPER_VIEWS = (IPAD_VIEW, PHONE_IPAD_VIEW, MACBOOK_VIEW)
+MACBOOK_PHONE_IPAD_VIEW = 'macbook-iphone-ipad-borderless'
+WALLPAPER_VIEWS = {
+    IPAD_VIEW: 1, PHONE_IPAD_VIEW: 2, MACBOOK_VIEW: 1, MACBOOK_PHONE_IPAD_VIEW: 3,
+}
 
 
 def borderless_preview_layer(source, landscape_bounds, portrait_bounds=None):
@@ -47,11 +50,37 @@ def borderless_preview_layer(source, landscape_bounds, portrait_bounds=None):
     return artwork
 
 
+def compose_macbook_phone_ipad(canvas, paths, fit):
+    width, height = canvas.size
+    laptop = borderless_preview_layer(paths[0], (round(width * 0.86), round(height * 0.41)))
+    tablet = borderless_preview_layer(
+        paths[2], (round(width * 0.59), round(height * 0.36)),
+        (round(width * 0.48), round(height * 0.36)),
+    )
+    phone = m.front_device_layer(paths[1:2], {'input': 0, 'view': 'front'}, fit, ['silver'],
+                                 None, True, screen_mode='wallpaper')
+    phone = phone.crop(phone.getchannel('A').getbbox())
+    phone = ImageOps.contain(phone, (round(width * 0.23), tablet.height), Image.Resampling.LANCZOS)
+    row_gap = round(width * 0.05)
+    top = (height - laptop.height - row_gap - tablet.height) // 2
+    lower_top = top + laptop.height + row_gap
+    left = (width - laptop.width) // 2
+    right = left + laptop.width
+    placements = [
+        (laptop, (left, top)),
+        (phone, (left, lower_top + (tablet.height - phone.height) // 2)),
+        (tablet, (right - tablet.width, lower_top)),
+    ]
+    m.composite_devices(canvas, placements, m.VIEWS['front-duo-borderless']['shadows'])
+
+
 def compose_borderless_preview(paths, output, view, fit, background, profile):
     master_size = PROFILES['master-3x4'] if profile == 'xhs' else PROFILES[profile]
     canvas = create_canvas(master_size, background)
     width, height = canvas.size
-    if view != PHONE_IPAD_VIEW:
+    if view == MACBOOK_PHONE_IPAD_VIEW:
+        compose_macbook_phone_ipad(canvas, paths, fit)
+    elif view != PHONE_IPAD_VIEW:
         bounds = (round(width * 0.88), round(height * 0.84))
         artwork = borderless_preview_layer(paths[0], bounds, bounds if view == IPAD_VIEW else None)
         canvas.alpha_composite(artwork, ((width - artwork.width) // 2, (height - artwork.height) // 2))
@@ -104,7 +133,7 @@ def parse_device_clock(value):
 def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',**screen_options):
     paths=[Path(p) for p in wallpapers];output=Path(output)
     if view in WALLPAPER_VIEWS:
-        count = 2 if view == PHONE_IPAD_VIEW else 1
+        count = WALLPAPER_VIEWS[view]
         if len(paths) != count:
             raise ValueError(f'{view} requires {count} wallpaper(s)')
         if output.suffix.lower() != '.png' or any(output.resolve() == path.resolve() for path in paths):

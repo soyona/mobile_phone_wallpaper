@@ -127,6 +127,16 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "手机
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "桌面_MacBook_4K.png" --view macbook-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "MacBook无边框.png"
 ```
 
+### 2.5 MacBook、iPhone 与 iPad 无边框组合
+
+默认出图条件和排列顺序见 [阶段 05](Workflow.md#05设计并制作样机宣传图)。
+
+按 MacBook、iPhone 通用版、iPad 的顺序传入三张已验收的壁纸。MacBook 居上，左下的 iPhone 与 MacBook 左边缘对齐，右下的横版或竖版 iPad 与 MacBook 右边缘对齐。三台设备均以无边框正面展示纯壁纸，共用本组背景。小红书输出为 1080 × 1440 RGB PNG，在作品记录中关联三个成品。
+
+```powershell
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "桌面_MacBook_4K.png" "手机_4K.png" "iPad横屏_4K.png" --view macbook-iphone-ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "MacBook-iPhone-iPad无边框组合.png"
+```
+
 ## 3. 壁纸嵌入
 
 - 使用作品组内对应设备且通过验收的壁纸成品作为屏幕内容，保留原图，禁止重新生成、重绘、改变配色、拉伸、变形或添加滤镜。

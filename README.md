@@ -12,8 +12,8 @@
 ```text
 启动壁纸制作工作流。
 数量：[张数]
-目标设备：[必填，如 iPhone 通用版、iPad 横版、MacBook 横版]
-交付规格：[逐设备填写，如 iPhone 4K、iPad 8K、MacBook 3840 × 2400]
+目标设备：[默认四项，或填写指定设备]
+交付规格：[可逐设备指定，默认 4K]
 参考素材：.tmp/参考图.jpg、.tmp/prompt.md
 发布平台：小红书
 
@@ -21,7 +21,7 @@
 需要人工确认的阶段暂停，其余阶段自动推进。
 ```
 
-目标设备须在创作简报中确认，随后确定比例、像素与默认宣传图张数。iPhone Duo 请注明闭合外屏、展开内屏或两者。手机或 iPad 省略档位时采用该设备 4K。可选尺寸见[交付规格](#交付规格)，完整流程见 [Workflow.md](Workflow.md)。
+默认交付 iPhone 通用版、iPhone Duo 闭合外屏、iPad 横版和 MacBook 通用横版，单作品默认出 6 张宣传图。可指定部分设备，由创作简报确认实际规格和宣传图张数。可选尺寸见[交付规格](#交付规格)，出图规则见 [Workflow.md](Workflow.md#05设计并制作样机宣传图)。
 
 ## 2. 核心能力
 
@@ -92,6 +92,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 | iPad 无边框单机 | 完整展示 4:3 横版壁纸 | `--view ipad-borderless` |
 | iPhone＋iPad 无边框组合 | iPhone 居左，横版 iPad 居右，等高并排 | `--view iphone-ipad-borderless` |
 | MacBook 无边框单机 | 完整展示 16:10 通用版或 1728:1117 的 MacBook Pro 16 英寸专用版 | `--view macbook-borderless` |
+| MacBook＋iPhone＋iPad 无边框组合 | MacBook 居上，iPhone 左下，iPad 右下 | `--view macbook-iphone-ipad-borderless` |
 
 | iPad 横版无边框单机 | iPhone＋横版 iPad 无边框组合 |
 | :---: | :---: |
@@ -102,6 +103,10 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 ![MacBook 横版无边框预览](library/devices/Generic/Studio-01/previews/xhs-macbook-borderless.png)
 
 调用示例见 [MacBook 无边框宣传图](Cover%20Prompt.md#24-macbook-无边框宣传图)。
+
+![MacBook、iPhone、iPad 无边框组合预览](library/devices/Generic/Studio-01/previews/xhs-macbook-iphone-ipad-borderless.png)
+
+调用示例见 [MacBook、iPhone 与 iPad 无边框组合](Cover%20Prompt.md#25-macbookiphone-与-ipad-无边框组合)。
 
 #### 正面单机与双机
 
@@ -264,9 +269,9 @@ python script/export-wallpaper.py 横屏原图.png --target ipad-landscape --del
 | `8k` | 4320 × 9360（9:19.5） | 8192 × 6144（4:3） | 3840 × 2400（16:10） |
 | `dual` | 上述两种手机尺寸 | 上述两种 iPad 尺寸 | 3840 × 2400（16:10） |
 
-为同一主题分别准备三种画幅的原图，再按各设备命令导出。单作品的 iPhone 通用版三端默认交付四张宣传图，见 [制作样机宣传图](Workflow.md#05设计并制作样机宣传图)。
+为同一主题分别准备各画幅的原图，再按各设备命令导出。宣传图按 [阶段 05](Workflow.md#05设计并制作样机宣传图) 生成。
 
-iPhone Duo 可加入同一组，按下节的对应画幅导出和登记。发布文案只列实际交付的外屏或内屏规格。单作品的 Duo＋iPad＋MacBook 默认出三张宣传图。
+iPhone Duo 按下节的对应画幅导出和登记。发布文案只列实际交付的外屏或内屏规格。
 
 ### iPhone Duo 专用壁纸
 

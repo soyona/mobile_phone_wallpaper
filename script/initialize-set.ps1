@@ -83,7 +83,10 @@ $publicationCount = 0
 if ($seen.Contains('standard')) { $publicationCount += 2 * $m.count }
 if ($seen.Contains('iphone-duo-outer') -or $seen.Contains('iphone-duo-inner')) { $publicationCount += $m.count }
 if ($seen.Contains('ipad-landscape')) { $publicationCount++ }
-if ($seen.Contains('macbook-landscape') -or $seen.Contains('macbook-pro-16')) { $publicationCount++ }
+if ($seen.Contains('macbook-landscape') -or $seen.Contains('macbook-pro-16')) {
+    $publicationCount++
+    if ($seen.Contains('standard') -and $seen.Contains('ipad-landscape')) { $publicationCount++ }
+}
 $slug = switch ($platform) {
     '小红书' { 'xhs' }
     '抖音' { 'douyin' }
