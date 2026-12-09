@@ -107,7 +107,7 @@ python source/compose-scenes.py --build-assets
 
 适用于全部颜色和已支持场景，包括 `master-9x16`、`master-3x4`、`xhs`。预览位于 `previews/lockscreen-*.png`；运行 `python source/verify-lockscreen.py` 验证锁屏及场景兼容性。原始壁纸、屏幕蒙版和预渲染资产不变。
 
-合成入口会在每张锁屏输出开始时从 `lockscreen.json` 读取 `defaultDate`、`dateSuffix` 和 `defaultTime`，将同一组值传给各屏幕图层。日期采用英文月日格式，通过间隔点追加后缀。传入 `--date` 时，日期整行按传入值显示。传入 `--time` 时，时钟显示指定时间。
+合成入口会在每张锁屏输出开始时从 `lockscreen.json` 读取 `defaultDate` 和 `defaultTime`，将同一组值传给各屏幕图层。日期采用英文月日格式。传入 `--date` 时，日期整行按传入值显示。传入 `--time` 时，时钟显示指定时间。
 
 ### 状态栏布局参考
 

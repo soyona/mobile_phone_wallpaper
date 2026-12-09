@@ -61,7 +61,7 @@
 | 多机透视边框与蒙版 | `scenes/fan-left/`、`scenes/fan-right/` |
 
 - **机身颜色**：`Silver`（银色，默认）、`Black`（黑色）、`Glacier`（冰川蓝）、`Burgundy`（酒红色）。统一颜色用 `--color`，逐台配色用 `--colors`，顺序与壁纸输入一致。
-- **屏幕显示**：`wallpaper`（纯壁纸，默认）和 `lockscreen`（锁屏）。锁屏默认显示生成时的本地日期和 `22:00`，可组合时钟字形、字重、材质和透明度。详见[锁屏显示](#锁屏显示studio-01)。
+- **屏幕显示**：`wallpaper`（纯壁纸，默认）和 `lockscreen`（锁屏）。锁屏默认使用设备配置的日期和时间，可组合时钟字形、字重、材质和透明度。详见[锁屏显示](#锁屏显示studio-01)。
 - **合成与交付**：支持等比填充 `cover` 和完整适配 `contain`，默认使用 `pre-rendered`，可按需使用 `studio-3d` 重渲。输出支持 `xhs`、`master-3x4`、`master-9x16`，尺寸与验收见第 5 节。资产内部几何以 `device.json` 为准。
 
 | 视角／场景 | 参数标识 | 可用方式及特点 |
