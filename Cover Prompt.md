@@ -86,7 +86,7 @@
 
 使用 `--device iphone-duo` 生成单机宣传图。每件作品默认一张闭合外屏竖向正面有框纯壁纸图，机身颜色为 Star White（星白色），可省略 `--color`。优先使用对应外屏成品；只有内屏成品时用 `--fit contain` 完整显示并记录来源。展开内屏等视角按需追加。
 
-开始合成前检查闭合外屏边框 PNG 可读。默认路径为用户的 `Downloads/Bezel-iPhone-Duo/PNG/iPhone Duo - Star White - Outer Closed Portrait.png`。素材放在其他位置时，将环境变量 `STUDIO01_IPHONE_DUO_BEZEL` 设为该 PNG 的本机路径。
+开始合成前按 [官方边框安装说明](library/devices/Apple/iPhone-Duo/README.md) 检查项目内的闭合外屏 PNG。使用其他本机副本时，可用 `STUDIO01_IPHONE_DUO_BEZEL` 指定文件路径。
 
 | 展示方式 | `--view` |
 | --- | --- |

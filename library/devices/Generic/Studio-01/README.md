@@ -130,10 +130,14 @@ python source/compose-scenes.py --build-assets
 - 快速重建：`python source/verify-camera.py --rebuild`；验收：`python source/verify-camera.py`。检查图：`previews/camera-detail.png`、`previews/camera-lockscreen.png`。
 ## iPhone Duo 样机
 
-平台合成入口支持 `--device iphone-duo`。闭合外屏竖向从本机读取 Apple 星白色正视 PNG，按透明开口嵌入壁纸，并在原尺寸画布保留开口外的 RGBA 像素。闭合外屏横向和全展开内屏由程序独立绘制，参数见 `iphone-duo.json`。
+![星白色闭合外屏竖向宣传图，使用官方边框合成](previews/xhs-iphone-duo-outer-closed-portrait.png)
+
+平台合成入口支持 `--device iphone-duo`。几何与机身配置见 [iphone-duo.json](iphone-duo.json)，渲染实现见 [iphone_duo.py](source/iphone_duo.py)。
+
+闭合外屏竖向读取[本地安装的 Apple 星白色正视 PNG](../../Apple/iPhone-Duo/README.md)，按透明开口嵌入壁纸，并在原尺寸画布保留开口外的 RGBA 像素。闭合外屏横向和全展开内屏由程序独立绘制。
 
 校验时在参考图原始坐标中比较机身、屏幕及开孔轮廓，再检查 3:4 成品中的设备完整性与壁纸裁切。展开内屏可用 `--fit contain` 保留竖版壁纸的完整构图。
 
-外屏画面按官方 1398 × 2034 像素的矩形规格等比合成。独立绘制的外屏横向几何参考 [Apple 工程尺寸图](https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-duo.pdf) 和官方正视 PNG。仓库设备预览展示独立绘制样机。
+外屏画面按官方 1398 × 2034 像素的矩形规格等比合成。独立绘制的外屏横向几何参考 [Apple 工程尺寸图](https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-duo.pdf) 和官方正视 PNG。
 
 闭合外屏竖向锁屏按官方展示截图单独布局。日期和高窄时钟位于左侧，状态图标与两个快捷键沿右侧纵向排列。默认使用无衬线时钟，仍可通过锁屏参数指定字体、日期和时间。

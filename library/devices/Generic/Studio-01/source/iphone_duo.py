@@ -15,12 +15,12 @@ VIEWS = {
     'inner-open-landscape': ('inner-open-portrait', 90),
 }
 COLORS = CONFIG['colors']
-OFFICIAL_BEZEL = 'iPhone Duo - Star White - Outer Closed Portrait.png'
+LOCAL_BEZEL = Path(__file__).resolve().parents[3] / 'Apple' / 'iPhone-Duo' / 'official' / 'outer-closed-portrait-star-white.png'
 
 
 def official_outer_bezel_path():
-    default = Path.home() / 'Downloads' / 'Bezel-iPhone-Duo' / 'PNG' / OFFICIAL_BEZEL
-    return Path(os.environ.get('STUDIO01_IPHONE_DUO_BEZEL', default))
+    override = os.environ.get('STUDIO01_IPHONE_DUO_BEZEL')
+    return Path(override).expanduser() if override else LOCAL_BEZEL
 
 
 def load_official_outer_bezel():
@@ -31,7 +31,10 @@ def load_official_outer_bezel():
                 raise ValueError(f'iPhone Duo bezel must be a PNG: {path}')
             return image.convert('RGBA')
     except FileNotFoundError as error:
-        raise ValueError(f'Missing iPhone Duo bezel: {path}. Set STUDIO01_IPHONE_DUO_BEZEL to the official PNG.') from error
+        raise ValueError(
+            f'Missing local iPhone Duo bezel: {path}. See '
+            'library/devices/Apple/iPhone-Duo/README.md, or set STUDIO01_IPHONE_DUO_BEZEL to the official PNG.'
+        ) from error
 
 
 def official_screen_mask(bezel, geometry):

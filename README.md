@@ -50,9 +50,9 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 ## 4. 设备样机宣传图
 
-合成入口可通过 `--device iphone-duo` 选择 iPhone Duo 样机，提供 Star White（星白色），支持闭合外屏、展开内屏及横竖展示。查看 [iPhone Duo 调用方式](Cover%20Prompt.md#22-iphone-duo)。
+合成入口可通过 `--device iphone-duo` 选择 iPhone Duo 样机，提供 Star White（星白色），支持闭合外屏、展开内屏及横竖展示。默认闭合外屏竖向宣传图需要 [安装官方边框](library/devices/Apple/iPhone-Duo/README.md)。查看 [iPhone Duo 调用方式](Cover%20Prompt.md#22-iphone-duo)。
 
-![iPhone Duo 独立绘制样机参考，含闭合外屏与展开内屏](library/devices/Generic/Studio-01/previews/iphone-duo.png)
+![iPhone Duo 星白色闭合外屏竖向宣传图](library/devices/Generic/Studio-01/previews/xhs-iphone-duo-outer-closed-portrait.png)
 
 默认使用原创通用设备 **Studio-01**，通过已验收的设备边框、屏幕蒙版及三维场景进行确定性合成，无需重新生成设备或壁纸。
 
