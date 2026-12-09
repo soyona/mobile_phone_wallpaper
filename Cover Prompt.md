@@ -96,10 +96,22 @@
 | 全展开内屏横向 | `inner-open-landscape` |
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_8K.png" --device iphone-duo --view inner-open-portrait --color star-white --fit contain --profile xhs --output "01-内屏.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_Duo内屏_8K.png" --device iphone-duo --view inner-open-portrait --color star-white --fit contain --profile xhs --output "01-内屏.png"
 ```
 
+竖向宣传图优先选用对应内屏或外屏的 [iPhone Duo 专用壁纸](README.md#iphone-duo-专用壁纸)。横向视图如需铺满，使用按横向画幅构图的原图。
+
 沿用背景、画布与锁屏参数。展开内屏使用 `--fit contain` 可保留竖版壁纸完整构图，使用 `--fit cover` 可铺满屏幕。
+
+### 2.3 iPad 无边框宣传图
+
+作品组交付 iPad 壁纸时，在小红书上传序列中增加一张 iPad 无边框展示图。选一张已验收的 iPad 横版或竖版成品，优先采用 4K，只有 8K 时直接使用 8K。将原画幅等比例居中放入 1080 × 1440 画布，沿用本组背景。画面采用轻微圆角，展示纯壁纸。
+
+```powershell
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "iPad横屏_4K.png" --view ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "iPad无边框.png"
+```
+
+验收时核对横版 4:3 或竖版 3:4 的构图、色彩及发布画布像素。按上传顺序命名，并在作品记录登记源壁纸、方向和背景。
 
 ## 3. 壁纸嵌入
 

@@ -12,7 +12,7 @@
 ```text
 启动壁纸制作工作流。
 数量：[张数]
-交付规格：[4K／8K／双规格，可省略]
+交付规格：[4K／8K／双规格，可加 iPhone Duo 外屏／内屏／内外屏，可省略]
 参考素材：.tmp/参考图.jpg、.tmp/prompt.md
 发布平台：小红书
 
@@ -163,7 +163,45 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 按手机型号选择。忘记型号时，可在 iPhone 的「设置 → 通用 → 关于本机」查看「机型名称」。机型依据见 [Apple 官方机型比较](https://www.apple.com/tw/iphone/compare/)；8K 全面屏版是项目对 4320 × 9360 规格的名称。
 
-启动时填写「交付规格：8K」或「交付规格：双规格」即可选择。两种规格均检查主体完整性、锁屏安全区、色彩、清晰度和伪影。宣传图还须检查设备几何、屏幕适配及壁纸保真。
+### iPad 横屏与竖屏壁纸
+
+| 方向 | 比例（宽:高） | 4K PNG | 8K PNG |
+| --- | --- | --- | --- |
+| 横屏 | 4:3 | 4096 × 3072 | 8192 × 6144 |
+| 竖屏 | 3:4 | 3072 × 4096 | 6144 × 8192 |
+
+启动时注明「iPad 横屏 4K」或「iPad 竖屏双规格」。建组清单的 `wallpaperTarget` 填 `ipad-landscape` 或 `ipad-portrait`，`delivery` 填 `4k`、`8k` 或 `dual`。横版和竖版按各自画幅制作原图，同一方向的两档分辨率共用构图。
+
+```powershell
+python script/export-wallpaper.py 横屏原图.png --target ipad-landscape --delivery dual --output-dir .tmp/作品组编号
+python script/export-wallpaper.py 竖屏原图.png --target ipad-portrait --delivery dual --output-dir .tmp/作品组编号
+```
+
+小红书文案按实际交付列出方向、4K／8K、像素及比例。注明 iPad Pro／Air 13 英寸接近原屏比例，iPad Pro／Air 11 英寸、iPad（A16）和 iPad mini 铺满时可能裁切画面边缘。以对应方向的锁屏预览检查主体和时间遮挡。参见 [Apple 机型比较](https://www.apple.com/ipad/compare/)。
+
+宣传图可增加一张 iPad 无边框展示图，保留原横版或竖版构图。见 [iPad 无边框宣传图](Cover%20Prompt.md#23-ipad-无边框宣传图)。
+
+### iPhone Duo 专用壁纸
+
+| 使用场景 | 竖向比例（宽:高） | 4K PNG | 8K PNG |
+| --- | --- | --- | --- |
+| iPhone Duo 闭合外屏 | 233:339 | 2796 × 4068（`_Duo外屏_4K.png`） | 5592 × 8136（`_Duo外屏_8K.png`） |
+| iPhone Duo 展开内屏 | 313:445 | 2817 × 4005（`_Duo内屏_4K.png`） | 5634 × 8010（`_Duo内屏_8K.png`） |
+
+按 [Apple 屏幕原生比例](https://www.apple.com/tw/iphone-duo/specs/) 等比交付。专用版以长边至少 3840 像素作为 4K 基准，8K 将宽高各翻倍。
+
+启动时可填写「交付规格：iPhone Duo 内外屏双规格」，每张作品交付四份 PNG。也可单选外屏或内屏、4K 或 8K。建组清单沿用 `delivery` 的 `4k`、`8k`、`dual`，另填 `wallpaperTarget` 为 `iphone-duo`（内外屏）、`iphone-duo-outer` 或 `iphone-duo-inner`；省略时按通用规格处理。
+
+用已确认对应构图的原图分别导出，`--delivery dual` 生成该屏幕的两种尺寸候选。
+
+```powershell
+python script/export-wallpaper.py 外屏原图.png --target iphone-duo-outer --delivery dual --output-dir .tmp/作品组编号
+python script/export-wallpaper.py 内屏原图.png --target iphone-duo-inner --delivery dual --output-dir .tmp/作品组编号
+```
+
+分别预检两个屏幕的主体构图与锁屏安全区。小红书文案按实际交付列出「iPhone Duo 闭合外屏」或「iPhone Duo 展开内屏」，逐项写明 4K／8K、像素和比例。
+
+通用版仍可填写「交付规格：8K」或「交付规格：双规格」。成品均检查主体完整性、锁屏安全区、色彩、清晰度和伪影。宣传图还须检查设备几何、屏幕适配及壁纸保真。
 
 详细验收要求参见 [AGENTS.md](AGENTS.md)、[壁纸提示词模板](Mobile%20Wallpaper%20Prompt_cn.md)及 [宣传图生成规范](Cover%20Prompt.md)。
 

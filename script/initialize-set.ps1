@@ -26,6 +26,20 @@ $deliveryLabel = switch -CaseSensitive ($delivery) {
     'dual' { '双规格（4K 竖屏版 + 8K 全面屏版）' }
     default { throw 'delivery must be 4k, 8k, or dual.' }
 }
+$wallpaperTarget = if ($null -eq $m.wallpaperTarget) { 'standard' } else { [string]$m.wallpaperTarget }
+$targetLabel = switch -CaseSensitive ($wallpaperTarget) {
+    'standard' { '' }
+    'iphone-duo' { 'iPhone Duo 内外屏' }
+    'iphone-duo-outer' { 'iPhone Duo 外屏' }
+    'iphone-duo-inner' { 'iPhone Duo 内屏' }
+    'ipad-landscape' { 'iPad 横屏（4:3）' }
+    'ipad-portrait' { 'iPad 竖屏（3:4）' }
+    default { throw 'wallpaperTarget must be standard, iphone-duo, iphone-duo-outer, iphone-duo-inner, ipad-landscape, or ipad-portrait.' }
+}
+if ($targetLabel) {
+    $tierLabel = if ($delivery -eq 'dual') { '4K + 8K' } else { $delivery.ToUpperInvariant() }
+    $deliveryLabel = "$targetLabel · $tierLabel"
+}
 $slug = switch ($platform) {
     '小红书' { 'xhs' }
     '抖音' { 'douyin' }
