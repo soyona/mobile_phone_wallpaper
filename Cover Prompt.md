@@ -105,7 +105,7 @@
 
 默认以主壁纸的正面单机锁屏图作为首图 `01-封面.png`，并用该图检验视觉效果。双机并排和三机组合按需用作内页。有明确取舍时，用同一构图对比少量背景候选。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，锁屏信息应可读；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准，最终背景按实际画面定稿。
 
-整组以一致的色温和明暗关系维持辨识度。首图优先保证缩略图辨识，详情图可按壁纸氛围和展示视角微调。同一对纯壁纸与锁屏单机图沿用同一背景、机身颜色和展示布局。记录各图选定的背景参数、视角、机身颜色及组合图各位置对应的壁纸和机身颜色，便于复现。
+整组以一致的色温和明暗关系维持辨识度。首图优先保证缩略图辨识，详情图可按壁纸氛围和展示视角微调。同一张壁纸的无边框正面单机纯壁纸图和正面单机锁屏图共用背景，按各自轮廓调整构图。近直立斜视锁屏图优先沿用封面背景。记录各图选定的背景参数、视角、机身颜色及组合图各位置对应的壁纸和机身颜色，便于复现。
 
 保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。机身外背景按调用参数设置，屏幕内使用本组壁纸。锁屏模式允许指定屏幕内信息；其余区域无文字、Logo、水印及无关装饰。
 
@@ -130,7 +130,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图
 
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo-borderless --background white-soft-light --screen-mode lockscreen --output "无边框双机内页.png"
 
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front-borderless --background white-soft-light --screen-mode lockscreen --output "无框单张正面.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front-borderless --background white-soft-light --screen-mode wallpaper --output "无边框正面.png"
 
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --profile xhs --view front-trio-borderless --background white-soft-light --screen-mode lockscreen --output "无边框三机内页.png"
 
