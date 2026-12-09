@@ -19,7 +19,7 @@
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
 | 展示视角 | `front`（正面、垂直、居中） | 另支持 `front-duo`、`front-duo-borderless`、`front-trio-borderless`、`front-six-borderless`、`three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld-bottom`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
-| 背景颜色 | `#000000`（纯黑） | 用 `--background` 指定机身外画布，可填任意 `#RRGGBB` 或柔光预设 `charcoal-soft-light`、`white-soft-light`，适用于全部发布视角 |
+| 背景颜色 | `#000000`（纯黑） | 用 `--background` 指定机身外画布，可填任意 `#RRGGBB` 或背景预设 `charcoal-soft-light`、`white-soft-light`、`studio-warm-gradient`、`gallery-neutral-gray`，适用于全部发布视角 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
 | 屏幕显示 | `wallpaper`（纯壁纸） | `lockscreen`（锁屏：默认内容取设备 `lockscreen.json`，含状态栏及快捷按钮） |
 | 屏幕适配 | `cover`（等比例全屏填充） | `contain`（等比例保留完整构图，剩余屏幕区域补黑） |
@@ -97,7 +97,7 @@
 
 | 设计项 | 选型与验收 |
 | --- | --- |
-| 背景 | 纯黑 `#000000` 适合深色详情图，冷浅灰 `#E6E8EC` 适合纯黑壁纸的正面首图，近白 `#FCFCFC` 适合平放和斜视展示。以平台缩略图检查机身轮廓、壁纸主体和边缘过渡。`charcoal-soft-light`（炭黑斜向柔光）适合强调深色机身轮廓；`white-soft-light`（近白柔光）从左上近白过渡到右下浅灰，适合手持展示。 |
+| 背景 | 纯黑 `#000000` 适合深色详情图，冷浅灰 `#E6E8EC` 适合纯黑壁纸的正面首图，近白 `#FCFCFC` 适合平放和斜视展示。以平台缩略图检查机身轮廓、壁纸主体和边缘过渡。`charcoal-soft-light`（炭黑斜向柔光）适合强调深色机身轮廓；`white-soft-light`（近白柔光）从左上近白过渡到右下浅灰，适合手持展示。`studio-warm-gradient`（暖灰柔光渐变）适合有框锁屏，`gallery-neutral-gray`（展陈浅中性灰）适合无框单机与多机。[效果预览](library/devices/Generic/Studio-01/previews/background-presets.png)。 |
 | 机身颜色 | 结合壁纸主色、背景和机身轮廓选色。在缩略图上检查深色边框是否融入背景、亮色边框是否先于壁纸吸引视线。双机配色兼顾左右视觉分量；三机优先突出中央主壁纸。 |
 | 展示方式 | 正面适合交代构图和细节，近直立斜视适合展示机身轮廓和空间层次，平放或手持适合有明确情境的画面，多机适合对比多张壁纸。以实际裁切、透视和遮挡核验主体与锁屏信息。 |
 
@@ -117,6 +117,13 @@
 Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`source/canvas_background.py`、`lockscreen.json`、`source/lockscreen.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 `Silver`（银色）重渲染需先复制已验收的 `Silver`（银色）边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
 
 依赖：Python 3、Pillow、NumPy。使用实际可用的 Python 解释器。示例（项目根目录，PowerShell）：
+
+B1208 背景复用示例，分别用于有框锁屏和无框纯壁纸。多机沿用各自场景的投影设置。
+
+```powershell
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front --fit contain --background studio-warm-gradient --screen-mode lockscreen --clock-font classic --output "封面.png"
+python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front-borderless --fit contain --background gallery-neutral-gray --screen-mode wallpaper --output "无框正面.png"
+```
 
 ```powershell
 python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front --background "#E6E8EC" --output "正面.png"

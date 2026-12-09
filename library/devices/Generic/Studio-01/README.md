@@ -77,6 +77,12 @@ python source/compose-scenes.py --build-assets
 - 金属表面反射分为原有矩形灯反射、有限面积柔光反射及法线相关的填充照明，保持喷砂微粒和暗色层次。
 - 四色逐视角验收：`python source/verify-lighting.py`。检查纯黑背景的设备轮廓、实际 4K 金属样本、平放反射差异、小红书缩放后的可读性；输出 `previews/lighting-audit.png` 与 `previews/flat-right-material-audit.png`。
 
+## 宣传图背景预设
+
+`source/canvas_background.py` 使用归一化画布坐标渲染 B1208 的暖灰渐变及浅中性灰。预设固定 sRGB 通道插值、柔光函数、PCG64 抖动种子及 8 位取整。同一输出尺寸与渲染环境下可复现像素，跨尺寸保持渐变和光区的相对位置。设备投影由场景布局独立控制。
+
+四种背景的同构图对照见[项目 README](../../../../README.md#45-背景颜色)。调用方式见 [Cover Prompt.md](../../../../Cover%20Prompt.md)。
+
 ## 独立锁屏显示
 
 `lockscreen.json` 管理布局、时钟材质、字形、字重和默认内容，`source/lockscreen.py` 在屏幕局部坐标内绘制，再由场景合成脚本投影。时钟按实际可见字形校准，以 `19:14` 为宽高基准，其他数字按字形比例排版。Solid 使用高对比度填充，Glass 在字形内混合局部模糊的壁纸与前景色，再叠加细轮廓（轮廓以四倍分辨率和圆形内缩生成，使斜边与直边的线宽更一致，再柔化并用 Lanczos 缩回屏幕尺寸）。日期、运营商、状态栏、快捷按钮和手势指示条在两种样式中共用。平台合成可逐屏覆盖时钟材质、透明度、字形和字重，覆盖值在屏幕投影前生效，调用见 [Cover Prompt.md](../../../../Cover%20Prompt.md)。

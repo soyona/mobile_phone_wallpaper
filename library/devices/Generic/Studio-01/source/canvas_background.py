@@ -3,11 +3,41 @@ import numpy as np
 from PIL import Image, ImageColor
 
 
-BACKGROUND_HELP = "Solid canvas color (e.g. #E6E8EC), charcoal-soft-light, or white-soft-light"
+BACKGROUND_HELP = (
+    "Solid canvas color (e.g. #E6E8EC), charcoal-soft-light, white-soft-light, "
+    "studio-warm-gradient, or gallery-neutral-gray"
+)
+
+_B1208_STYLES = ("studio-warm-gradient", "gallery-neutral-gray")
+
+
+def _b1208_canvas(size, style):
+    width, height = size
+    x = np.linspace(0, 1, width, dtype=np.float32)[None, :]
+    y = np.linspace(0, 1, height, dtype=np.float32)[:, None]
+    if style == "studio-warm-gradient":
+        stops = [0, .28, .54, .76, 1]
+        colors = np.array([[222, 222, 220], [221, 220, 216], [180, 184, 187],
+                           [115, 125, 135], [52, 61, 73]])
+        glow = np.exp(-.5 * ((x - .76) / .27)**2 - .5 * ((y - .30) / .22)**2)
+        rgb = np.stack([
+            np.interp(y[:, 0], stops, colors[:, channel])[:, None] + glow * lift
+            for channel, lift in enumerate((20, 16, 11))
+        ], axis=-1)
+    else:
+        level = 219 - 7 * y + 2 * np.exp(-.5 * ((x - .5) / .42)**2)
+        rgb = level[..., None] + np.array([-2, 0, 1])
+
+    # Match the approved B1208 render with repeatable sub-level dithering.
+    noise = np.random.Generator(np.random.PCG64(1208)).uniform(-.5, .5, (height, width, 1))
+    pixels = np.clip(np.rint(rgb + noise), 0, 255).astype(np.uint8)
+    return Image.fromarray(pixels).convert("RGBA")
 
 
 def create_canvas(size, background):
     style = background.lower()
+    if style in _B1208_STYLES:
+        return _b1208_canvas(size, style)
     if style not in ("charcoal-soft-light", "white-soft-light"):
         return Image.new("RGBA", size, ImageColor.getcolor(background, "RGBA"))
 
