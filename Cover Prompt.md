@@ -96,7 +96,7 @@
 | 全展开内屏横向 | `inner-open-landscape` |
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_Duo外屏_4K.png" --device iphone-duo --view outer-closed-portrait --screen-mode wallpaper --fit contain --profile xhs --output "Duo闭合外屏.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_Duo外屏_4K.png" --device iphone-duo --view outer-closed-portrait --screen-mode wallpaper --fit contain --profile xhs --output "Duo闭合外屏.png"
 ```
 
 竖向宣传图优先选用对应内屏或外屏的 [iPhone Duo 专用壁纸](README.md#iphone-duo-专用壁纸)。横向视图如需铺满，使用按横向画幅构图的原图。
@@ -108,7 +108,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸
 作品组交付 iPad 横版时，选一张已验收的 4:3 成品，优先采用 4K，只有 8K 时直接使用 8K。将原画幅等比例居中放入平台画布，沿用本组背景，采用轻微圆角并展示纯壁纸。
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "iPad横屏_4K.png" --view ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "iPad无边框.png"
+./script/wallpaper-runtime.ps1 compose "iPad横屏_4K.png" --view ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "iPad无边框.png"
 ```
 
 验收时核对 4:3 构图、色彩和发布画布像素，在作品记录登记实际使用的成品和背景。
@@ -116,7 +116,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "iPad�
 同组交付 iPhone 通用版和 iPad 横版时，可在单机展示之后增加无边框组合内页。先传手机成品，再传 iPad 成品。iPhone 居左，iPad 居右，等高并排，上下边缘对齐。两幅画面互不遮挡，共用本组背景，在记录中关联两个验收成品。
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "手机_4K.png" "iPad横屏_4K.png" --view iphone-ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "iPhone与iPad无边框组合.png"
+./script/wallpaper-runtime.ps1 compose "手机_4K.png" "iPad横屏_4K.png" --view iphone-ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "iPhone与iPad无边框组合.png"
 ```
 
 ### 2.4 MacBook 无边框宣传图
@@ -124,7 +124,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "手机
 选一张已验收的 MacBook 横版成品。使用 `macbook-borderless` 等比居中完整展示，支持通用版 16:10 和 MacBook Pro 16 英寸专用版 1728:1117。沿用本组背景，采用轻微圆角。小红书输出为 1080 × 1440 RGB PNG。验收时核对内层画幅、主体完整性和发布画布像素。
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "桌面_MacBook_4K.png" --view macbook-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "MacBook无边框.png"
+./script/wallpaper-runtime.ps1 compose "桌面_MacBook_4K.png" --view macbook-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "MacBook无边框.png"
 ```
 
 ### 2.5 MacBook、iPhone 与 iPad 无边框组合
@@ -134,7 +134,7 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "桌面
 按 MacBook、iPhone 通用版、iPad 的顺序传入三张已验收的壁纸。MacBook 居上，左下的 iPhone 与 MacBook 左边缘对齐，右下的横版或竖版 iPad 与 MacBook 右边缘对齐。三台设备均以无边框正面展示纯壁纸，共用本组背景。小红书输出为 1080 × 1440 RGB PNG，在作品记录中关联三个成品。
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "桌面_MacBook_4K.png" "手机_4K.png" "iPad横屏_4K.png" --view macbook-iphone-ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "MacBook-iPhone-iPad无边框组合.png"
+./script/wallpaper-runtime.ps1 compose "桌面_MacBook_4K.png" "手机_4K.png" "iPad横屏_4K.png" --view macbook-iphone-ipad-borderless --screen-mode wallpaper --profile xhs --background gallery-neutral-gray --output "MacBook-iPhone-iPad无边框组合.png"
 ```
 
 ## 3. 壁纸嵌入
@@ -171,32 +171,32 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "桌面
 
 Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`source/canvas_background.py`、`lockscreen.json`、`source/lockscreen.py` 按原相对路径复制至隔离工作目录，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 `Silver`（银色）重渲染需先复制已验收的 `Silver`（银色）边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
 
-依赖：Python 3、Pillow、NumPy。使用实际可用的 Python 解释器。示例（项目根目录，PowerShell）：
+平台合成统一使用项目运行时，安装见 [快速开始](README.md#1-快速开始)。示例（项目根目录，PowerShell）：
 
 B1208 背景复用示例，分别用于有框锁屏和无框纯壁纸。多机沿用各自场景的投影设置。
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front --fit contain --background studio-warm-gradient --screen-mode lockscreen --clock-font classic --output "封面.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front-borderless --fit contain --background gallery-neutral-gray --screen-mode wallpaper --output "无框正面.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view front --fit contain --background studio-warm-gradient --screen-mode lockscreen --clock-font classic --output "封面.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view front-borderless --fit contain --background gallery-neutral-gray --screen-mode wallpaper --output "无框正面.png"
 ```
 
 ```powershell
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front --background "#E6E8EC" --output "正面.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view three-quarter --background charcoal-soft-light --output "斜视角.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-left --background "#FCFCFC" --output "平放左倾.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view flat-right --output "平放右倾.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view handheld-bottom --output "底部托持.png"
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --background white-soft-light --screen-mode lockscreen --output "组合内页.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view front --background "#E6E8EC" --output "正面.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view three-quarter --background charcoal-soft-light --output "斜视角.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view flat-left --background "#FCFCFC" --output "平放左倾.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view flat-right --output "平放右倾.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view handheld-bottom --output "底部托持.png"
+./script/wallpaper-runtime.ps1 compose "主图_4K.png" "左侧_4K.png" "右侧_4K.png" --profile xhs --view multi-device --background white-soft-light --screen-mode lockscreen --output "组合内页.png"
 
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo --background white-soft-light --screen-mode lockscreen --output "双机内页.png"
+./script/wallpaper-runtime.ps1 compose "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo --background white-soft-light --screen-mode lockscreen --output "双机内页.png"
 
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo-borderless --background white-soft-light --screen-mode lockscreen --output "无边框双机内页.png"
+./script/wallpaper-runtime.ps1 compose "左图_4K.png" "右图_4K.png" --profile xhs --view front-duo-borderless --background white-soft-light --screen-mode lockscreen --output "无边框双机内页.png"
 
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --profile xhs --view front-borderless --background white-soft-light --screen-mode wallpaper --output "无边框正面.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view front-borderless --background white-soft-light --screen-mode wallpaper --output "无边框正面.png"
 
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --profile xhs --view front-trio-borderless --background white-soft-light --screen-mode lockscreen --output "无边框三机内页.png"
+./script/wallpaper-runtime.ps1 compose "主图_4K.png" "左图_4K.png" "右图_4K.png" --profile xhs --view front-trio-borderless --background white-soft-light --screen-mode lockscreen --output "无边框三机内页.png"
 
-python "library/devices/Generic/Studio-01/source/compose-publication.py" "01_4K.png" "02_4K.png" "03_4K.png" "04_4K.png" "05_4K.png" "06_4K.png" --profile xhs --view front-six-borderless --background white-soft-light --screen-mode lockscreen --output "无边框六机内页.png"
+./script/wallpaper-runtime.ps1 compose "01_4K.png" "02_4K.png" "03_4K.png" "04_4K.png" "05_4K.png" "06_4K.png" --profile xhs --view front-six-borderless --background white-soft-light --screen-mode lockscreen --output "无边框六机内页.png"
 ```
 
 上例为预渲染资产合成入口；正式任务应先输出至隔离工作目录，验收后再归档，避免直接覆盖既有发布记录。三维重渲后将同一命令中的脚本路径指向已验证的隔离资产目录。
@@ -288,8 +288,8 @@ python "library/devices/Generic/Studio-01/source/compose-publication.py" "01_4K.
 - 为同一张壁纸对比两组时钟设置。清晰留白可先试玻璃和基准字重，纹理密集时试实色和加粗。检查发布尺寸和缩略图的读时效果、画面焦点、开孔安全区、组合图各屏及手持遮挡。同一壁纸的多视角默认沿用选定设置，必要时按场景调整。在作品组记录实际屏幕模式、字形、字重、材质、透明度、账号、日期和时间。
 - 调用玻璃时钟可使用以下命令。
 
-  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --clock-font sans --clock-weight regular --output "锁屏宣传图.png"`
+  `./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --clock-font sans --clock-weight regular --output "锁屏宣传图.png"`
 
 - 三机逐屏设置示例。
 
-  `python "library/devices/Generic/Studio-01/source/compose-publication.py" "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock glass,0.30,0.28,font=sans --device-clock solid,0.90,font=stencil,weight=semibold --device-clock glass --output "三机内页.png"`
+  `./script/wallpaper-runtime.ps1 compose "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock glass,0.30,0.28,font=sans --device-clock solid,0.90,font=stencil,weight=semibold --device-clock glass --output "三机内页.png"`

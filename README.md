@@ -4,6 +4,14 @@
 
 ## 1. 快速开始
 
+Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
+
+```powershell
+./script/wallpaper-runtime.ps1 install
+```
+
+运行时固定在项目 `.runtime/python/`，版本和依赖校验值由 [wallpaper-runtime.json](script/wallpaper-runtime.json) 管理。首次安装使用本机 Codex Python 缓存；也可在 `install` 后传入符合锁定配置的 Python 目录。安装会生成 `.runtime/python-win-x64.tar.gz` 和同名 `.sha256` 文件，供后续自动离线恢复。迁移电脑时将两份备份文件放到新工作区的 `.runtime/`，再执行 `check`。日常导出使用 `export`，宣传图合成使用 `compose`。
+
 复制下面的指令，填写壁纸数量和参考素材。
 
 - 素材在项目中时，填写相对于项目根目录的文件路径，或只存放本组素材的目录。
@@ -192,7 +200,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 启动时填写「MacBook 横版」。建组目标为 `macbook-landscape`，内部档位固定为 `4k`。
 
 ```powershell
-python script/export-wallpaper.py 横版原图.png --target macbook-landscape --output-dir .tmp/作品组编号
+./script/wallpaper-runtime.ps1 export 横版原图.png --target macbook-landscape --output-dir .tmp/作品组编号
 ```
 
 验收后以 `_MacBook_4K.png` 归档。小红书文案可写「MacBook 横版｜3840 × 2400 · 16:10｜适合 Neo 13 英寸、Air 13／15 英寸、Pro 14／16 英寸，Air 和 Pro 铺满时左右略有裁切」。
@@ -200,7 +208,7 @@ python script/export-wallpaper.py 横版原图.png --target macbook-landscape --
 **MacBook Pro 16 英寸专用版**为 **6912 × 4468 PNG（1728:1117，约 1.547:1）**，采用 3456 × 2234 原生分辨率的宽高各两倍。启动时将目标设备写为「MacBook Pro 16 英寸」，交付规格写「6912 × 4468」。建组目标为 `macbook-pro-16`，档位为 `2x`，可与其他设备同时交付。
 
 ```powershell
-python script/export-wallpaper.py 横版原图.png --target macbook-pro-16 --output-dir .tmp/作品组编号
+./script/wallpaper-runtime.ps1 export 横版原图.png --target macbook-pro-16 --output-dir .tmp/作品组编号
 ```
 
 验收后以 `_MacBookPro16_6912x4468.png` 归档。小红书文案可写「MacBook Pro 16 英寸专用壁纸｜6912 × 4468 · 原生比例」。同时交付两种 MacBook 画幅时，默认共用一张 MacBook 宣传图，选用其中一份验收成品并登记。
@@ -214,7 +222,7 @@ python script/export-wallpaper.py 横版原图.png --target macbook-pro-16 --out
 启动时注明「iPad 横版 4K」「iPad 横版 8K」或「iPad 横版双规格」。建组目标为 `ipad-landscape`。两档分辨率共用构图，成品以 `_iPad横版_4K.png` 或 `_iPad横版_8K.png` 归档。
 
 ```powershell
-python script/export-wallpaper.py 横屏原图.png --target ipad-landscape --delivery dual --output-dir .tmp/作品组编号
+./script/wallpaper-runtime.ps1 export 横屏原图.png --target ipad-landscape --delivery dual --output-dir .tmp/作品组编号
 ```
 
 小红书文案按实际交付列出方向、4K／8K、像素及比例。注明 iPad Pro／Air 13 英寸接近原屏比例，iPad Pro／Air 11 英寸、iPad（A16）和 iPad mini 铺满时可能裁切画面边缘。以对应方向的锁屏预览检查主体和时间遮挡。参见 [Apple 机型比较](https://www.apple.com/ipad/compare/)。
@@ -285,8 +293,8 @@ iPhone Duo 按下节的对应画幅导出和登记。发布文案只列实际交
 用已确认对应构图的原图分别导出，`--delivery dual` 生成该屏幕的两种尺寸候选。
 
 ```powershell
-python script/export-wallpaper.py 外屏原图.png --target iphone-duo-outer --delivery dual --output-dir .tmp/作品组编号
-python script/export-wallpaper.py 内屏原图.png --target iphone-duo-inner --delivery dual --output-dir .tmp/作品组编号
+./script/wallpaper-runtime.ps1 export 外屏原图.png --target iphone-duo-outer --delivery dual --output-dir .tmp/作品组编号
+./script/wallpaper-runtime.ps1 export 内屏原图.png --target iphone-duo-inner --delivery dual --output-dir .tmp/作品组编号
 ```
 
 分别预检两个屏幕的主体构图与锁屏安全区。小红书文案按实际交付列出「iPhone Duo 闭合外屏」或「iPhone Duo 展开内屏」，逐项写明 4K／8K、像素和比例。
