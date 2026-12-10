@@ -1,0 +1,6 @@
+{
+  "engine": "C:/Tools/Upscayl/resources/bin/upscayl-bin.exe",
+  "models": "C:/Tools/Upscayl/resources/models",
+  "version": "2.15.0",
+  "model": "upscayl-standard-4x"
+}

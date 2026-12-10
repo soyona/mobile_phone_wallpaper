@@ -56,6 +56,17 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 
 ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成提示词模板](Mobile%20Wallpaper%20Prompt_cn.md)。没有参考素材时，可直接提供创作意向。
 
+### 阶段 04 的可选 AI 超分
+
+需要对照 AI 超分效果时，将 [upscayl.example.json](script/upscayl.example.json) 复制到 `.runtime/upscayl.local.json`，填写本机 Upscayl 引擎及模型目录的绝对路径、版本和 4× 模型名称。模型目录应包含同名 `.param` 和 `.bin`。
+
+```powershell
+./script/upscayl.ps1 check
+./script/upscayl.ps1 upscale "原图.png" ".tmp/作品组编号/原图-超分候选.png"
+```
+
+`upscale` 会先用 64 × 64 小图确认引擎、模型及输出可用，然后输出独立的 4× PNG。用项目的 `export` 入口将候选导出为目标规格后比较画质。配置或执行失败时，入口返回退出码 2，可以继续验收已有的 Lanczos 候选。
+
 ## 4. 设备样机宣传图
 
 合成入口可通过 `--device iphone-duo` 选择 iPhone Duo 样机，提供 Star White（星白色），支持闭合外屏、展开内屏及横竖展示。默认闭合外屏竖向宣传图需要 [安装官方边框](library/devices/Apple/iPhone-Duo/README.md)。查看 [iPhone Duo 调用方式](Cover%20Prompt.md#22-iphone-duo)。
@@ -197,13 +208,13 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 统一交付 **3840 × 2400 PNG · 16:10**，适合 MacBook Neo 13 英寸、MacBook Air 13／15 英寸及 MacBook Pro 14／16 英寸。Air 和 Pro 等比居中铺满时，左右合计约裁掉 3%–4% 的图像宽度。按 16:10 独立构图，将关键主体置于中央 90% 宽度内，顶部为菜单栏与刘海留空。
 
-启动时填写「MacBook 横版」。建组目标为 `macbook-landscape`，内部档位固定为 `4k`。
+默认交付 MacBook 通用横版。显式指定时，目标设备填「MacBook 横版」，交付规格填「3840 × 2400（16:10）」。建组目标为 `macbook-landscape`，内部档位固定为 `4k`。
 
 ```powershell
 ./script/wallpaper-runtime.ps1 export 横版原图.png --target macbook-landscape --output-dir .tmp/作品组编号
 ```
 
-验收后以 `_MacBook_4K.png` 归档。小红书文案可写「MacBook 横版｜3840 × 2400 · 16:10｜适合 Neo 13 英寸、Air 13／15 英寸、Pro 14／16 英寸，Air 和 Pro 铺满时左右略有裁切」。
+验收后以 `_MacBook_4K.png` 归档。小红书终端适配文案按 [Workflow.md 阶段 06](Workflow.md#06整理发布素材) 填写。
 
 **MacBook Pro 16 英寸专用版**为 **6912 × 4468 PNG（1728:1117，约 1.547:1）**，采用 3456 × 2234 原生分辨率的宽高各两倍。启动时将目标设备写为「MacBook Pro 16 英寸」，交付规格写「6912 × 4468」。建组目标为 `macbook-pro-16`，档位为 `2x`，可与其他设备同时交付。
 
@@ -211,7 +222,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 ./script/wallpaper-runtime.ps1 export 横版原图.png --target macbook-pro-16 --output-dir .tmp/作品组编号
 ```
 
-验收后以 `_MacBookPro16_6912x4468.png` 归档。小红书文案可写「MacBook Pro 16 英寸专用壁纸｜6912 × 4468 · 原生比例」。同时交付两种 MacBook 画幅时，默认共用一张 MacBook 宣传图，选用其中一份验收成品并登记。
+验收后以 `_MacBookPro16_6912x4468.png` 归档。同时交付两种 MacBook 画幅时，默认共用一张 MacBook 宣传图，选用其中一份验收成品并登记。
 
 ### iPad 横版壁纸
 

@@ -193,20 +193,20 @@ iPad 横版、MacBook 横版各按组出一张无边框纯壁纸图，优先选�
 
 小红书正文依次填写作品简介、编号、交付数量、终端适配和话题。终端适配按设备分行，填写阶段 04 已验收成品的实际文件名与分辨率。同一终端的双规格合在一行，iPhone Duo 以文件名明确外屏或内屏。可标注 9:19.5、4:3 等易识别比例，Duo 和 MacBook 的精确比例按需补充。
 
-以下为 iPhone 通用版 8K、iPhone Duo 闭合外屏 4K、iPad 横版双规格及 MacBook Pro 16 英寸同组交付的默认文案。发布前对照 [交付规格](README.md#交付规格) 和实际成品，按本组校正交付数量、终端列表、文件名和分辨率。其他平台按实际交付写明规格。
+以下为 iPhone 通用版 8K、iPhone Duo 闭合外屏 4K、iPad 横版双规格及 MacBook 通用横版同组交付的默认文案。发布前对照 [交付规格](README.md#交付规格) 和实际成品，按本组校正交付数量、终端列表、文件名和分辨率。其他平台按实际交付写明规格。
 
 ```text
 数量：5 张PNG（高清原图）
 
 终端适配： iPhone/iPad/ MacBook：
 
-▫️iPhone 系列： iPhone_8K.png（4320 × 9360｜9:19.5）
+▫️iPhone 系列（9:19.5）： iPhone_8K.png（4320 × 9360）
 
 ▫️iPhone Duo ： iPhone_Duo_Outer_4K.png（2796 × 4068）
 
-▫️iPad ： iPad_Landscape_4K.png（4096 × 3072   4:3）/  iPad_Landscape_8K.png（8192 × 6144  4:3）
+▫️iPad（4:3）： iPad_Landscape_4K.png（4096 × 3072）/ iPad_Landscape_8K.png（8192 × 6144）
 
-▫️MacBook： MacBook_6912x4468.png（6912 × 4468）
+▫️MacBook（16:10）： MacBook_4K.png（3840 × 2400）
 ```
 
 发布素材整理完成后，核对本组参考素材、壁纸原图、壁纸成品、发布素材及 `记录.md` 均已归档。宣传图已通过验收且核对无误时，清理 `.tmp/` 中属于本组的临时文件。
