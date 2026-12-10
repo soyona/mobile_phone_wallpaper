@@ -19,9 +19,9 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 
 ```text
 启动壁纸制作工作流。
-数量：[张数]
-目标设备：[默认四项，或填写指定设备]
-交付规格：[可逐设备指定，默认 4K]
+数量：1
+目标设备：默认
+交付规格：默认
 参考素材：.tmp/参考图.jpg、.tmp/prompt.md
 发布平台：小红书
 
@@ -29,7 +29,7 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 需要人工确认的阶段暂停，其余阶段自动推进。
 ```
 
-默认交付 iPhone 通用版、iPhone Duo 闭合外屏、iPad 横版和 MacBook 通用横版，单作品默认出 6 张宣传图。可指定部分设备，由创作简报确认实际规格和宣传图张数。可选尺寸见[交付规格](#交付规格)，出图规则见 [Workflow.md](Workflow.md#05设计并制作样机宣传图)。
+默认交付 iPhone 通用版、iPhone Duo 闭合外屏、iPad 横版和 MacBook 通用横版，单作品默认出 6 张宣传图。可指定部分设备和对应交付规格，由创作简报确认实际规格和宣传图张数。字段默认值见 [启动规则](Workflow.md#启动规则)。可选尺寸见[交付规格](#交付规格)，出图规则见 [Workflow.md](Workflow.md#05设计并制作样机宣传图)。
 
 ## 2. 核心能力
 
@@ -348,7 +348,7 @@ mobile_phone_wallpaper/
 | 文档 | 用途 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 项目协作、目录命名、通用验收及文档维护规则 |
-| [Workflow.md](Workflow.md) | 六阶段工作流、启动指令及人工确认规则 |
+| [Workflow.md](Workflow.md) | 六阶段工作流、启动规则及人工确认规则 |
 | [Mobile Wallpaper Prompt_cn.md](Mobile%20Wallpaper%20Prompt_cn.md) | 中文壁纸生成提示词模板 |
 | [Cover Prompt.md](Cover%20Prompt.md) | 宣传图参数、调用方式及平台交付规范 |
 | [Studio-01 README](library/devices/Generic/Studio-01/README.md) | 原创样机资产、技术设计及验证说明 |
