@@ -22,6 +22,9 @@ MACBOOK_PHONE_IPAD_VIEW = 'macbook-iphone-ipad-borderless'
 WALLPAPER_VIEWS = {
     IPAD_VIEW: 1, PHONE_IPAD_VIEW: 2, MACBOOK_VIEW: 1, MACBOOK_PHONE_IPAD_VIEW: 3,
 }
+BORDERLESS_PHONE_VIEWS = {
+    'front-borderless', 'front-duo-borderless', 'front-trio-borderless', 'front-six-borderless',
+}
 
 
 def borderless_preview_layer(source, landscape_bounds, portrait_bounds=None):
@@ -40,13 +43,17 @@ def borderless_preview_layer(source, landscape_bounds, portrait_bounds=None):
             color_space = ImageCms.ImageCmsProfile(BytesIO(embedded_profile))
             rgba = ImageCms.profileToProfile(rgba, color_space, ImageCms.createProfile('sRGB'))
         artwork = ImageOps.contain(rgba, bounds, Image.Resampling.LANCZOS)
+        source_coverage = rgba.getchannel('A').resize(artwork.size, Image.Resampling.BOX)
 
-    mask = Image.new('L', artwork.size)
+    # Rasterize rounded corners above the target resolution, then average coverage.
+    supersampling = 4
+    mask = Image.new('L', tuple(length * supersampling for length in artwork.size))
     ImageDraw.Draw(mask).rounded_rectangle(
-        (0, 0, artwork.width - 1, artwork.height - 1),
-        radius=round(min(artwork.size) * 0.025), fill=255,
+        (0, 0, mask.width - 1, mask.height - 1),
+        radius=round(min(mask.size) * 0.025), fill=255,
     )
-    artwork.putalpha(ImageChops.multiply(artwork.getchannel('A'), mask))
+    coverage = mask.resize(artwork.size, Image.Resampling.BOX)
+    artwork.putalpha(ImageChops.multiply(source_coverage, coverage))
     return artwork
 
 
@@ -60,7 +67,7 @@ def compose_macbook_phone_ipad(canvas, paths, fit):
     phone = m.front_device_layer(paths[1:2], {'input': 0, 'view': 'front'}, fit, ['silver'],
                                  None, True, screen_mode='wallpaper')
     phone = phone.crop(phone.getchannel('A').getbbox())
-    phone = ImageOps.contain(phone, (round(width * 0.23), tablet.height), Image.Resampling.LANCZOS)
+    phone = m.resize_borderless_layer(phone, (round(width * 0.23), tablet.height), contain=True)
     row_gap = round(width * 0.05)
     top = (height - laptop.height - row_gap - tablet.height) // 2
     lower_top = top + laptop.height + row_gap
@@ -75,8 +82,7 @@ def compose_macbook_phone_ipad(canvas, paths, fit):
 
 
 def compose_borderless_preview(paths, output, view, fit, background, profile):
-    master_size = PROFILES['master-3x4'] if profile == 'xhs' else PROFILES[profile]
-    canvas = create_canvas(master_size, background)
+    canvas = create_canvas(PROFILES[profile], background)
     width, height = canvas.size
     if view == MACBOOK_PHONE_IPAD_VIEW:
         compose_macbook_phone_ipad(canvas, paths, fit)
@@ -92,11 +98,10 @@ def compose_borderless_preview(paths, output, view, fit, background, profile):
         if tablet.width > tablet.height:
             gap = round(width * 0.039)
             phone_width = round(phone.width * tablet.height / phone.height)
-            phone = phone.resize((phone_width, tablet.height), Image.Resampling.LANCZOS)
+            phone = m.resize_borderless_layer(phone, (phone_width, tablet.height))
         else:
             gap = round(width * 0.045)
-            phone = ImageOps.contain(phone, (round(width * 0.25), round(height * 0.6)),
-                                     Image.Resampling.LANCZOS)
+            phone = m.resize_borderless_layer(phone, (round(width * 0.25), round(height * 0.6)), contain=True)
         left = (width - phone.width - gap - tablet.width) // 2
         placements = [(phone, (left, (height - phone.height) // 2)),
                       (tablet, (left + phone.width + gap, (height - tablet.height) // 2))]
@@ -182,15 +187,12 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
     chosen=m.resolve_colors(color,colors,len(paths))
     if profile=='master-9x16':
         return m.compose_scene(paths,output,view,fit,background,color,colors,device_clocks,**screen_options)
+    # Borderless silhouettes must meet the background at the output resolution.
+    W, H = PROFILES[profile] if view in BORDERLESS_PHONE_VIEWS else PROFILES['master-3x4']
+    canvas = create_canvas((W, H), background)
     if view == 'front-borderless':
-        canvas = create_canvas(PROFILES[profile], background)
         m.composite_front_borderless(canvas, paths, fit, chosen, device_clocks, **screen_options)
-        save_publication(canvas, output, view, profile)
-        return
-    # Compose on a 2x publication master, never stretch or crop a device.
-    W,H=2160,2880
-    canvas=create_canvas((W, H), background)
-    if view == 'front-duo' or m.VIEWS[view].get('layout') == 'front-duo':
+    elif view == 'front-duo' or m.VIEWS[view].get('layout') == 'front-duo':
         m.composite_front_duo(canvas, paths, fit, chosen, device_clocks,
                               borderless=m.VIEWS[view].get('borderless', False), **screen_options)
     elif view == 'front-trio-borderless':

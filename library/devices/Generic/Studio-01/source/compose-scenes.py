@@ -303,16 +303,27 @@ def front_device_layer(paths, slot, fit, colors, device_clocks, borderless, **sc
     return device.crop(bounds)
 
 
+def resize_borderless_layer(layer, size, *, contain=False, angle=0):
+    # Keep the texture and silhouette independent through scaling and rotation.
+    texture = layer.convert('RGB')
+    if contain:
+        texture = ImageOps.contain(texture, size, Image.Resampling.LANCZOS)
+    else:
+        texture = texture.resize(size, Image.Resampling.LANCZOS)
+    coverage = layer.getchannel('A').resize(texture.size, Image.Resampling.BOX)
+    if angle:
+        texture = texture.rotate(angle, Image.Resampling.BICUBIC, expand=True)
+        coverage = coverage.rotate(angle, Image.Resampling.BILINEAR, expand=True)
+    texture.putalpha(coverage)
+    return texture
+
+
 def fit_publication_layer(canvas, layer, framing, *, area_coverage=False):
     width, height = canvas.size
     scale = min(width * framing['maxWidth'] / layer.width, height * framing['maxHeight'] / layer.height)
     size = (round(layer.width * scale), round(layer.height * scale))
     if area_coverage:
-        # Filter the wallpaper texture and the silhouette before compositing.
-        # Coverage must stay a local average at high-contrast edges.
-        coverage = layer.getchannel('A').resize(size, Image.Resampling.BOX)
-        scaled = layer.convert('RGB').resize(size, Image.Resampling.LANCZOS)
-        scaled.putalpha(coverage)
+        scaled = resize_borderless_layer(layer, size)
     else:
         scaled = layer.resize(size, Image.Resampling.LANCZOS)
     return scaled, ((width - scaled.width) // 2, round(height * framing['centerY'] - scaled.height / 2))
@@ -338,8 +349,13 @@ def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, *, borde
     gap = round(width * view['gap'])
     scale = min((width * view['maxWidth'] - gap) / sum(device.width for device in devices),
                 height * view['maxHeight'] / max(device.height for device in devices))
-    devices = [device.resize((round(device.width * scale), round(device.height * scale)),
-                             Image.Resampling.LANCZOS) for device in devices]
+    scaled_devices = []
+    for device in devices:
+        size = (round(device.width * scale), round(device.height * scale))
+        scaled_devices.append(
+            resize_borderless_layer(device, size) if borderless else device.resize(size, Image.Resampling.LANCZOS)
+        )
+    devices = scaled_devices
     x = (width - sum(device.width for device in devices) - gap) // 2
     placements = []
     for device in devices:
@@ -359,10 +375,8 @@ def composite_front_trio(canvas, paths, fit, colors, device_clocks=None, **scree
         device = front_device_layer(paths, slot, fit, colors, device_clocks, True, **screen_options)
         scale = min(width * view['heroWidth'] / device.width,
                     height * view['heroHeight'] / device.height) * slot['scale']
-        device = device.resize((round(device.width * scale), round(device.height * scale)),
-                               Image.Resampling.LANCZOS)
-        if slot['angle']:
-            device = device.rotate(slot['angle'], Image.Resampling.BICUBIC, expand=True)
+        size = (round(device.width * scale), round(device.height * scale))
+        device = resize_borderless_layer(device, size, angle=slot['angle'])
         x = round(width * slot['centerX'] - device.width / 2)
         y = round(height / 2 + width * slot['offsetY'] - device.height / 2)
         placements.append((device, (x, y)))
@@ -388,7 +402,7 @@ def composite_front_six(canvas, paths, fit, colors, device_clocks=None, **screen
             top = (height - rows * tile_h - (rows - 1) * gap) // 2
         row, column = divmod(index, columns)
         position = (left + column * (tile_w + gap), top + row * (tile_h + gap))
-        placements.append((device.resize((tile_w, tile_h), Image.Resampling.LANCZOS), position))
+        placements.append((resize_borderless_layer(device, (tile_w, tile_h)), position))
     composite_devices(canvas, placements, view['shadows'])
 
 
