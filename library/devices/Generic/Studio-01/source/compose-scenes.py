@@ -303,11 +303,18 @@ def front_device_layer(paths, slot, fit, colors, device_clocks, borderless, **sc
     return device.crop(bounds)
 
 
-def fit_publication_layer(canvas, layer, framing):
+def fit_publication_layer(canvas, layer, framing, *, area_coverage=False):
     width, height = canvas.size
     scale = min(width * framing['maxWidth'] / layer.width, height * framing['maxHeight'] / layer.height)
-    scaled = layer.resize((round(layer.width * scale), round(layer.height * scale)),
-                          Image.Resampling.LANCZOS)
+    size = (round(layer.width * scale), round(layer.height * scale))
+    if area_coverage:
+        # Filter the wallpaper texture and the silhouette before compositing.
+        # Coverage must stay a local average at high-contrast edges.
+        coverage = layer.getchannel('A').resize(size, Image.Resampling.BOX)
+        scaled = layer.convert('RGB').resize(size, Image.Resampling.LANCZOS)
+        scaled.putalpha(coverage)
+    else:
+        scaled = layer.resize(size, Image.Resampling.LANCZOS)
     return scaled, ((width - scaled.width) // 2, round(height * framing['centerY'] - scaled.height / 2))
 
 
@@ -315,7 +322,7 @@ def composite_front_borderless(canvas, paths, fit, colors, device_clocks=None, *
     screen_options.update(clock_uses_status_viewport=True, date_uses_status_viewport=True)
     device = front_device_layer(paths, {'input': 0, 'view': 'front'}, fit, colors,
                                 device_clocks, True, **screen_options)
-    placement = fit_publication_layer(canvas, device, SC['publicationFraming']['front'])
+    placement = fit_publication_layer(canvas, device, SC['publicationFraming']['front'], area_coverage=True)
     composite_devices(canvas, [placement], VIEWS['front-duo-borderless']['shadows'])
 
 

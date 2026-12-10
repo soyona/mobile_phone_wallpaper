@@ -11,7 +11,7 @@
 - 左侧三键、右侧一键的位置及长度取自正视轮廓。键帽在侧面平面内建模，分为暗色底座、斜边与按压面。键帽厚度、玻璃截面及银色表面受光为原创近似。前摄使用独立胶囊形光学模块，详见「前置摄像头光学结构」。
 - 模型范围为当前正面及前侧视角的展示面。屏幕、镜头遮挡、银框均通过同一网格的深度测试生成。Apple 样机仅作测量参考，运行合成不需要该文件。
 - 正面双机并排（`front-duo`）复用正面边框和屏幕蒙版。两台设备按同一比例缩放，组宽、高度上限及间距读取 `scenes.json`，柔影由机身透明度轮廓生成。[小红书预览](previews/xhs-front-duo.png)
-- 无框单张正面（`front-borderless`）居中合成一层无侧键正面轮廓，共用无框双机的柔影配置。状态栏、日期和时间在缩放前使用正面屏幕坐标。[小红书预览](previews/xhs-front-borderless.png)
+- 无框单张正面（`front-borderless`）居中合成一层无侧键正面轮廓，共用无框双机的柔影配置。状态栏、日期和时间在缩放前使用正面屏幕坐标。3:4 平台输出在目标像素尺寸上合成，壁纸纹理使用 Lanczos，圆角覆盖率使用面积采样，阴影以缩放后的轮廓生成。[小红书预览](previews/xhs-front-borderless.png)
 - 无边框双机并排（`front-duo-borderless`）共用正面双机排布，以正面边框与屏幕合成后的 Alpha 作为裁切蒙版，并以 `device.json` 的机身左右边界去除侧键凸起。四角沿用原有抗锯齿轮廓，摄像头沿用原有渲染，锁屏状态栏按正面屏幕坐标定位。[小红书预览](previews/xhs-front-duo-borderless.png)
 - 无边框三机（`front-trio-borderless`）复用无边框正面图层与柔影配置。位置、缩放、画面内旋转及遮挡顺序读取 `scenes.json`。锁屏先按正面坐标绘制，再随整机缩放和旋转。[小红书预览](previews/xhs-front-trio-borderless.png)
 - 无边框六机（`front-six-borderless`）也复用无边框正面图层。各机身按同一比例缩放至画布允许的尺寸，网格间距、留白和较短的柔影读取 `scenes.json`。[小红书预览](previews/xhs-front-six-borderless.png)

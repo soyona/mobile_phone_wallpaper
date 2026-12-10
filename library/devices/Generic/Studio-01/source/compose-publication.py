@@ -182,12 +182,15 @@ def compose(wallpapers,output,view='front',fit='cover',background='#000000',prof
     chosen=m.resolve_colors(color,colors,len(paths))
     if profile=='master-9x16':
         return m.compose_scene(paths,output,view,fit,background,color,colors,device_clocks,**screen_options)
+    if view == 'front-borderless':
+        canvas = create_canvas(PROFILES[profile], background)
+        m.composite_front_borderless(canvas, paths, fit, chosen, device_clocks, **screen_options)
+        save_publication(canvas, output, view, profile)
+        return
     # Compose on a 2x publication master, never stretch or crop a device.
     W,H=2160,2880
     canvas=create_canvas((W, H), background)
-    if view == 'front-borderless':
-        m.composite_front_borderless(canvas, paths, fit, chosen, device_clocks, **screen_options)
-    elif view == 'front-duo' or m.VIEWS[view].get('layout') == 'front-duo':
+    if view == 'front-duo' or m.VIEWS[view].get('layout') == 'front-duo':
         m.composite_front_duo(canvas, paths, fit, chosen, device_clocks,
                               borderless=m.VIEWS[view].get('borderless', False), **screen_options)
     elif view == 'front-trio-borderless':
