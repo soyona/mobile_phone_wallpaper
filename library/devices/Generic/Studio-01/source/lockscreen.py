@@ -343,12 +343,14 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         font_config = c["clockFonts"][font_name]
         font_role = font_config.get("baseFont", font_name)
         is_numeric = all(char in "0123456789:" for char in value) and bool(value.strip(":"))
+        def rasterize(font):
+            if is_numeric:
+                return clock_mask(value, font, stencil=font_name == "stencil",
+                                  serif=font_name == "classic")
+            return text_mask(value, font)
+
         font = load_font(font_role, font_size)
-        if is_numeric:
-            mask = clock_mask(value, font, stencil=font_name == "stencil",
-                              serif=font_name == "classic")
-        else:
-            mask = text_mask(value, font)
+        mask = rasterize(font)
         if mask is None:
             return
         reference = text_mask("19:14", font)
@@ -356,29 +358,41 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
                         * font_config["widthScale"])
         target_height = layout["clockHeight"] * clock_h * mask.height / reference.height
         stroke = round(font_size * c["clockWeights"][weight])
-        if stroke:
-            padded = Image.new("L", (mask.width + 2*stroke, mask.height + 2*stroke))
-            padded.paste(mask, (stroke, stroke))
-            mask = padded.filter(ImageFilter.MaxFilter(2*stroke+1))
+        def apply_weight(glyph, radius):
+            if not radius:
+                return glyph
+            expanded = Image.new("L", (glyph.width + 2*radius, glyph.height + 2*radius))
+            expanded.paste(glyph, (radius, radius))
+            return expanded.filter(ImageFilter.MaxFilter(2*radius+1))
+
+        mask = apply_weight(mask, stroke)
         ratio = min(1, min(layout["clockMaxWidth"], side_width) * clock_w / target_width,
                     layout["clockHeight"] * clock_h / target_height)
         mask_size = (max(1, round(target_width*ratio)), max(1, round(target_height*ratio)))
-        glyph_mask = mask
-        mask = glyph_mask.resize(mask_size, Image.Resampling.LANCZOS)
         center_x, center_y = layout["timeCenter"]
         x, y = clock_x + round(center_x * clock_w), clock_y + round(center_y * clock_h)
-        left, top = x-mask.width//2, y-mask.height//2
-        box = (left, top, left+mask.width, top+mask.height)
+        width, height = mask_size
+        left, top = x-width//2, y-height//2
+        box = (left, top, left+width, top+height)
         fg = color(box)
         if style == "solid":
-            composite(mask, (left, top), fg, material["solidOpacity"])
+            composite(mask.resize(mask_size, Image.Resampling.LANCZOS),
+                      (left, top), fg, material["solidOpacity"])
             return
 
         edge_width = clock_px(material["glassEdgeWidth"])
         blur_radius = clock_px(material["glassBlurRadius"])
         padding = edge_width + 3*blur_radius
-        padded = Image.new("L", (mask.width+2*padding, mask.height+2*padding))
-        padded.paste(mask, (padding, padding))
+        padded_size = (width+2*padding, height+2*padding)
+        # Rasterize the glyph and form its rim on the same supersampled grid.
+        edge_scale = 4
+        high_font = load_font(font_role, font_size * edge_scale)
+        high_glyph = apply_weight(rasterize(high_font), stroke * edge_scale)
+        high_glyph = high_glyph.resize((width * edge_scale, height * edge_scale),
+                                       Image.Resampling.LANCZOS)
+        high_outline = Image.new("L", tuple(length * edge_scale for length in padded_size))
+        high_outline.paste(high_glyph, (padding * edge_scale, padding * edge_scale))
+        padded = high_outline.resize(padded_size, Image.Resampling.LANCZOS)
         position = (left-padding, top-padding)
         backdrop = base.crop((*position, box[2]+padding, box[3]+padding))
         backdrop = backdrop.filter(ImageFilter.GaussianBlur(blur_radius))
@@ -390,14 +404,6 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
                 else midpoint + (maximum-midpoint)*2*(fill-.5))
         tinted = Image.blend(backdrop, Image.new("RGBA", backdrop.size, fg), tint)
         composite(padded, position, tinted)
-        # Form the thin rim before reducing it to display pixels, so curved
-        # strokes keep fractional coverage through the publication resize.
-        edge_scale = 4
-        high_glyph = glyph_mask.resize(
-            (mask.width * edge_scale, mask.height * edge_scale), Image.Resampling.LANCZOS
-        )
-        high_outline = Image.new("L", (padded.width * edge_scale, padded.height * edge_scale))
-        high_outline.paste(high_glyph, (padding * edge_scale, padding * edge_scale))
         inner = erode_rounded(high_outline, edge_width * edge_scale)
         rim = ImageChops.subtract(high_outline, inner)
         rim = rim.filter(ImageFilter.GaussianBlur(0.25 * edge_scale))
