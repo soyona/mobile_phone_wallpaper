@@ -29,13 +29,13 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 需要人工确认的阶段暂停，其余阶段自动推进。
 ```
 
-**两项都填「默认」时**，每件作品交付以下 4 张 PNG。单件作品默认另出 6 张宣传图。
+**两项均为「默认」或省略时**，每件作品交付以下 5 张 PNG。单件作品默认另出 6 张宣传图。
 
 | 目标设备 | 默认交付规格（宽 × 高） |
 | --- | --- |
-| iPhone 通用版 | 4K 竖屏，2160 × 3840（9:16） |
+| iPhone 通用版 | 8K 全面屏，4320 × 9360（9:19.5） |
 | iPhone Duo 闭合外屏 | 4K，2796 × 4068 |
-| iPad 横版 | 4K，4096 × 3072（4:3） |
+| iPad 横版 | 4K，4096 × 3072 和 8K，8192 × 6144（均为 4:3） |
 | MacBook 通用横版 | 3840 × 2400（16:10） |
 
 **自定义时**，把「目标设备」改成你需要的设备，把「交付规格」按设备填写。比如只做全面屏 iPhone 和 MacBook，替换启动指令中的这两行：
@@ -45,7 +45,7 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 交付规格：iPhone 通用版 8K 全面屏版；MacBook 通用横版 3840 × 2400
 ```
 
-手机和 iPad 可选 4K、8K 或双规格（两档各出一张）。如果只改目标设备，交付规格写「默认」即可。更多尺寸见[交付规格](#交付规格)，默认值与宣传图安排见 [Workflow.md](Workflow.md#启动规则)。
+手机和 iPad 可选 4K、8K 或双规格（两档各出一张）。只指定设备、交付规格填「默认」时，手机和 iPad 各取 4K，MacBook 按所选型号取固定规格。更多尺寸见[交付规格](#交付规格)，默认值与宣传图安排见 [Workflow.md](Workflow.md#启动规则)。
 
 ## 2. 核心能力
 
@@ -215,8 +215,8 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 | 版本 | 像素（宽 × 高）及比例 | 适合的手机 |
 | --- | --- | --- |
-| 4K 竖屏版（默认，`_4K.png`） | 2160 × 3840 · 9:16 | 优先选给 **iPhone SE（第 2、3 代）、iPhone 6／6s／7／8 系列（含 Plus）**。全面屏 iPhone 使用这一版时，铺满可能裁掉部分左右画面。 |
-| 8K 全面屏版（`_8K.png`） | 4320 × 9360 · 9:19.5 | 优先选给 **iPhone X／XR／XS（含 XS Max）、iPhone 11–17 系列、iPhone Air、iPhone 18 Pro／Pro Max**。iPhone 11–17 系列包含各代实际推出的 mini、Plus、Pro、Pro Max、16e 和 17e。iPhone 铺满时可能轻微裁切。也适合 [Galaxy S25 Ultra](https://www.samsung.com/tw/support/mobile-devices/product-specifications-of-galaxy-s25-ultra/)。 |
+| 4K 竖屏版（`iPhone_4K.png`） | 2160 × 3840 · 9:16 | 优先选给 **iPhone SE（第 2、3 代）、iPhone 6／6s／7／8 系列（含 Plus）**。全面屏 iPhone 使用这一版时，铺满可能裁掉部分左右画面。 |
+| 8K 全面屏版（`iPhone_8K.png`） | 4320 × 9360 · 9:19.5 | 优先选给 **iPhone X／XR／XS（含 XS Max）、iPhone 11–17 系列、iPhone Air、iPhone 18 Pro／Pro Max**。iPhone 11–17 系列包含各代实际推出的 mini、Plus、Pro、Pro Max、16e 和 17e。iPhone 铺满时可能轻微裁切。也适合 [Galaxy S25 Ultra](https://www.samsung.com/tw/support/mobile-devices/product-specifications-of-galaxy-s25-ultra/)。 |
 
 按手机型号选择。忘记型号时，可在 iPhone 的「设置 → 通用 → 关于本机」查看「机型名称」。机型依据见 [Apple 官方机型比较](https://www.apple.com/tw/iphone/compare/)；8K 全面屏版是项目对 4320 × 9360 规格的名称。
 
@@ -230,7 +230,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 ./script/wallpaper-runtime.ps1 export 横版原图.png --target macbook-landscape --output-dir .tmp/作品组编号
 ```
 
-验收后以 `_MacBook_4K.png` 归档。小红书终端适配文案按 [Workflow.md 阶段 06](Workflow.md#06整理发布素材) 填写。
+验收后以 `MacBook_4K.png` 归档。小红书终端适配文案按 [Workflow.md 阶段 06](Workflow.md#06整理发布素材) 填写。
 
 **MacBook Pro 16 英寸专用版**为 **6912 × 4468 PNG（1728:1117，约 1.547:1）**，采用 3456 × 2234 原生分辨率的宽高各两倍。启动时将目标设备写为「MacBook Pro 16 英寸」，交付规格写「6912 × 4468」。建组目标为 `macbook-pro-16`，档位为 `2x`，可与其他设备同时交付。
 
@@ -246,13 +246,13 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 | --- | --- | --- | --- |
 | 横屏 | 4:3 | 4096 × 3072 | 8192 × 6144 |
 
-启动时注明「iPad 横版 4K」「iPad 横版 8K」或「iPad 横版双规格」。建组目标为 `ipad-landscape`。两档分辨率共用构图，成品以 `_iPad横版_4K.png` 或 `_iPad横版_8K.png` 归档。
+启动时注明「iPad 横版 4K」「iPad 横版 8K」或「iPad 横版双规格」。建组目标为 `ipad-landscape`。两档分辨率共用构图，成品以 `iPad_Landscape_4K.png` 或 `iPad_Landscape_8K.png` 归档。
 
 ```powershell
 ./script/wallpaper-runtime.ps1 export 横屏原图.png --target ipad-landscape --delivery dual --output-dir .tmp/作品组编号
 ```
 
-小红书文案按实际交付列出方向、4K／8K、像素及比例。注明 iPad Pro／Air 13 英寸接近原屏比例，iPad Pro／Air 11 英寸、iPad（A16）和 iPad mini 铺满时可能裁切画面边缘。以对应方向的锁屏预览检查主体和时间遮挡。参见 [Apple 机型比较](https://www.apple.com/ipad/compare/)。
+iPad Pro／Air 13 英寸接近原屏比例，iPad Pro／Air 11 英寸、iPad（A16）和 iPad mini 铺满时可能裁切画面边缘。以对应方向的锁屏预览检查主体和时间遮挡。参见 [Apple 机型比较](https://www.apple.com/ipad/compare/)。
 
 ### 三端同组交付
 
@@ -324,7 +324,7 @@ iPhone Duo 按下节的对应画幅导出和登记。发布文案只列实际交
 ./script/wallpaper-runtime.ps1 export 内屏原图.png --target iphone-duo-inner --delivery dual --output-dir .tmp/作品组编号
 ```
 
-分别预检两个屏幕的主体构图与锁屏安全区。小红书文案按实际交付列出「iPhone Duo 闭合外屏」或「iPhone Duo 展开内屏」，逐项写明 4K／8K、像素和比例。
+分别预检两个屏幕的主体构图与锁屏安全区。小红书文案按 [Workflow.md 阶段 06](Workflow.md#06整理发布素材) 填写。
 
 通用版仍可填写「交付规格：8K」或「交付规格：双规格」。成品均检查主体完整性、锁屏安全区、色彩、清晰度和伪影。宣传图还须检查设备几何、屏幕适配及壁纸保真。
 
