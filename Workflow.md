@@ -188,7 +188,7 @@ iPad 横版、MacBook 横版各按组出一张无边框纯壁纸图，优先选�
 ```text
 数量：5 张PNG（高清原图）
 
-终端适配： iPhone/iPad/ MacBook：
+终端适配 iPhone/iPad/ MacBook：
 
 ▫️iPhone 系列（9:19.5）： iPhone_8K.png（4320 × 9360）
 
