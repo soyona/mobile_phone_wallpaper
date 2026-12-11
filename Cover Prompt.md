@@ -129,6 +129,8 @@
 
 ### 2.5 MacBook、iPhone 与 iPad 无边框组合
 
+Studio-01 平台合成的无边框 iPhone 单机、多机及跨设备组合默认使用 `contain`，等比完整展示手机壁纸。需要铺满屏幕时，显式指定 `--fit cover`，并在同组相关展示中沿用该设置。
+
 默认出图条件和排列顺序见 [阶段 05](Workflow.md#05设计并制作样机宣传图)。
 
 按 MacBook、iPhone 通用版、iPad 的顺序传入三张已验收的壁纸。MacBook 居上，左下的 iPhone 与 MacBook 左边缘对齐，右下的横版或竖版 iPad 与 MacBook 右边缘对齐。三台设备均以无边框正面展示纯壁纸，共用本组背景。小红书输出为 1080 × 1440 RGB PNG，在作品记录中关联三个成品。

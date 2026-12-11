@@ -135,8 +135,12 @@ def parse_device_clock(value):
                 **overrides)
 
 
-def compose(wallpapers,output,view='front',fit='cover',background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',**screen_options):
+def compose(wallpapers,output,view='front',fit=None,background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',**screen_options):
     paths=[Path(p) for p in wallpapers];output=Path(output)
+    if fit is None:
+        fit = 'contain' if device == 'studio-01' and (
+            view in BORDERLESS_PHONE_VIEWS or view in (PHONE_IPAD_VIEW, MACBOOK_PHONE_IPAD_VIEW)
+        ) else 'cover'
     if view in WALLPAPER_VIEWS:
         count = WALLPAPER_VIEWS[view]
         if len(paths) != count:
@@ -243,7 +247,8 @@ if __name__=='__main__':
     p.add_argument('--output',required=True,type=Path)
     p.add_argument('--device',choices=('studio-01', 'iphone-duo'),default='studio-01')
     p.add_argument('--view',choices=(*[k for k,v in m.VIEWS.items() if not v.get('internal')], *iphone_duo.VIEWS, *WALLPAPER_VIEWS),default='front')
-    p.add_argument('--fit',choices=('cover','contain'),default='cover')
+    p.add_argument('--fit', choices=('cover', 'contain'),
+                   help='Wallpaper fit (default: contain for borderless phone views, cover otherwise)')
     p.add_argument('--background',default='#000000',help=BACKGROUND_HELP)
     p.add_argument('--profile',choices=tuple(PROFILES),default='xhs')
     choices=p.add_mutually_exclusive_group()
