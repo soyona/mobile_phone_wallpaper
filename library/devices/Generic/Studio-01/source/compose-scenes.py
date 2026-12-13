@@ -223,6 +223,27 @@ def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',*,borderless=Fa
 def borderless_front(wallpaper, fit, centering, frame, coverage, **screen_options):
     silhouette = Image.fromarray(np.rint(coverage * 255).astype(np.uint8))
     left, top, right, bottom = silhouette.getbbox()
+    if fit == 'contain':
+        # Fit the silhouette to the artwork. Keep the original corners and camera at native scale.
+        body = D['body']
+        left, width = body['x'], body['width']
+        with Image.open(wallpaper) as image:
+            src = ImageOps.exif_transpose(image).convert('RGB')
+        height = round(width * src.height / src.width)
+        texture = src.resize((width, height), Image.Resampling.LANCZOS)
+        inset = S['y'] - top
+        viewport = (S['x'] - left, inset, DISPLAY[0], height - 2 * inset)
+        result = lockscreen.apply(texture, status_viewport=viewport, **screen_options).convert('RGBA')
+        aperture = D['cameraAssembly']['aperture']
+        x, y = aperture['x'] - 4, aperture['y'] - 4
+        camera = frame[y:y + aperture['height'] + 8, x:x + aperture['width'] + 8]
+        result.alpha_composite(Image.fromarray(camera), (x - left, y - top))
+        cap = min(height // 2, (bottom - top) // 2)
+        mask = Image.new('L', result.size, 255)
+        mask.paste(silhouette.crop((left, top, left + width, top + cap)), (0, 0))
+        mask.paste(silhouette.crop((left, bottom - cap, left + width, bottom)), (0, height - cap))
+        result.putalpha(mask)
+        return result
     texture = fit_texture(wallpaper, fit, centering, (right - left, bottom - top))
     status_viewport = (S['x'] - left, S['y'] - top, *DISPLAY)
     texture = lockscreen.apply(texture, status_viewport=status_viewport, **screen_options)
@@ -290,6 +311,8 @@ def slot_layer(paths, slot, fit, colors, device_clocks=None, **screen_options):
 
 def front_device_layer(paths, slot, fit, colors, device_clocks, borderless, **screen_options):
     device = slot_layer(paths, slot, fit, colors, device_clocks, borderless=borderless, **screen_options)
+    if borderless and fit == 'contain':
+        return device
     alpha = device.getchannel('A')
     bounds = alpha.getbbox()
     if borderless:
@@ -402,7 +425,9 @@ def composite_front_six(canvas, paths, fit, colors, device_clocks=None, **screen
             top = (height - rows * tile_h - (rows - 1) * gap) // 2
         row, column = divmod(index, columns)
         position = (left + column * (tile_w + gap), top + row * (tile_h + gap))
-        placements.append((resize_borderless_layer(device, (tile_w, tile_h)), position))
+        tile = resize_borderless_layer(device, (tile_w, tile_h), contain=fit == 'contain')
+        placements.append((tile, (position[0] + (tile_w - tile.width) // 2,
+                                  position[1] + (tile_h - tile.height) // 2)))
     composite_devices(canvas, placements, view['shadows'])
 
 
