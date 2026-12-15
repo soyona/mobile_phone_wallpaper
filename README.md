@@ -72,7 +72,7 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 
 流程完成后交付发布素材，外部发布由用户执行。阶段指令和恢复规则见 [Workflow.md](Workflow.md)。
 
-ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成提示词模板](Mobile%20Wallpaper%20Prompt_cn.md)。没有参考素材时，可直接提供创作意向。
+ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成提示词模板](prompts/wallpaper.md)。没有参考素材时，可直接提供创作意向。
 
 ### 阶段 04 的可选 AI 超分
 
@@ -87,7 +87,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 ## 4. 设备样机宣传图
 
-合成入口可通过 `--device iphone-duo` 选择 iPhone Duo 样机，提供 Star White（星白色），支持闭合外屏、展开内屏及横竖展示。默认闭合外屏竖向宣传图需要 [安装官方边框](library/devices/Apple/iPhone-Duo/README.md)。查看 [iPhone Duo 调用方式](Cover%20Prompt.md#22-iphone-duo)。
+合成入口可通过 `--device iphone-duo` 选择 iPhone Duo 样机，提供 Star White（星白色），支持闭合外屏、展开内屏及横竖展示。默认闭合外屏竖向宣传图需要 [安装官方边框](library/devices/Apple/iPhone-Duo/README.md)。查看 [iPhone Duo 调用方式](prompts/cover.md#22-iphone-duo)。
 
 ![iPhone Duo 星白色闭合外屏竖向宣传图](library/devices/Generic/Studio-01/previews/xhs-iphone-duo-outer-closed-portrait.png)
 
@@ -116,7 +116,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 合成默认使用纯壁纸模式。
 
-锁屏时钟支持 **3 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](Cover%20Prompt.md#锁屏显示studio-01)。
+锁屏时钟支持 **3 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](prompts/cover.md#锁屏显示studio-01)。
 
 ![三种锁屏时钟字体的 Solid 与 Glass 效果对照](library/devices/Generic/Studio-01/previews/lockscreen-clock-fonts.png)
 
@@ -135,15 +135,15 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 | :---: | :---: |
 | ![iPad 横版无边框单机](sets/2026-12-08_伸爪一瞬_A1208/publish/xhs/06-iPad横版-无边框.png) | ![iPhone 与横版 iPad 等高并排](sets/2026-12-08_伸爪一瞬_A1208/publish/xhs/07-iPhone-iPad-无边框组合.png) |
 
-完整调用示例见 [iPad 无边框宣传图](Cover%20Prompt.md#23-ipad-无边框宣传图)。
+完整调用示例见 [iPad 无边框宣传图](prompts/cover.md#23-ipad-无边框宣传图)。
 
 ![MacBook 横版无边框预览](library/devices/Generic/Studio-01/previews/xhs-macbook-borderless.png)
 
-调用示例见 [MacBook 无边框宣传图](Cover%20Prompt.md#24-macbook-无边框宣传图)。
+调用示例见 [MacBook 无边框宣传图](prompts/cover.md#24-macbook-无边框宣传图)。
 
 ![MacBook、iPhone、iPad 无边框组合预览](library/devices/Generic/Studio-01/previews/xhs-macbook-iphone-ipad-borderless.png)
 
-调用示例见 [MacBook、iPhone 与 iPad 无边框组合](Cover%20Prompt.md#25-macbookiphone-与-ipad-无边框组合)。
+调用示例见 [MacBook、iPhone 与 iPad 无边框组合](prompts/cover.md#25-macbookiphone-与-ipad-无边框组合)。
 
 #### 正面单机与双机
 
@@ -180,10 +180,10 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 单独制作宣传图时，可发送：
 
 ```text
-按照 Cover Prompt.md，制作「[作品组]」的小红书壁纸宣传图并验收归档。
+按照 prompts/cover.md，制作「[作品组]」的小红书壁纸宣传图并验收归档。
 ```
 
-- 宣传图参数、调用示例及平台验收：[Cover Prompt.md](Cover%20Prompt.md)
+- 宣传图参数、调用示例及平台验收：[prompts/cover.md](prompts/cover.md)
 - 设备技术设计、资产结构及重建说明：[Studio-01 README](library/devices/Generic/Studio-01/README.md)
 
 ### 4.5 背景颜色
@@ -202,7 +202,7 @@ ChatGPT 根据参考素材拟定简报，经确认后使用 [中文壁纸生成�
 
 深色氛围选炭黑斜向柔光，明亮、轻盈的画面选近白柔光。有框锁屏想突出机身的明暗层次，可选暖灰柔光渐变。无框、多机想让黑屏轮廓和屏间留白更清楚，可选展陈浅中性灰。
 
-[背景选用与完整命令](Cover%20Prompt.md#4-展示及渲染方式)
+[背景选用与完整命令](prompts/cover.md#4-展示及渲染方式)
 
 ## 5. 交付规格
 
@@ -320,7 +320,7 @@ iPhone Duo 按下节的对应画幅导出和登记。发布文案只列实际交
 
 通用版仍可填写「交付规格：8K」或「交付规格：双规格」。成品均检查主体完整性、锁屏安全区、色彩、清晰度和伪影。宣传图还须检查设备几何、屏幕适配及壁纸保真。
 
-详细验收要求参见 [AGENTS.md](AGENTS.md)、[壁纸提示词模板](Mobile%20Wallpaper%20Prompt_cn.md)及 [宣传图生成规范](Cover%20Prompt.md)。
+详细验收要求参见 [AGENTS.md](AGENTS.md)、[壁纸提示词模板](prompts/wallpaper.md)及 [宣传图生成规范](prompts/cover.md)。
 
 ## 6. 项目结构
 
@@ -329,8 +329,9 @@ mobile_phone_wallpaper/
 ├── AGENTS.md
 ├── README.md
 ├── Workflow.md
-├── Mobile Wallpaper Prompt_cn.md
-├── Cover Prompt.md
+├── prompts/
+│   ├── wallpaper.md
+│   └── cover.md
 ├── script/
 │   └── initialize-set.ps1
 ├── library/
@@ -357,7 +358,7 @@ mobile_phone_wallpaper/
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 项目协作、目录命名、通用验收及文档维护规则 |
 | [Workflow.md](Workflow.md) | 六阶段工作流、启动规则及人工确认规则 |
-| [Mobile Wallpaper Prompt_cn.md](Mobile%20Wallpaper%20Prompt_cn.md) | 中文壁纸生成提示词模板 |
-| [Cover Prompt.md](Cover%20Prompt.md) | 宣传图参数、调用方式及平台交付规范 |
+| [prompts/wallpaper.md](prompts/wallpaper.md) | 中文壁纸生成提示词模板 |
+| [prompts/cover.md](prompts/cover.md) | 宣传图参数、调用方式及平台交付规范 |
 | [Studio-01 README](library/devices/Generic/Studio-01/README.md) | 原创样机资产、技术设计及验证说明 |
 | [作品组目录](sets/) | 已有作品及各组创作记录 |
