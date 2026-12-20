@@ -92,17 +92,16 @@ python source/compose-scenes.py --build-assets
 
 ### 时钟字体
 
-锁屏时间支持 **3 种字形**，默认使用 `classic`（经典衬线）。每种字形均可搭配 Solid（实色）或 Glass（玻璃），以及 `regular`（标准，默认）或 `semibold`（加粗）。
+锁屏时间支持 **2 种字形**，默认使用 `classic`（经典衬线）。每种字形均可搭配 Solid（实色）或 Glass（玻璃），以及 `regular`（标准，默认）或 `semibold`（加粗）。
 
 | 参数 | 字形 | 渲染特征 |
 | --- | --- | --- |
-| `sans` | 无衬线 | 优先使用 Arial Bold。 |
 | `stencil` | 断笔无衬线 | 2、3、9 使用独立曲线轮廓，其余数字使用字形蒙版开槽。 |
 | `classic` | 经典衬线 | 优先使用 Times New Roman Bold。 |
 
-[查看三种时钟字体的 Solid 与 Glass 对照预览](../../../../README.md#42-屏幕显示)。
+[查看两种时钟字体的 Solid 与 Glass 对照预览](../../../../README.md#42-屏幕显示)。
 
-三种字形的实色数字与冒号参考真机截图校准，并共用黑底玻璃填充曲线和高光参数。数字和冒号的专项校准适用于 ASCII 时间，其他文本使用字体本身的字形。首选字库缺失时按配置查找本机替代字体，外形会随字库变化。加粗通过扩张字形蒙版实现，两档共享相同的排版尺寸。
+两种字形的实色数字与冒号参考真机截图校准，并共用黑底玻璃填充曲线和高光参数。数字和冒号的专项校准适用于 ASCII 时间，其他文本使用字体本身的字形。首选字库缺失时按配置查找本机替代字体，外形会随字库变化。加粗通过扩张字形蒙版实现，两档共享相同的排版尺寸。
 
 日期及运营商优先使用 Segoe UI Bold，含中文时使用 Microsoft YaHei Bold、PingFang 或 Noto Sans CJK Bold。Linux 需安装可用的衬线与无衬线字库，使用中文参数时还需安装 Noto Sans CJK Bold。三机组合会收窄两侧设备的日期与时钟，为机身重叠留出余量。
 
@@ -135,7 +134,7 @@ python source/compose-scenes.py --build-assets
 
 平台合成入口支持 `--device iphone-duo`。几何与机身配置见 [iphone-duo.json](iphone-duo.json)，渲染实现见 [iphone_duo.py](source/iphone_duo.py)。
 
-闭合外屏竖向读取[本地安装的 Apple 星白色正视 PNG](../../Apple/iPhone-Duo/README.md)，按透明开口嵌入壁纸，并在原尺寸画布保留开口外的 RGBA 像素。闭合外屏横向和全展开内屏由程序独立绘制。
+闭合外屏竖向直接读取[资产库中的 Apple 星白色正视 PNG](../../Apple/iPhone-Duo/official/outer-closed-portrait-star-white.png)，按透明开口嵌入壁纸，并在原尺寸画布保留开口外的 RGBA 像素。闭合外屏横向和全展开内屏由程序独立绘制。
 
 校验时在参考图原始坐标中比较机身、屏幕及开孔轮廓，再检查 3:4 成品中的设备完整性与壁纸裁切。展开内屏可用 `--fit contain` 保留竖版壁纸的完整构图。
 

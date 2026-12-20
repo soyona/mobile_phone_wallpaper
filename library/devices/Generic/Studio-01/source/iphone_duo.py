@@ -32,8 +32,8 @@ def load_official_outer_bezel():
             return image.convert('RGBA')
     except FileNotFoundError as error:
         raise ValueError(
-            f'Missing local iPhone Duo bezel: {path}. See '
-            'library/devices/Apple/iPhone-Duo/README.md, or set STUDIO01_IPHONE_DUO_BEZEL to the official PNG.'
+            f'Missing iPhone Duo bezel: {path}. Restore the PNG at this path '
+            'or set STUDIO01_IPHONE_DUO_BEZEL to the official PNG.'
         ) from error
 
 

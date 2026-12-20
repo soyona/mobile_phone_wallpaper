@@ -14,6 +14,8 @@ def load(name):
     return mod
 
 def main():
+    assert set(lockscreen.CLOCK_FONTS) == {"classic", "stencil"}
+    assert lockscreen.CONFIG["defaultClockFont"] == "classic"
     assert lockscreen.resolve_datetime(None, None) == ('Dec 26', '22:00')
     scene=load('compose-scenes')
     pub=load('compose-publication')

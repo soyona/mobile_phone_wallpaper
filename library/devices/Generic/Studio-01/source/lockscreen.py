@@ -130,13 +130,13 @@ def stencil_curve_glyph(char, size):
     return glyph
 
 
-def clock_mask(value, font, stencil=False, serif=False):
+def clock_mask(value, font, *, stencil):
     left, top, right, bottom = font.getbbox(value)
     mask = Image.new("L", (max(1, right-left), max(1, bottom-top)))
     pen = ImageDraw.Draw(mask)
     pen.text((-left, -top), value, font=font, fill=255)
     for index, char in enumerate(value):
-        if char != ":" and not (char == "1" and not serif) and not stencil:
+        if char != ":" and not stencil:
             continue
         x = round(font.getlength(value[:index+1]) - font.getlength(char)) - left
         x0, y0, x1, y1 = font.getbbox(char)
@@ -144,7 +144,7 @@ def clock_mask(value, font, stencil=False, serif=False):
             pen.rectangle((x+x0, y0-top, x+x1-1, y1-top-1), fill=0)
             digit_top, digit_bottom = font.getbbox("0")[1::2]
             height = digit_bottom - digit_top
-            diameter = min(x1-x0, round(height * (.23 if serif else .18)))
+            diameter = min(x1-x0, round(height * (.18 if stencil else .23)))
             for center in (.25, .75):
                 dot_x = x + (x0+x1-diameter)//2
                 dot_y = round(digit_top-top + center*height - diameter/2)
@@ -163,9 +163,8 @@ def clock_mask(value, font, stencil=False, serif=False):
                              (end, y1-top-1), (shoulder, y1-top-1),
                              (shoulder, y+round(height*.17)), (start, y+round(height*.33))),
                             fill=255)
-                if stencil:
-                    gap = max(1, round(height*.05))
-                    pen.rectangle((shoulder-gap, y, shoulder-1, y+round(height*.38)), fill=0)
+                gap = max(1, round(height*.05))
+                pen.rectangle((shoulder-gap, y, shoulder-1, y+round(height*.38)), fill=0)
             continue
 
         if char in "923":
@@ -341,15 +340,13 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         clock_px = status_px if clock_uses_status_viewport else px
         font_size = clock_px(420)
         font_config = c["clockFonts"][font_name]
-        font_role = font_config.get("baseFont", font_name)
         is_numeric = all(char in "0123456789:" for char in value) and bool(value.strip(":"))
         def rasterize(font):
             if is_numeric:
-                return clock_mask(value, font, stencil=font_name == "stencil",
-                                  serif=font_name == "classic")
+                return clock_mask(value, font, stencil=font_name == "stencil")
             return text_mask(value, font)
 
-        font = load_font(font_role, font_size)
+        font = load_font(font_name, font_size)
         mask = rasterize(font)
         if mask is None:
             return
@@ -386,7 +383,7 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         padded_size = (width+2*padding, height+2*padding)
         # Rasterize the glyph and form its rim on the same supersampled grid.
         edge_scale = 4
-        high_font = load_font(font_role, font_size * edge_scale)
+        high_font = load_font(font_name, font_size * edge_scale)
         high_glyph = apply_weight(rasterize(high_font), stroke * edge_scale)
         high_glyph = high_glyph.resize((width * edge_scale, height * edge_scale),
                                        Image.Resampling.LANCZOS)

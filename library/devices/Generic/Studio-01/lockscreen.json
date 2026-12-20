@@ -6,16 +6,12 @@
   "defaultClockFont": "classic",
   "defaultClockWeight": "regular",
   "clockFonts": {
-    "sans": {
-      "files": ["arialbd.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "LiberationSans-Bold.ttf", "DejaVuSans-Bold.ttf"],
-      "widthScale": 1.0
-    },
     "classic": {
       "files": ["timesbd.ttf", "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf", "LiberationSerif-Bold.ttf", "DejaVuSerif-Bold.ttf"],
       "widthScale": 1.0
     },
     "stencil": {
-      "baseFont": "sans",
+      "files": ["arialbd.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "LiberationSans-Bold.ttf", "DejaVuSans-Bold.ttf"],
       "widthScale": 1.0
     }
   },

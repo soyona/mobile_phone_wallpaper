@@ -89,7 +89,7 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 
 ## 4. 设备样机宣传图
 
-合成入口可通过 `--device iphone-duo` 选择 iPhone Duo 样机，提供 Star White（星白色），支持闭合外屏、展开内屏及横竖展示。默认闭合外屏竖向宣传图需要 [安装官方边框](library/devices/Apple/iPhone-Duo/README.md)。查看 [iPhone Duo 调用方式](prompts/cover.md#22-iphone-duo)。
+合成入口可通过 `--device iphone-duo` 选择 iPhone Duo 样机，提供 Star White（星白色），支持闭合外屏、展开内屏及横竖展示。默认闭合外屏竖向宣传图直接使用资产库中的边框。查看 [iPhone Duo 调用方式](prompts/cover.md#22-iphone-duo)。
 
 ![iPhone Duo 星白色闭合外屏竖向宣传图](library/devices/Generic/Studio-01/previews/xhs-iphone-duo-outer-closed-portrait.png)
 
@@ -118,9 +118,9 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 
 合成默认使用纯壁纸模式。
 
-锁屏时钟支持 **3 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](prompts/cover.md#锁屏显示studio-01)。
+锁屏时钟支持 **2 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](prompts/cover.md#锁屏显示studio-01)。
 
-![三种锁屏时钟字体的 Solid 与 Glass 效果对照](library/devices/Generic/Studio-01/previews/lockscreen-clock-fonts.png)
+![两种锁屏时钟字体的 Solid 与 Glass 效果对照](library/devices/Generic/Studio-01/previews/lockscreen-clock-fonts.png)
 
 预览由 Studio-01 渲染，统一使用 `22:00`、深色背景、标准字重和各材质的默认透明度。
 
