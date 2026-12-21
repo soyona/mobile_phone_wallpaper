@@ -2,6 +2,8 @@
 
 面向手机、iPad 和 MacBook 壁纸创作的 AI 辅助生产项目，覆盖创作简报、图像生成、壁纸成品制作、设备样机展示及发布素材整理。
 
+使用 [Windows 实况壁纸工具](script/livp/README.md)，将单次动作视频拖到 [make-key.cmd](script/livp/make-key.cmd) 自动编排关键帧。将本工具的 856 × 1852 LIVP 与配套的 2140 × 4630 PNG 一起拖到 [make.cmd](script/livp/make.cmd)，可保留动画并替换高清封面。工具也支持检测和重封装。《弦影》B1220-key 实验样本已通过 iPhone 12 Pro Max 实际亮屏验收，自动采样与高清封面组合仍待单独验证。
+
 ## 1. 快速开始
 
 Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：

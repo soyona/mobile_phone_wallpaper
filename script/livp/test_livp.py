@@ -1,0 +1,158 @@
+"""Run from the project root with both reference files in .tmp."""
+import io
+import unittest
+from contextlib import redirect_stdout
+from livp import (Path, read, package, inspect, zipfile, tracks, table, get, codec, number)
+from render import cover, live_samples, metadata_track, render, W, H
+from PIL import Image
+import pillow_heif
+
+GOOD=Path('.tmp/success.livp')
+BAD=Path('.tmp/failed.livp')
+
+class LivpTest(unittest.TestCase):
+    def test_action_window(self):
+        from timeline import FF, action_filter
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(folder)/'action.mov'
+            ramp=b''.join(bytes([i])*256 for i in range(120))
+            subprocess.run(FF+['-f','rawvideo','-pix_fmt','gray','-s','16x16','-r','60',
+                               '-i','pipe:0','-c:v','png',str(source)],input=ramp,check=True)
+            out=subprocess.check_output(FF+['-i',str(source),'-vf',action_filter(source),
+                                            '-r','60','-pix_fmt','gray','-f','rawvideo','-'])
+            self.assertEqual(list(out[::256]),[0]*77+[0,15,30,45,60,74,89,104,119]+[119]*73)
+
+    @unittest.skipUnless(Path('.tmp/B1220/B1220-key.livp').exists() and Path('.tmp/B1220/B1220.png').exists(),
+                         'Requires the B1220 key pair')
+    def test_hd_pairing(self):
+        from size_probe import with_master
+        source=Path('.tmp/B1220/B1220-key.livp')
+        def normalized(raw,expected):
+            (_,a),(_,m)=read(raw)
+            im=Image.open(io.BytesIO(a))
+            self.assertEqual(im.size,expected)
+            uid=im.getexif().get_ifd(34665)[37500][32:-1]
+            self.assertEqual(m.count(uid),1)
+            return m.replace(uid,b'0'*36)
+        with redirect_stdout(io.StringIO()):
+            hd=with_master(source,source.with_name('B1220.png'))
+        self.assertTrue(normalized(source.read_bytes(),(856,1852))==normalized(hd,(2140,4630)))
+
+    @unittest.skipUnless(Path('.tmp/K-motion.livp').exists() and Path('.tmp/C-motion.mp4').exists(),
+                         'Requires K reference and its source')
+    def test_fullscreen(self):
+        from timeline import build, payload
+        import struct
+        ref=tracks(read(Path('.tmp/K-motion.livp').read_bytes())[1][1])
+        (_,photo),(_,movie)=read(build(Path('.tmp/C-motion.mp4'),fullscreen=True))
+        actual=tracks(movie)
+        self.assertEqual(len(actual),5)
+        for before,after in zip(ref,actual):
+            self.assertEqual(get(before,b'edts'),get(after,b'edts'))
+            self.assertEqual(get(table(before),b'stts'),get(table(after),b'stts'))
+        self.assertEqual(get(actual[0],b'tkhd')[-8:],struct.pack('>II',2778<<16,1284<<16))
+        self.assertEqual(payload(actual[-1],movie)[-8:],struct.pack('>ff',2778,1284))
+        self.assertEqual(pillow_heif.read_heif(photo).size,(1284,2778))
+
+    @unittest.skipUnless(Path('.tmp/J-timeline.livp').exists() and Path('.tmp/eclipse.mp4').exists(),
+                         'Requires J reference fixture and eclipse source')
+    def test_j_resource_reproduction(self):
+        from timeline import build, payload
+        pillow_heif.register_heif_opener()
+        def normalized(raw):
+            (_,a),(_,m)=read(raw)
+            uid=Image.open(io.BytesIO(a)).getexif().get_ifd(34665)[37500][32:-1]
+            self.assertEqual(len(uid),36)
+            self.assertIn(uid,m)
+            self.assertEqual(len(tracks(m)),5)
+            self.assertEqual(set(payload(tracks(m)[1],m)),{0})
+            return a.replace(uid,b'0'*36),m.replace(uid,b'0'*36)
+        import hashlib
+        def digests(raw):
+            return [hashlib.sha256(data).hexdigest() for data in normalized(raw)]
+        self.assertEqual(digests(build(Path('.tmp/eclipse.mp4'))),
+                         digests(Path('.tmp/J-timeline.livp').read_bytes()))
+
+    def test_roundtrip(self):
+        for path in (GOOD,BAD):
+            with self.subTest(path=path):
+                raw=path.read_bytes()
+                with redirect_stdout(io.StringIO()):
+                    entries=inspect(raw)
+                self.assertEqual(package(entries),raw)
+                self.assertEqual(b'live-photo-info' in table(tracks(entries[1][1])[-2]),path==GOOD)
+
+    def test_corruption(self):
+        raw=bytearray(GOOD.read_bytes())
+        raw[100]^=1
+        with self.assertRaises(zipfile.BadZipFile):
+            read(raw)
+        raw[-1]^=1
+        with self.assertRaises(ValueError):
+            read(raw)
+
+    def test_timed_samples(self):
+        m=read(GOOD.read_bytes())[1][1]
+        t=tracks(m)[-2]
+        self.assertEqual(len(live_samples(table(t),m)),144*120)
+        st=table(metadata_track(t,400,120,10))
+        self.assertEqual(number(get(st,b'stco'),16),400)
+        self.assertEqual(number(get(st,b'stsz'),16),120)
+
+    def test_cover(self):
+        buf=io.BytesIO()
+        Image.new('RGB',(128,256)).save(buf,format='PNG')
+        uid=b'8EF4E4C4-4927-47E0-B069-B7C7AF52FCAB'
+        heic=cover(buf.getvalue(),uid)
+        pillow_heif.register_heif_opener()
+        note=Image.open(io.BytesIO(heic)).getexif().get_ifd(34665)[37500]
+        self.assertEqual(note[32:],uid+b'\0')
+
+    @unittest.skipUnless(Path('.tmp/eclipse.mp4').exists(),'Generate demo source first')
+    def test_rotated_pair(self):
+        import tempfile
+        import subprocess
+        import imageio_ffmpeg
+        from PIL import ImageChops, ImageStat
+        raw=render(Path('.tmp/eclipse.mp4'),rotate=True)
+        (_,a),(_,m)=read(raw)
+        pillow_heif.register_heif_opener()
+        photo=Image.open(io.BytesIO(a))
+        self.assertEqual(photo.info['original_orientation'],6)
+        self.assertEqual(photo.size,(W,H))
+        uid=photo.getexif().get_ifd(34665)[37500][32:-1]
+        self.assertEqual(len(uid),36)
+        self.assertIn(uid,m)
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/'test.mov'
+            p.write_bytes(m)
+            png=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error',
+                '-i',str(p),'-frames:v','1','-f','image2pipe','-c:v','png','-'])
+            frame=Image.open(io.BytesIO(png)).convert('RGB')
+            self.assertEqual(frame.size,photo.size)
+            self.assertLess(max(ImageStat.Stat(ImageChops.difference(frame,photo)).mean),2)
+
+    @unittest.skipUnless(Path('.tmp/eclipse.mp4').exists(),'Generate demo source first')
+    def test_video(self):
+        raw=render(Path('.tmp/eclipse.mp4'))
+        (_,a),(_,m)=read(raw)
+        self.assertEqual(pillow_heif.read_heif(a).size,(W,H))
+        self.assertEqual([codec(t) for t in tracks(m)],[b'hvc1',b'mebx',b'mebx'])
+        video,info,still=tracks(m)
+        self.assertEqual(number(get(info,b'mdia mdhd'),20),60000)
+        self.assertEqual(number(get(still,b'edts elst'),16),250)
+        for t in (info,still):
+            self.assertEqual(number(get(t,b'tref cdsc'),8),number(get(video,b'tkhd'),20))
+        with redirect_stdout(io.StringIO()):
+            inspect(raw)
+        self.assertNotIn(b'2CFD5B4D-C49C-4753-9C29-1465605B2277',raw)
+        self.assertEqual(m.count(b'com.apple.quicktime.content.identifier'),1)
+        pillow_heif.register_heif_opener()
+        uid=Image.open(io.BytesIO(a)).getexif().get_ifd(34665)[37500][32:-1]
+        self.assertEqual(len(uid),36)
+        self.assertIn(uid,m)
+
+if __name__=='__main__':
+    unittest.main(verbosity=2)

@@ -1,0 +1,68 @@
+"""Pair the M reference movie with a resized frame or a rendered master."""
+import io
+import subprocess
+import tempfile
+import uuid
+from pathlib import Path
+
+from livp import get, inspect, number, package, read, tracks
+from render import cover, require
+from timeline import FF, build
+import pillow_heif
+from PIL import Image, ImageChops, ImageStat
+
+
+def with_master(source,path,*,key=False):
+    with Image.open(path,formats=['PNG']) as im:
+        require(im.size==(2140,4630) and im.mode=='RGB' and not im.is_animated
+                and 'transparency' not in im.info,'Expected an opaque 2140 x 4630 RGB PNG')
+        if source.suffix.lower()=='.livp':
+            raw=source.read_bytes()
+        else:
+            raw=build(source,compact=True,dense=key,retime=key)
+        return larger_still(raw,im)
+
+
+def larger_still(raw,master=None):
+    pillow_heif.register_heif_opener()
+    (pi, photo), (vi, movie) = read(raw)
+    original = Image.open(io.BytesIO(photo))
+    old = original.getexif().get_ifd(34665)[37500][32:-1]
+    require(original.size == (856,1852) and len(old)==36 and movie.count(old)==1,
+            'Expected the M pair')
+    marker = number(get(tracks(movie)[-1],b'edts elst'),16)
+    require(marker==852, 'Unexpected marker')
+    uid = str(uuid.uuid4()).upper().encode()
+    if master is None:
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder)/'m.mov'
+            p.write_bytes(movie)
+            png = subprocess.check_output(FF+['-noautorotate','-i',str(p),
+                '-vf',r'select=eq(n\,39),scale=2778:1284:flags=lanczos',
+                '-frames:v','1','-f','image2pipe','-c:v','png','-'])
+    else:
+        require(master.size==(2140,4630),'Expected 2140 x 4630 master')
+        buf=io.BytesIO()
+        master.transpose(Image.Transpose.ROTATE_90).save(buf,format='PNG')
+        png=buf.getvalue()
+    still = cover(png,uid,rotate=True)
+    check = Image.open(io.BytesIO(still))
+    expected=(1284,2778) if master is None else master.size
+    require(check.size==expected and check.info['original_orientation']==6,
+            'Unexpected display geometry')
+    require(check.getexif().get_ifd(34665)[37500][32:-1]==uid,'Invalid still ID')
+    error = ImageStat.Stat(ImageChops.difference(original,check.resize(original.size))).mean
+    print('Mean RGB error at M size:',error)
+    require(max(error)<3,'Cover alignment failed')
+    name = 'LIVE_'+uid[:8].decode()+'.HEIC'
+    pi.filename,vi.filename = name+'.heic',name+'.mov'
+    out = package([(pi,still),(vi,movie.replace(old,uid))])
+    (_,a),(_,m) = inspect(out)
+    require(m.replace(uid,old)==movie and a==still,'Resource mismatch')
+    return out
+
+
+if __name__=='__main__':
+    result = larger_still(Path('.tmp/M-compact.livp').read_bytes())
+    with Path('.tmp/O-cover.livp').open('xb') as f:
+        f.write(result)
