@@ -126,7 +126,7 @@ $sets = (Resolve-Path -LiteralPath $SetsRoot).Path
 $template = Join-Path $sets '_template'
 $templateRecord = Join-Path $template '记录.md'
 $record = Get-Content -LiteralPath $templateRecord -Raw -Encoding UTF8
-if ($record -notmatch '(?s)## 创作简报\r?\n.*?(?=## 实际提示词)' -or $record -notmatch '(?m)^\| \| \| \|\s*$') { throw 'Unexpected record template structure.' }
+if (!$record.Contains('[初始进度]') -or !$record.Contains('[已确认简报]') -or $record -notmatch '(?m)^\| \| \| \|\s*$') { throw 'Unexpected record template structure.' }
 
 function Cell([string]$value) {
     return ($value -replace '\|','&#124;' -replace '\r?\n','<br>').Trim()
@@ -167,13 +167,15 @@ foreach ($item in @($m.sources)) {
 }
 if ($rows.Count -eq 0) { $rows.Add('| 无参考素材 | — | 根据原创意向创作 |') }
 
-$brief = "## 创作简报`n`n- 主题：$theme`n- 作品数量：$($m.count)`n- 壁纸成品：$($filesPerWork * $m.count) 张 $format`n- 交付规格：$deliveryLabel`n- 默认宣传图：$publicationCount 张`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())`n`n## 当前进度`n`n### $type`n`n- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03A 主壁纸创作。`n`n"
-$record = $record.Replace('[交付类型]', $type)
+$progress = "- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03A 主壁纸创作。"
+$brief = "- 编号：$setId`n- 主题：$theme`n- 作品数量：$($m.count)`n- 壁纸成品：$($filesPerWork * $m.count) 张 $format`n- 交付规格：$deliveryLabel`n- 默认宣传图：$publicationCount 张`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())"
+$record = $record.Replace('[交付类型]', $type).Replace('[初始进度]', $progress)
 if ($type -eq 'static') {
     $record = [regex]::Replace($record, '(?s)## 实况制作与验收\r?\n.*?(?=## 平台发布)', '')
+    $record = $record -replace '(?m)^领取闭环：待核实\r?\n(\r?\n)?', ''
 }
-$record = $record.Replace('# [本组主题]', "# $theme").Replace('### [小红书或抖音，每次发布复制本节]', "### $platform").Replace('[作品组编号]', $setId)
-$record = [regex]::Replace($record, '(?s)## 创作简报\r?\n.*?(?=## 实际提示词)', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $brief })
+$record = $record.Replace('# [本组主题]', "# $theme").Replace('### [小红书或抖音，每次发布复制本节]', "### $platform")
+$record = $record.Replace('[已确认简报]', $brief)
 $record = [regex]::Replace($record, '(?m)(## 素材来源\r?\n\r?\n[^\n]+\n[^\n]+\n)\| \| \| \|[ \t]*\r?$', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + ($rows -join "`n") })
 
 # All inputs validated before creating the destination. Never overwrite an existing set.

@@ -237,6 +237,8 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 | 静态 | `wallpapers/` 下的 PNG | `publish/xhs/` 下的 1080 × 1440 PNG（默认） |
 | 实况 | `wallpapers/iPhone_Live.livp` | `publish/xhs/live/` 下的 LIVP，例如 `01-封面.livp`、`02-弦影.livp` |
 
+发布时打开对应宣传图目录里的 `发布文案.md`，分别复制标题和正文（含标签），只上传按序编号的宣传图。旧作品未单独保存文案时，查看本组 `记录.md` 的平台发布章节。
+
 <details>
 <summary>手动导出静态候选图（按需选用单条命令）</summary>
 
@@ -458,14 +460,16 @@ mobile_phone_wallpaper/
 └── sets/
     ├── _template/
     └── YYYY-MM-DD_主题_编号/
-        ├── 记录.md
-        ├── 生成提示词.md       # 按需保存
+        ├── 记录.md              # 进度、简报、素材、验收与发布状态
+        ├── 生成提示词.md         # 实际生成提示词及参数
         ├── sources/
         ├── motion/              # 实况母版、静帧、配置及源文件
         ├── wallpapers/
         └── publish/
             └── xhs/
+                ├── 发布文案.md   # 静态
                 └── live/        # 实况宣传图
+                    └── 发布文案.md
 ```
 
 每组作品保留专用参考素材、实际提示词、原始壁纸、壁纸成品及平台发布素材。完整目录与命名规则见 [AGENTS.md](AGENTS.md)。
