@@ -153,6 +153,36 @@ def action_filter(source, action=None):
             'tpad=start_mode=clone:start=77:stop_mode=clone:stop=73,settb=1/60,setpts=N')
 
 
+def stabilize_live_photo_info(info, frame):
+    """Freeze the empirically tested byte range to prevent zoom on wake."""
+    count, size = 159, 144
+    start, stop = 76, 112
+    require(len(info)==count*size,'Unexpected Live Photo metadata layout')
+    require(type(frame) is int and 0 <= frame < count,'Invalid Live Photo marker frame')
+    reference = info[frame*size+start:frame*size+stop]
+    stable = bytearray(info)
+    for offset in range(0,len(info),size):
+        stable[offset+start:offset+stop] = reference
+    return bytes(stable)
+
+
+def prepare_timeline(native, compact, dense):
+    orig = tracks(native)
+    info=payload(orig[3],native)
+    if dense:
+        require(len(info)==71*144,'Unexpected profile size')
+        info=b''.join(info[i*144:(i+1)*144] for i in (round(k*70/158) for k in range(159)))
+        orig[0]=dense_timing(orig[0])
+        orig[3]=dense_timing(orig[3],True)
+    marker = number(get(orig[4],b'edts elst'),16)
+    runs = struct.iter_unpack('>II',get(table(orig[0]),b'stts')[16:])
+    ticks = [d for n,d in runs for _ in range(n)]
+    frame = next(i for i in range(len(ticks)) if sum(ticks[:i+1])>marker)
+    if compact and dense:
+        info = stabilize_live_photo_info(info,frame)
+    return orig,info,marker,ticks,frame
+
+
 def build(source,fullscreen=False,compact=False,wide1080=False,dense=False,retime=False,action=None):
     require(action is None or retime,'Cannot resample a prearranged timeline')
     require(not retime or (compact and dense),'Key action requires the compact dense timeline')
@@ -161,19 +191,9 @@ def build(source,fullscreen=False,compact=False,wide1080=False,dense=False,retim
            (1080,2336) if wide1080 else (1440,1920))
     require(source.is_file() and source.suffix.lower() in ('.mp4','.mov'),'Expected local MP4/MOV')
     native = load_profile()
-    orig = tracks(native)
-    info=payload(orig[3],native)
-    if dense:
-        require(len(info)==71*144,'Unexpected profile size')
-        info=b''.join(info[i*144:(i+1)*144] for i in (round(k*70/158) for k in range(159)))
-        orig[0]=dense_timing(orig[0])
-        orig[3]=dense_timing(orig[3],True)
+    orig,info,marker,ticks,frame = prepare_timeline(native,compact,dense)
     moov = list(children(native))[-1]
     uid = str(uuid.uuid4()).upper().encode()
-    marker = number(get(orig[4],b'edts elst'),16)
-    runs = struct.iter_unpack('>II',get(table(orig[0]),b'stts')[16:])
-    ticks = [d for n,d in runs for _ in range(n)]
-    frame = next(i for i in range(len(ticks)) if sum(ticks[:i+1])>marker)
     with tempfile.TemporaryDirectory() as folder:
         clip = Path(folder)/'encoded.mov'
         timing=action_filter(source,action) if retime else f'setpts=PTS-STARTPTS,fps={60 if dense else 35}'

@@ -10,6 +10,53 @@ import pillow_heif
 GOOD=Path('.tmp/success.livp')
 BAD=Path('.tmp/failed.livp')
 
+class LivePhotoInfoTest(unittest.TestCase):
+    def test_stabilization(self):
+        from timeline import stabilize_live_photo_info
+        original = bytes((i+j)%256 for i in range(159) for j in range(144))
+        for frame in (0,37,85,158):
+            with self.subTest(frame=frame):
+                source = bytearray(original)
+                result = stabilize_live_photo_info(source,frame)
+                self.assertEqual(source,original)
+                self.assertEqual(len(result),len(original))
+                self.assertEqual(stabilize_live_photo_info(result,frame),result)
+                reference = original[144*frame+76:144*frame+112]
+                for off in range(0,len(original),144):
+                    self.assertEqual(result[off:off+76],original[off:off+76])
+                    self.assertEqual(result[off+76:off+112],reference)
+                    self.assertEqual(result[off+112:off+144],original[off+112:off+144])
+
+    def test_invalid_metadata(self):
+        from timeline import stabilize_live_photo_info
+        for size in (71*144,159*144-1,159*144+1):
+            with self.assertRaisesRegex(ValueError,'metadata layout'):
+                stabilize_live_photo_info(bytes(size),0)
+        for frame in (-1,159,1.5,None):
+            with self.assertRaisesRegex(ValueError,'marker frame'):
+                stabilize_live_photo_info(bytes(159*144),frame)
+
+    @unittest.skipUnless(Path('.runtime/livp/timeline.bin').exists(),'Requires cached timeline')
+    def test_profile_modes_and_a_reference(self):
+        from timeline import load_profile, payload, prepare_timeline
+        native = load_profile()
+        info = payload(tracks(native)[3],native)
+        records = [info[i:i+144] for i in range(0,len(info),144)]
+        dense_info = b''.join(records[round(i*70/158)] for i in range(159))
+        stable = bytearray(dense_info)
+        for i in range(159):
+            stable[144*i+76:144*i+112] = dense_info[144*85+76:144*85+112]
+        self.assertNotEqual(stable,dense_info)
+        for compact,dense,expected in [(False,False,info),(True,False,info),
+                                       (False,True,dense_info),(True,True,stable)]:
+            with self.subTest(compact=compact,dense=dense):
+                _,actual,marker,ticks,frame = prepare_timeline(native,compact,dense)
+                self.assertEqual(actual,expected)
+                self.assertEqual(len(ticks),159 if dense else 71)
+                if dense:
+                    self.assertEqual((marker,frame),(852,85))
+
+
 class LivpTest(unittest.TestCase):
     def test_action_window(self):
         from timeline import FF, action_filter
