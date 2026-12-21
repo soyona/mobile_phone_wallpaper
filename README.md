@@ -2,7 +2,7 @@
 
 面向手机、iPad 和 MacBook 壁纸创作的 AI 辅助生产项目，覆盖创作简报、图像生成、壁纸成品制作、设备样机展示及发布素材整理。
 
-使用 [Windows 实况壁纸工具](script/livp/README.md)，将单次动作视频拖到 [make-key.cmd](script/livp/make-key.cmd) 自动编排关键帧。将本工具的 856 × 1852 LIVP 与配套的 2140 × 4630 PNG 一起拖到 [make.cmd](script/livp/make.cmd)，可保留动画并替换高清封面。工具也支持检测和重封装。《弦影》手工编排的高清实况版已通过 iPhone 12 Pro Max 实际亮屏验收，自动采样效果仍需单独验证。
+每次选择一种交付类型。静态支持 iPhone、iPad、MacBook。实况仅支持 iPhone，沿用编号，可在同一组分别制作和发布。实况流程使用 [Windows 实况壁纸工具](script/livp/README.md)，将单次动作视频拖到 [make-key.cmd](script/livp/make-key.cmd) 自动编排关键帧。将本工具的 856 × 1852 LIVP 与配套的 2140 × 4630 PNG 一起拖到 [make.cmd](script/livp/make.cmd)，可保留动画并替换高清封面。工具也支持检测和重封装。《弦影》手工编排的高清实况版已通过 iPhone 12 Pro Max 实际亮屏验收，自动采样效果仍需单独验证。
 
 ## 1. 快速开始
 
@@ -14,6 +14,21 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 
 运行时固定在项目 `.runtime/python/`，版本和依赖校验值由 [wallpaper-runtime.json](script/wallpaper-runtime.json) 管理。首次安装使用本机 Codex Python 缓存；也可在 `install` 后传入符合锁定配置的 Python 目录。安装会生成 `.runtime/python-win-x64.tar.gz` 和同名 `.sha256` 文件，供后续自动离线恢复。迁移电脑时将两份备份文件放到新工作区的 `.runtime/`，再执行 `check`。日常导出使用 `export`，宣传图合成使用 `compose`。
 
+### 实况壁纸
+
+首次按[实况工具说明](script/livp/README.md)准备独立依赖与本机时间轴。新作示例（将编号改为实际创作日期对应的编号）：
+
+```text
+启动壁纸制作工作流
+交付类型：实况
+作品编号：A1221
+创作意向：暗色玻璃中一道折射光短暂亮起
+```
+
+已有作品可直接发送「为已有作品制作实况壁纸，作品组：2026-12-20_弦影_B1220」。已完成的作品从记录恢复，不重复生成。每件交付一份 iPhone 锁屏 LIVP，另有两张小红书实况宣传图。创作阶段考虑运动空间、遮挡和动态细节，按[动效规范](prompts/motion.md)确认正常速度预览，再验收真机亮屏和宣传图。
+
+### 静态壁纸
+
 复制下面的指令，填写壁纸数量和参考素材。
 
 - 素材在项目中时，填写相对于项目根目录的文件路径，或只存放本组素材的目录。
@@ -21,6 +36,7 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 
 ```text
 启动壁纸制作工作流。
+交付类型：静态
 数量：1
 目标设备：默认
 交付规格：默认
@@ -69,8 +85,8 @@ Windows x64 项目首次使用时，在根目录用 PowerShell 7 执行：
 | --- | --- | --- |
 | 01 · 创作简报 | AI 解读参考图、推荐艺术方向并自检，交付各张壁纸方案 | 人工确认 |
 | 02 · 初始化作品组 | 脚本化创建目录、保存素材、登记简报与来源 | 自动推进 |
-| 03 · 生成壁纸 | 先验收主壁纸，再适配其余画幅，归档全部原图及实际提示词 | 分批人工确认 |
-| 04 · 制作与验收壁纸成品 | 验收通过的壁纸成品 | 自动推进 |
+| 03 · 生成壁纸 | 验收主图后，静态按需适配其余画幅，实况确认动效母版 | 分批人工确认 |
+| 04 · 制作与验收壁纸成品 | 静态 PNG 或 iPhone 实况 LIVP | 静态自动，实况真机确认 |
 | 05 · 设计并制作样机宣传图 | 按壁纸成品设计单机封面、锁屏效果及按需制作的组合内页 | 人工确认 |
 | 06 · 整理发布素材 | 发布清单、标题、文案与记录 | 自动完成 |
 
@@ -363,6 +379,7 @@ mobile_phone_wallpaper/
 | [AGENTS.md](AGENTS.md) | 项目协作、目录命名、通用验收及文档维护规则 |
 | [Workflow.md](Workflow.md) | 六阶段工作流、启动规则及人工确认规则 |
 | [prompts/wallpaper.md](prompts/wallpaper.md) | 中文壁纸生成提示词模板 |
+| [prompts/motion.md](prompts/motion.md) | 实况动效创作与验收 |
 | [prompts/cover.md](prompts/cover.md) | 宣传图参数、调用方式及平台交付规范 |
 | [Studio-01 README](library/devices/Generic/Studio-01/README.md) | 原创样机资产、技术设计及验证说明 |
 | [作品组目录](sets/) | 已有作品及各组创作记录 |

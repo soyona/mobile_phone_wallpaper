@@ -23,6 +23,16 @@ class LivpTest(unittest.TestCase):
             out=subprocess.check_output(FF+['-i',str(source),'-vf',action_filter(source),
                                             '-r','60','-pix_fmt','gray','-f','rawvideo','-'])
             self.assertEqual(list(out[::256]),[0]*77+[0,15,30,45,60,74,89,104,119]+[119]*73)
+            for action, expected in [
+                ({'start':0.25, 'end':1.45}, list(range(15,88,9))),
+                ({'frames':[2,4,6,11,50,75,80,90,116]}, [2,4,6,11,50,75,80,90,116]),
+            ]:
+                data=subprocess.check_output(FF+['-i',str(source),'-vf',action_filter(source,action),
+                                                 '-r','60','-pix_fmt','gray','-f','rawvideo','-'])
+                self.assertEqual(list(data[::256]),[expected[0]]*77+expected+[expected[-1]]*73)
+            for invalid in [{'start':1,'end':0},{'end':2.5},{'frames':[0]*9},{'end':0.04}]:
+                with self.assertRaises(ValueError):
+                    action_filter(source,invalid)
 
     @unittest.skipUnless(Path('.tmp/B1220/B1220-key.livp').exists() and Path('.tmp/B1220/B1220.png').exists(),
                          'Requires the B1220 key pair')

@@ -2,7 +2,52 @@
 
 本项目用自己的两份百度网盘样本验证容器结构。工具不会上传文件。iOS 能否播放必须在下载后验证。
 
-## 制作
+## 工作流入口
+
+根目录 PowerShell 7 先安装项目运行时，首次执行 `./script/livp/setup.ps1`。按下方说明准备本机时间轴缓存。运行 `./script/wallpaper-runtime.ps1 live check` 校验时间轴哈希、宣传元数据、HEIC/HEVC 编码与样机依赖。实况依赖缺失不影响普通静态工作流。
+
+用相对于配置文件的路径编写 `motion/motion.json`。示例假定 2 秒母版，有效动作从 0.25 秒至 1.65 秒。
+
+```json
+{
+  "master": "master.mp4",
+  "still": "still.png",
+  "action": {"start": 0.25, "end": 1.65},
+  "display": {
+    "range": [15, 99],
+    "background": "#C4C6CB",
+    "color": "silver",
+    "clock": "solid,0.70,font=classic,weight=regular"
+  }
+}
+```
+
+- `master` 用本地 SDR MP4/MOV，建议按目标画幅制作。宣传入口会居中裁切到 856 × 1852，接受 60 fps 网格上 9 至 600 帧。静帧 `still` 是动作终点的 2140 × 4630 不透明 RGB PNG。两者必须对齐。
+- `action` 只控制锁屏。秒数按 60 fps 就近取帧，首尾均包含，终点不能超出最后一帧。省略则选整段。可换成 `"action":{"frames":[15,24,33,45,60,72,82,91,99]}`，从 0 开始，严格递增。输出按当前验证基准，159 帧约 2.643 秒，核心 77–85 帧，第 85 帧对齐静帧。实机表现需逐件确认。
+- 已手工编排的作品用 `"prearranged":"key.mp4"` **替换** `action`，直接编码预排的 159 帧，不二次抽样。宣传仍从 `master` 取材。
+- `display` 只控制宣传。可选 `range` 使用同一 60 fps 网格的闭区间，省略时使用整段。样机外观与验收见[宣传图规范](../../prompts/cover.md#实况宣传图)。
+
+按阶段选择命令。以下用已归档的 B1220 演示，输出为独立临时路径，工具拒绝覆盖。模型或操作者从项目根目录运行，领取用户无需安装工具。
+
+```powershell
+$cfg = 'sets/2026-12-20_弦影_B1220/motion/motion.json'
+$out = '.tmp/B1220/check-live'
+# 03C 同时查看正常速度母版和按锁屏顺序排列的九帧
+./script/wallpaper-runtime.ps1 live keys $cfg "$out/keys.png"
+# 动效确认后进入 04
+./script/wallpaper-runtime.ps1 live lock $cfg "$out/iPhone_Live.livp"
+# 真机确认后才进入宣传制作
+./script/wallpaper-runtime.ps1 live front $cfg "$out/01-封面.livp"
+./script/wallpaper-runtime.ps1 live borderless $cfg "$out/02-弦影.livp"
+./script/wallpaper-runtime.ps1 live preview "$out/01-封面.livp" "$out/front"
+./script/wallpaper-runtime.ps1 live preview "$out/02-弦影.livp" "$out/borderless"
+```
+
+`live preview` 在新目录生成宣传视频 `preview.mp4` 和检查图 `review.png`，仅供审阅。锁屏效果以真机为准。
+
+输出前验证容器、媒体轨、配对标识、尺寸、全片解码、帧数、运动及标记帧误差。运动检查仅用于拦截明显静止，不能判断创意或真机播放。若要检查已有文件，用下方 `inspect` 或 `unpack`。每次封装生成独立 UUID，比较复现结果时核对解码内容。
+
+## 独立拖放制作
 
 安装项目 Python 后，在项目根目录运行一次 `./script/livp/setup.ps1`。需要 Windows x64、PowerShell 7 和 PyPI 网络访问。依赖单独放在 `.runtime/livp/`，不会更改静态壁纸运行时。当前电脑装好依赖后可离线使用。
 
@@ -42,6 +87,10 @@ $tool = 'script/livp/livp.py'
 `inspect` 只支持样本使用的双资源 Store ZIP、普通 32 位 MOV 块和 stco 偏移表。它检查 CRC、索引、时间表、样本数和媒体块边界。共享 UUID 数量供辅助判断。检测结果无法代替 iOS 墙纸资格判断。重封装时保留资源名、日期和原始内容，重新构建 ZIP 与 LIVP 索引。
 
 诊断选项 `--legacy`、`--rotate` 和 `--template` 会切回早期的 60 fps 实验路径。早期公开模板来自 [live-photo-batch](https://github.com/pudding0503/live-photo-batch/blob/main/prepare_wallpaper_video.py)，见 [MIT 许可](LICENSE.live-photo-batch)。
+
+## 回归检查
+
+在项目根目录执行 `./script/test-delivery.ps1` 检查默认静态、自定义静态、实况建组和无效清单。测试仅在 `.tmp/` 创建独立样例，保留路径供检查。用 `.runtime/python/python.exe -B script/livp/test_livp.py` 检查容器、动作区间、手选帧与配对等功能。后者需要本机原有的两份私有对照样本，制作成品无需分发这些样本。
 
 ## 交付验收
 

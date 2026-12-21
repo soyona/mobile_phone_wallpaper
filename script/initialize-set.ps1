@@ -19,6 +19,13 @@ if ($setId -cnotmatch "^[A-Z]${monthDay}$") {
     throw "setId must be a user-provided uppercase letter followed by $monthDay."
 }
 $platform = if ($m.platform) { [string]$m.platform } else { '小红书' }
+$type = 'static'
+if ($m.PSObject.Properties['deliveryType']) {
+    if ($m.deliveryType -isnot [string] -or $m.deliveryType -cnotin 'static','live') {
+        throw 'deliveryType must be static or live.'
+    }
+    $type = $m.deliveryType
+}
 $catalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'wallpaper-sizes.json') -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
 $labels = @{
     'standard' = 'iPhone 通用版'
@@ -36,7 +43,13 @@ $ratios = @{
     'macbook-landscape' = @{ '4k' = '16:10' }
     'macbook-pro-16' = @{ '2x' = '1728:1117' }
 }
-if ($m.PSObject.Properties['wallpaperTargets']) {
+if ($type -eq 'live') {
+    if ($platform -ne '小红书' -or $m.PSObject.Properties['wallpaperTargets'] -or
+        $m.PSObject.Properties['wallpaperTarget'] -or $m.PSObject.Properties['delivery']) {
+        throw 'Live is iPhone / 小红书 only. Omit static wallpaperTargets, wallpaperTarget and delivery.'
+    }
+    $targets = @()
+} elseif ($m.PSObject.Properties['wallpaperTargets']) {
     if ($m.wallpaperTargets -isnot [array] -or !$m.wallpaperTargets.Count) {
         throw 'wallpaperTargets must be a non-empty array.'
     }
@@ -96,6 +109,13 @@ if ($seen.Contains('macbook-landscape') -or $seen.Contains('macbook-pro-16')) {
     $publicationCount++
     if ($seen.Contains('standard') -and $seen.Contains('ipad-landscape')) { $publicationCount++ }
 }
+$format = 'PNG'
+if ($type -eq 'live') {
+    $format = 'LIVP'
+    $deliveryLabel = 'iPhone 实况锁屏'
+    $filesPerWork = 1
+    $publicationCount = 2 * $m.count
+}
 $slug = switch ($platform) {
     '小红书' { 'xhs' }
     '抖音' { 'douyin' }
@@ -147,7 +167,11 @@ foreach ($item in @($m.sources)) {
 }
 if ($rows.Count -eq 0) { $rows.Add('| 无参考素材 | — | 根据原创意向创作 |') }
 
-$brief = "## 创作简报`n`n- 主题：$theme`n- 作品数量：$($m.count)`n- 壁纸成品：$($filesPerWork * $m.count) 张 PNG`n- 交付规格：$deliveryLabel`n- 默认宣传图：$publicationCount 张`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())`n`n## 当前进度`n`n- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03 生成壁纸。`n`n"
+$brief = "## 创作简报`n`n- 主题：$theme`n- 作品数量：$($m.count)`n- 壁纸成品：$($filesPerWork * $m.count) 张 $format`n- 交付规格：$deliveryLabel`n- 默认宣传图：$publicationCount 张`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())`n`n## 当前进度`n`n### $type`n`n- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03A 主壁纸创作。`n`n"
+$record = $record.Replace('[交付类型]', $type)
+if ($type -eq 'static') {
+    $record = [regex]::Replace($record, '(?s)## 实况制作与验收\r?\n.*?(?=## 平台发布)', '')
+}
 $record = $record.Replace('# [本组主题]', "# $theme").Replace('### [小红书或抖音，每次发布复制本节]', "### $platform").Replace('[作品组编号]', $setId)
 $record = [regex]::Replace($record, '(?s)## 创作简报\r?\n.*?(?=## 实际提示词)', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $brief })
 $record = [regex]::Replace($record, '(?m)(## 素材来源\r?\n\r?\n[^\n]+\n[^\n]+\n)\| \| \| \|[ \t]*\r?$', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + ($rows -join "`n") })
@@ -157,6 +181,11 @@ New-Item -ItemType Directory -Path $target | Out-Null
 try {
     Get-ChildItem -LiteralPath $template -Force | Copy-Item -Destination $target -Recurse -Force
     New-Item -ItemType Directory -Path (Join-Path $target "publish/$slug") -Force | Out-Null
+    if ($type -eq 'live') {
+        foreach ($sub in 'motion','publish/xhs/live') {
+            New-Item -ItemType Directory -Path (Join-Path $target $sub) -Force | Out-Null
+        }
+    }
     foreach ($copy in $copies) {
         Copy-Item -LiteralPath $copy.Source -Destination (Join-Path $target ('sources/' + $copy.Name))
     }
@@ -164,4 +193,4 @@ try {
 } catch {
     throw "Initialization incomplete at $target. Inspect before retrying. $($_.Exception.Message)"
 }
-[pscustomobject]@{ status='initialized'; path=$target; copied=$copies.Count; sources=$rows.Count; nextStage='03' } | ConvertTo-Json -Compress
+[pscustomobject]@{ status='initialized'; path=$target; copied=$copies.Count; sources=$rows.Count; deliveryType=$type; nextStage='03' } | ConvertTo-Json -Compress

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('install', 'check', 'export', 'compose')]
+    [ValidateSet('install', 'check', 'export', 'compose', 'live')]
     [string]$Action = 'check'
 )
 
@@ -106,7 +106,9 @@ if ($Action -in 'install', 'check') {
     exit 0
 }
 
-$entry = if ($Action -eq 'export') {
+$entry = if ($Action -eq 'live') {
+    Join-Path $PSScriptRoot 'motion/live.py'
+} elseif ($Action -eq 'export') {
     Join-Path $PSScriptRoot 'export-wallpaper.py'
 } else {
     Join-Path $project 'library/devices/Generic/Studio-01/source/compose-publication.py'

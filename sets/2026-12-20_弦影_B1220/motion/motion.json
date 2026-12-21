@@ -1,0 +1,11 @@
+{
+  "master": "master.mp4",
+  "still": "still.png",
+  "prearranged": "key.mp4",
+  "display": {
+    "range": [10, 100],
+    "background": "#C4C6CB",
+    "color": "silver",
+    "clock": "solid,0.70,font=classic,weight=regular"
+  }
+}

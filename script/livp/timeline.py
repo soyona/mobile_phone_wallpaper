@@ -119,21 +119,42 @@ def dense_timing(t,info=False):
     return replace(t,{b'mdia':replace(md,{b'minf':mi})})
 
 
-def action_filter(source):
+GRID = 'setpts=PTS-STARTPTS,fps=60'
+
+
+def grid_count(source):
     # Count on the same normalized time grid used for sampling, including VFR sources.
-    grid='setpts=PTS-STARTPTS,fps=60'
     progress=subprocess.check_output(FF+['-protocol_whitelist','file,pipe','-i',str(source.resolve()),
-        '-map','0:v:0','-vf',grid,'-an','-progress','pipe:1','-f','null','-'],text=True)
-    count=int(dict(line.split('=',1) for line in progress.splitlines() if '=' in line)['frame'])
+        '-map','0:v:0','-vf',GRID,'-an','-progress','pipe:1','-f','null','-'],text=True)
+    return int(dict(line.split('=',1) for line in progress.splitlines() if '=' in line)['frame'])
+
+
+def action_filter(source, action=None):
+    count=grid_count(source)
     require(count>=9,'Provide at least 9 frames at 60 fps')
-    indices=[round(i*(count-1)/8) for i in range(9)]
+    action = {} if action is None else action
+    require(isinstance(action,dict) and not set(action)-{'start','end','frames'},
+            'Action accepts start/end seconds or nine frame numbers')
+    if 'frames' in action:
+        indices=action['frames']
+        require(len(action)==1 and isinstance(indices,list) and len(indices)==9 and
+                all(type(i) is int and 0<=i<count for i in indices) and
+                sorted(set(indices))==indices,'Expected nine increasing in-range 60 fps indices')
+    else:
+        start,end=action.get('start',0),action.get('end',(count-1)/60)
+        require(all(type(t) in (int,float) and 0<=t<count/60 for t in (start,end)),
+                'Action times must reference frames inside the video')
+        first,last=round(start*60),round(end*60)
+        require(first+8<=last<count,'Action needs nine frames including the endpoint')
+        indices=[first+round(i*(last-first)/8) for i in range(9)]
     print('Source frames on the 60 fps grid for output 77..85:',indices)
     select='+'.join(f'eq(n\\,{i})' for i in indices)
-    return (f'{grid},select={select},setpts=N,'
+    return (f'{GRID},select={select},setpts=N,'
             'tpad=start_mode=clone:start=77:stop_mode=clone:stop=73,settb=1/60,setpts=N')
 
 
-def build(source,fullscreen=False,compact=False,wide1080=False,dense=False,retime=False):
+def build(source,fullscreen=False,compact=False,wide1080=False,dense=False,retime=False,action=None):
+    require(action is None or retime,'Cannot resample a prearranged timeline')
     require(not retime or (compact and dense),'Key action requires the compact dense timeline')
     require(sum((fullscreen,compact,wide1080))<=1,'Choose only one display size')
     w,h = ((1284,2778) if fullscreen else (856,1852) if compact else
@@ -155,7 +176,7 @@ def build(source,fullscreen=False,compact=False,wide1080=False,dense=False,retim
     frame = next(i for i in range(len(ticks)) if sum(ticks[:i+1])>marker)
     with tempfile.TemporaryDirectory() as folder:
         clip = Path(folder)/'encoded.mov'
-        timing=action_filter(source) if retime else f'setpts=PTS-STARTPTS,fps={60 if dense else 35}'
+        timing=action_filter(source,action) if retime else f'setpts=PTS-STARTPTS,fps={60 if dense else 35}'
         vf = (f'{timing},scale={w}:{h}:force_original_aspect_ratio=increase,'
               f'crop={w}:{h},setsar=1,transpose=cclock')
         if not dense:

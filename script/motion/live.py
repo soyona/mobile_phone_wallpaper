@@ -1,0 +1,221 @@
+"""Offline iPhone lock screen and Xiaohongshu Live Photo production."""
+import argparse
+import datetime
+import hashlib
+import importlib.util
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import uuid
+import zipfile
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageStat
+
+ROOT = Path(__file__).resolve().parents[2]
+STUDIO = ROOT / 'library/devices/Generic/Studio-01/source'
+sys.path[:0] = [str(ROOT / 'script/livp'), str(STUDIO)]
+from livp import inspect, package, require
+from render import assemble, cover, wallpaper_template
+from timeline import FF, GRID, action_filter, build, grid_count, load_profile
+from size_probe import with_master
+import pillow_heif
+
+
+def studio():
+    spec = importlib.util.spec_from_file_location('publication', STUDIO / 'compose-publication.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check():
+    load_profile()
+    wallpaper_template()
+    studio()
+    subprocess.run(FF + ['-f','lavfi','-i','color=s=64x64','-frames:v','1','-c:v','libx265',
+                         '-x265-params','log-level=error','-f','null','-'], check=True)
+    png = io.BytesIO()
+    Image.new('RGB',(64,64)).save(png,'PNG')
+    require(pillow_heif.open_heif(cover(png.getvalue(),str(uuid.uuid4()).upper().encode())).size
+            == (64,64), 'HEIC smoke test failed')
+    print('Live OK: timeline, HEIC, HEVC, Studio-01')
+
+
+def compose_frame(pub, src, dst, view, style):
+    lock = view == 'front'
+    opts = dict(screen_mode='lockscreen' if lock else 'wallpaper')
+    if lock:
+        opts.update(pub.parse_device_clock(style.get('clock','solid,0.70,font=classic,weight=regular')))
+    with redirect_stdout(io.StringIO()):
+        pub.compose([src], dst, view=view, fit='contain', profile='xhs',
+                    background=style.get('background','#C4C6CB'),
+                    color=style.get('color','silver') if lock else None, **opts)
+
+
+def publicity(master, still, style, folder, view):
+    pub = studio()
+    photo = folder/'photo.png'
+    compose_frame(pub,still,photo,view,style)
+    # Map the complete presentation to two seconds. The still marker is at 25/60 s.
+    # Start and end on the approved resting composition.
+    frames = folder/'frames'
+    frames.mkdir()
+    count = grid_count(master)
+    require(9<=count<=600,'Use a short SDR master of 9 to 600 frames at 60 fps')
+    start, stop = style.get('range',[0,count-1])
+    require(type(start) is int and type(stop) is int and 0<=start<stop<count,
+            'Invalid inclusive display frame range')
+    indices = [start+round((stop-start)*i/89) for i in range(90)]
+    selected = sorted(set(indices))
+    expression = '+'.join(rf'eq(n\,{i})' for i in selected)
+    vf = (f'{GRID},select={expression},scale=856:1852:force_original_aspect_ratio=increase,'
+          'crop=856:1852,setsar=1')
+    subprocess.run(FF+['-protocol_whitelist','file,pipe','-i',str(master),'-map','0:v:0',
+                       '-vf',vf,'-fps_mode','passthrough',str(frames/'%d.png')],check=True)
+    paths = {index:frames/f'{i}.png' for i,index in enumerate(selected,1)}
+    cache = {}
+    for n in range(120):
+        # Hold the still for the marker, then play the full action with no extra lead-in.
+        target = folder/f'{n:03}.png'
+        if n<=25 or n>=116:
+            target.write_bytes(photo.read_bytes())
+            continue
+        src = paths[indices[n-26]]
+        key = hashlib.sha256(src.read_bytes()).digest()
+        if key not in cache:
+            compose_frame(pub,src,target,view,style)
+            cache[key] = target
+        else:
+            target.write_bytes(cache[key].read_bytes())
+    movie = folder/'encoded.mov'
+    subprocess.run(FF+['-framerate','60','-i',str(folder/'%03d.png'),'-an','-map_metadata','-1',
+                       '-c:v','libx265','-preset','fast','-crf','15','-pix_fmt','yuv420p',
+                       '-x265-params','log-level=error:bframes=0:pools=4','-tag:v','hvc1',
+                       '-video_track_timescale','600','-movie_timescale','600',str(movie)],check=True)
+    uid = str(uuid.uuid4()).upper().encode()
+    mov = assemble(movie.read_bytes(),None,uid)
+    heic = cover(photo.read_bytes(),uid)
+    name = 'LIVE_'+uid[:8].decode()+'.HEIC'
+    stamp = datetime.datetime.now().timetuple()[:6]
+    return package([(zipfile.ZipInfo(name+ext,stamp),data)
+                    for ext,data in [('.heic',heic),('.mov',mov)]])
+
+
+def verify(raw, folder, lock):
+    (_,a),(_,v) = inspect(raw)
+    pillow_heif.register_heif_opener()
+    im = Image.open(io.BytesIO(a))
+    uid = im.getexif().get_ifd(34665)[37500][32:-1]
+    require(len(uid)==36 and v.count(uid)==1,'Invalid HEIC/MOV pair')
+    require(im.size==((2140,4630) if lock else (1080,1440)), 'Unexpected cover size')
+    movie = folder/'verified.mov'
+    movie.write_bytes(v)
+    size = (856,1852) if lock else (1080,1440)
+    marker = 85 if lock else 25
+    cmd = FF+['-i',str(movie),'-map','0:v:0','-fps_mode','passthrough','-enc_time_base:v','1:600']
+    subprocess.run(cmd+['-vf','scale=214:463','-pix_fmt','gray','-f','rawvideo',
+                        str(folder/'gray.raw')],check=True)
+    pixels = (folder/'gray.raw').read_bytes()
+    step = 214*463
+    require(len(pixels)==step*(159 if lock else 120),'Frame count mismatch')
+    frames = [Image.frombytes('L',(214,463),pixels[i:i+step]) for i in range(0,len(pixels),step)]
+    active = frames[77:86] if lock else frames
+    changes = [ImageChops.difference(x,y).getextrema()[1] for x,y in zip(active,active[1:])]
+    require(max(changes)>5,'No visible movement detected in action')
+    frame = Image.open(io.BytesIO(subprocess.check_output(cmd+['-vf',rf'select=eq(n\,{marker})',
+                       '-frames:v','1','-f','image2pipe','-c:v','png','-'])))
+    require(frame.size==size,'Unexpected movie dimensions')
+    error = ImageStat.Stat(ImageChops.difference(frame.convert('RGB'), im.convert('RGB').resize(size))).mean
+    require(max(error)<3, f'Marker mismatch: {error}')
+    print('Verified dimensions, motion, marker and pair', size)
+
+
+def preview(source, folder):
+    """Extract a presentation video and review strip outside the release folder."""
+    (_, _), (_, video) = inspect(source.read_bytes())
+    folder.mkdir(parents=True, exist_ok=False)
+    with tempfile.TemporaryDirectory() as work:
+        mov = Path(work)/'source.mov'
+        mov.write_bytes(video)
+        inputs = FF+['-i',str(mov),'-map','0:v:0','-an']
+        subprocess.run(inputs+['-map_metadata','-1','-c:v','libx264','-crf','16',
+                               '-pix_fmt','yuv420p','-movflags','+faststart',
+                               str(folder/'preview.mp4')],check=True)
+        subprocess.run(inputs+['-vf','fps=4,scale=240:-2,tile=4x2','-frames:v','1',
+                               str(folder/'review.png')],check=True)
+    print(folder)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('task',choices=['check','keys','lock','front','borderless','preview'])
+    parser.add_argument('config',type=Path,nargs='?')
+    parser.add_argument('output',type=Path,nargs='?')
+    args = parser.parse_args()
+    if args.task=='check':
+        return check()
+    if args.task=='preview':
+        if not args.config or not args.output or args.config.suffix.lower()!='.livp':
+            parser.error('Supply a promotional LIVP and a new preview directory')
+        return preview(args.config,args.output)
+    if not args.config or not args.output:
+        parser.error('Supply motion.json and a new output path')
+    out = args.output
+    suffix = '.png' if args.task=='keys' else '.livp'
+    require(out.suffix.lower()==suffix and not out.exists(),f'Choose an unused {suffix} path')
+    cfg = json.loads(args.config.read_text(encoding='utf-8-sig'))
+    require(isinstance(cfg,dict) and {'master','still'}<=cfg.keys() and
+            not set(cfg)-{'master','still','action','prearranged','display'},
+            'Expected master, still, optional action or prearranged, and display')
+    style = cfg.get('display',{})
+    require(isinstance(style,dict) and not set(style)-{'background','clock','color','range'},
+            'Display accepts background, clock, color and range')
+    base = args.config.parent
+    still = base/cfg['still']
+    master = base/cfg['master']
+    with Image.open(still,formats=['PNG']) as im:
+        require(im.size==(2140,4630) and im.mode=='RGB' and not im.is_animated
+                and 'transparency' not in im.info,'Expected opaque 2140 x 4630 RGB PNG')
+    require(master.is_file() and master.suffix.lower() in ('.mp4','.mov'),'Missing local master')
+    preset = cfg.get('prearranged')
+    require(not ('prearranged' in cfg and 'action' in cfg),'Choose prearranged or action')
+    if 'prearranged' in cfg:
+        require(isinstance(preset,str) and preset and (base/preset).is_file() and
+                (base/preset).suffix.lower() in ('.mp4','.mov') and grid_count(base/preset)==159,
+                'Expected 159 prearranged frames on the 60 fps grid')
+    if args.task=='keys':
+        source = base/preset if preset else master
+        grid = GRID if preset else action_filter(source,cfg.get('action'))
+        vf = (grid+',trim=start_frame=77:end_frame=86,scale=214:463:force_original_aspect_ratio=increase,'
+              'crop=214:463,setsar=1,tile=3x3')
+        out.parent.mkdir(parents=True,exist_ok=True)
+        subprocess.run(FF+['-n','-protocol_whitelist','file,pipe','-i',str(source),
+                           '-vf',vf,'-frames:v','1',str(out)],check=True)
+        require(out.is_file(),'Empty key frame sequence')
+        print(out)
+        return
+    lock = args.task=='lock'
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        if lock:
+            data = build(base/preset if preset else master, compact=True,dense=True,
+                         retime=not preset,action=cfg.get('action'))
+            clip = folder/'compact.livp'
+            clip.write_bytes(data)
+            raw = with_master(clip,still)
+        else:
+            raw = publicity(master,still,style,folder,
+                            'front' if args.task=='front' else 'front-borderless')
+        verify(raw,folder,lock)
+        out.parent.mkdir(parents=True,exist_ok=True)
+        with out.open('xb') as stream:
+            stream.write(raw)
+    print(out)
+
+
+if __name__=='__main__':
+    main()
