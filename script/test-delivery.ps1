@@ -22,7 +22,7 @@ if ($note -notmatch '5 张 PNG' -or $note -notmatch '默认宣传图：6 张' -o
     $note -match '实况制作与验收' -or (Test-Path (Join-Path $static.path 'motion'))) { throw 'Static default regression' }
 $live = Invoke-DeliveryFixture @{setId='B1221';deliveryType='live'}
 $note = Get-Content -LiteralPath (Join-Path $live.path '记录.md') -Raw
-if ($note -notmatch '1 张 LIVP' -or $note -notmatch '默认宣传图：2 张' -or
+if ($note -notmatch '1 张 LIVP' -or $note -notmatch '默认宣传图：3 张' -or
     $note -notmatch '实况制作与验收' -or $note -match 'iPad|MacBook' -or
     !(Test-Path (Join-Path $live.path 'motion')) -or !(Test-Path (Join-Path $live.path 'publish/xhs/live'))) { throw 'Live initialization regression' }
 Assert-DeliveryRejected @{setId='B1221';deliveryType='live'} 'already in use'

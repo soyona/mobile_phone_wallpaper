@@ -114,7 +114,7 @@ if ($type -eq 'live') {
     $format = 'LIVP'
     $deliveryLabel = 'iPhone 实况锁屏'
     $filesPerWork = 1
-    $publicationCount = 2 * $m.count
+    $publicationCount = 3 * $m.count
 }
 $slug = switch ($platform) {
     '小红书' { 'xhs' }

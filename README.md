@@ -195,7 +195,7 @@
 
 每件作品交付 **1 份 iPhone 锁屏 LIVP**，默认另做 **3 张小红书实况宣传图**（锁屏样机、无边框样机、全屏实况），按组整理发布文案。设备、规格和平台自动确定。
 
-实况固定为 iPhone 通用竖屏，高清静帧为 2140 × 4630，动画为 856 × 1852。制作、取帧和封装见[实况工具说明](script/livp/README.md)。
+实况固定为 iPhone 通用竖屏，高清静帧为 2140 × 4630，动画为 856 × 1852。支持默认 9 帧或可选 14 帧锁屏编排，可在制作前估算位移风险、封装前检查终点和固定区域。母版、锁屏和宣传分别控制节奏。制作、取帧和封装见[实况工具说明](script/livp/README.md)。
 
 ### 静态壁纸成品
 
@@ -257,6 +257,8 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 <a name="3-生产流程"></a>
 
 ## 制作流程
+
+静态和实况共用[商业级视觉质量标准](prompts/quality.md)。创作前明确视觉取舍与风险，提交前检查实际画面。用 `review` 生成[四种临时检查视图](prompts/quality.md#四种视图)，实况另查帧间变化与静帧衔接。内部达到商业级后按原流程验收。
 
 | 阶段 | 主要产出 | 确认方式 |
 | --- | --- | --- |
@@ -445,6 +447,7 @@ mobile_phone_wallpaper/
 ├── README.md
 ├── Workflow.md
 ├── prompts/
+│   ├── quality.md
 │   ├── wallpaper.md
 │   ├── motion.md
 │   └── cover.md
@@ -482,6 +485,7 @@ mobile_phone_wallpaper/
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 项目协作、目录命名、通用验收及文档维护规则 |
 | [Workflow.md](Workflow.md) | 六阶段工作流、启动规则及人工确认规则 |
+| [prompts/quality.md](prompts/quality.md) | 商业级视觉质量标准与检查工具 |
 | [prompts/wallpaper.md](prompts/wallpaper.md) | 中文壁纸生成提示词模板 |
 | [prompts/motion.md](prompts/motion.md) | 实况动效创作与验收 |
 | [prompts/cover.md](prompts/cover.md) | 宣传图参数、调用方式及平台交付规范 |

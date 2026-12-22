@@ -129,28 +129,40 @@ def grid_count(source):
     return int(dict(line.split('=',1) for line in progress.splitlines() if '=' in line)['frame'])
 
 
-def action_filter(source, action=None):
-    count=grid_count(source)
-    require(count>=9,'Provide at least 9 frames at 60 fps')
+LOCK_MARKER = 85
+LOCK_FRAMES = 159
+COMPAT_START = 77
+
+
+def action_indices(count, action=None, start_frame=COMPAT_START):
+    require(type(start_frame) is int and 0 <= start_frame < LOCK_MARKER, 'Invalid lock window')
+    length=LOCK_MARKER-start_frame+1
+    require(count>=length,f'Provide at least {length} frames at 60 fps')
     action = {} if action is None else action
     require(isinstance(action,dict) and not set(action)-{'start','end','frames'},
-            'Action accepts start/end seconds or nine frame numbers')
+            f'Action accepts start/end seconds or {length} frame numbers')
     if 'frames' in action:
         indices=action['frames']
-        require(len(action)==1 and isinstance(indices,list) and len(indices)==9 and
+        require(len(action)==1 and isinstance(indices,list) and len(indices)==length and
                 all(type(i) is int and 0<=i<count for i in indices) and
-                sorted(set(indices))==indices,'Expected nine increasing in-range 60 fps indices')
+                sorted(set(indices))==indices,f'Expected {length} increasing in-range 60 fps indices')
     else:
         start,end=action.get('start',0),action.get('end',(count-1)/60)
         require(all(type(t) in (int,float) and 0<=t<count/60 for t in (start,end)),
                 'Action times must reference frames inside the video')
         first,last=round(start*60),round(end*60)
-        require(first+8<=last<count,'Action needs nine frames including the endpoint')
-        indices=[first+round(i*(last-first)/8) for i in range(9)]
-    print('Source frames on the 60 fps grid for output 77..85:',indices)
+        require(first+length-1<=last<count,f'Action needs {length} frames including the endpoint')
+        indices=[first+round(i*(last-first)/(length-1)) for i in range(length)]
+    return indices
+
+
+def action_filter(source, action=None, start_frame=COMPAT_START):
+    indices=action_indices(grid_count(source),action,start_frame)
+    print(f'Source frames on the 60 fps grid for output {start_frame}..{LOCK_MARKER}:',indices)
     select='+'.join(f'eq(n\\,{i})' for i in indices)
     return (f'{GRID},select={select},setpts=N,'
-            'tpad=start_mode=clone:start=77:stop_mode=clone:stop=73,settb=1/60,setpts=N')
+            f'tpad=start_mode=clone:start={start_frame}:stop_mode=clone:stop={LOCK_FRAMES-LOCK_MARKER-1},'
+            'settb=1/60,setpts=N')
 
 
 def stabilize_live_photo_info(info, frame):
@@ -183,7 +195,8 @@ def prepare_timeline(native, compact, dense):
     return orig,info,marker,ticks,frame
 
 
-def build(source,fullscreen=False,compact=False,wide1080=False,dense=False,retime=False,action=None):
+def build(source,fullscreen=False,compact=False,wide1080=False,dense=False,retime=False,action=None,
+          start_frame=COMPAT_START):
     require(action is None or retime,'Cannot resample a prearranged timeline')
     require(not retime or (compact and dense),'Key action requires the compact dense timeline')
     require(sum((fullscreen,compact,wide1080))<=1,'Choose only one display size')
@@ -192,11 +205,13 @@ def build(source,fullscreen=False,compact=False,wide1080=False,dense=False,retim
     require(source.is_file() and source.suffix.lower() in ('.mp4','.mov'),'Expected local MP4/MOV')
     native = load_profile()
     orig,info,marker,ticks,frame = prepare_timeline(native,compact,dense)
+    if retime:
+        require(frame==LOCK_MARKER and len(ticks)==LOCK_FRAMES,'Unexpected dense timeline')
     moov = list(children(native))[-1]
     uid = str(uuid.uuid4()).upper().encode()
     with tempfile.TemporaryDirectory() as folder:
         clip = Path(folder)/'encoded.mov'
-        timing=action_filter(source,action) if retime else f'setpts=PTS-STARTPTS,fps={60 if dense else 35}'
+        timing=action_filter(source,action,start_frame) if retime else f'setpts=PTS-STARTPTS,fps={60 if dense else 35}'
         vf = (f'{timing},scale={w}:{h}:force_original_aspect_ratio=increase,'
               f'crop={w}:{h},setsar=1,transpose=cclock')
         if not dense:

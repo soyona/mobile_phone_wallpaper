@@ -1,0 +1,17 @@
+{
+  "compat9": {
+    "start": 77,
+    "description": "旧配置默认编排。沿用既有九帧取样，不代表设备只播放九帧。"
+  },
+  "wake14": {
+    "start": 72,
+    "description": "B1218 单机实测窗口，仅作编排参考，无法推断中间是否跳帧或实际播放时长。",
+    "device": "iPhone 12 Pro Max",
+    "system": "iOS 26.5.2",
+    "observations": [
+      {"test": "A0/A1/A3", "marker": 85, "first": 72, "last": 85, "lowPower": null, "result": "仅月牙，不流畅"},
+      {"test": "A2", "marker": 97, "first": 84, "last": 97, "lowPower": null, "result": "未见月亮，仅供对照"},
+      {"test": "云蚀三倍自转", "marker": 85, "lowPower": false, "result": "14 帧预排，真机验收通过"}
+    ]
+  }
+}

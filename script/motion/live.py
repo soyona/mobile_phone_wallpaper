@@ -21,7 +21,8 @@ STUDIO = ROOT / 'library/devices/Generic/Studio-01/source'
 sys.path[:0] = [str(ROOT / 'script/livp'), str(STUDIO)]
 from livp import inspect, package, require
 from render import W, H, assemble, cover, wallpaper_template
-from timeline import FF, GRID, action_filter, build, grid_count, load_profile
+from timeline import FF, GRID, LOCK_FRAMES, LOCK_MARKER, action_filter, build, grid_count, load_profile
+from preflight import PROFILES, describe, estimate, preflight, regions, window, check_endpoint
 from size_probe import with_master
 import pillow_heif
 
@@ -123,7 +124,7 @@ def publicity(master, still, style, folder, view):
                     for ext,data in [('.heic',heic),('.mov',mov)]])
 
 
-def verify(raw, folder, lock, *, fullscreen=False):
+def verify(raw, folder, lock, *, fullscreen=False, playback='compat9', protection=None):
     (_,a),(_,v) = inspect(raw)
     pillow_heif.register_heif_opener()
     im = Image.open(io.BytesIO(a))
@@ -134,15 +135,15 @@ def verify(raw, folder, lock, *, fullscreen=False):
     movie = folder/'verified.mov'
     movie.write_bytes(v)
     size = (856,1852) if lock else promo_size
-    marker = 85 if lock else 25
+    marker = LOCK_MARKER if lock else 25
     cmd = FF+['-i',str(movie),'-map','0:v:0','-fps_mode','passthrough','-enc_time_base:v','1:600']
     subprocess.run(cmd+['-vf','scale=214:463','-pix_fmt','gray','-f','rawvideo',
                         str(folder/'gray.raw')],check=True)
     pixels = (folder/'gray.raw').read_bytes()
     step = 214*463
-    require(len(pixels)==step*(159 if lock else 120),'Frame count mismatch')
+    require(len(pixels)==step*(LOCK_FRAMES if lock else 120),'Frame count mismatch')
     frames = [Image.frombytes('L',(214,463),pixels[i:i+step]) for i in range(0,len(pixels),step)]
-    active = frames[77:86] if lock else frames
+    active = frames[window(playback).start:marker+1] if lock else frames
     if fullscreen:
         active = frames[26:116]
     changes = [ImageChops.difference(x,y).getextrema()[1] for x,y in zip(active,active[1:])]
@@ -152,6 +153,8 @@ def verify(raw, folder, lock, *, fullscreen=False):
     require(frame.size==size,'Unexpected movie dimensions')
     error = ImageStat.Stat(ImageChops.difference(frame.convert('RGB'), im.convert('RGB').resize(size))).mean
     require(max(error)<3, f'Marker mismatch: {error}')
+    if lock and protection:
+        print('Endpoint errors:',check_endpoint(frame.convert('RGB'), im.convert('RGB').resize(size), protection))
     print('Verified dimensions, motion, marker and pair', size)
 
 
@@ -173,25 +176,43 @@ def preview(source, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('task',choices=['check','keys','lock',*PROMO_VIEWS,'preview'])
+    parser.add_argument('task',choices=['check','profiles','plan','preflight','keys','lock',*PROMO_VIEWS,'preview'])
     parser.add_argument('config',type=Path,nargs='?')
     parser.add_argument('output',type=Path,nargs='?')
     args = parser.parse_args()
     if args.task=='check':
         return check()
+    if args.task=='profiles':
+        print(json.dumps([describe(name) for name in PROFILES],ensure_ascii=False,indent=2))
+        return
     if args.task=='preview':
         if not args.config or not args.output or args.config.suffix.lower()!='.livp':
             parser.error('Supply a promotional LIVP and a new preview directory')
         return preview(args.config,args.output)
-    if not args.config or not args.output:
+    report = args.task in ('plan','preflight')
+    if not args.config or (not report and not args.output):
         parser.error('Supply motion.json and a new output path')
+    if report and args.output:
+        parser.error('Reports are printed to stdout. Supply only the config path.')
     out = args.output
     suffix = '.png' if args.task=='keys' else '.livp'
-    require(out.suffix.lower()==suffix and not out.exists(),f'Choose an unused {suffix} path')
+    if not report:
+        require(out.suffix.lower()==suffix and not out.exists(),f'Choose an unused {suffix} path')
     cfg = json.loads(args.config.read_text(encoding='utf-8-sig'))
-    require(isinstance(cfg,dict) and {'master','still'}<=cfg.keys() and
-            not set(cfg)-{'master','still','action','prearranged','display'},
-            'Expected master, still, optional action or prearranged, and display')
+    require(isinstance(cfg,dict) and
+            not set(cfg)-{'master','still','action','prearranged','display','playback','plan','protection'},
+            'Invalid motion config or unknown field')
+    profile = cfg.get('playback','compat9')
+    span = window(profile)
+    boxes = regions(cfg.get('protection',{}))
+    summary = describe(profile)
+    if 'plan' in cfg:
+        summary['plan'] = estimate(cfg['plan'],span)
+    if args.task=='plan':
+        require('plan' in cfg,'Supply a plan with size and distance or positions')
+        print(json.dumps(summary,ensure_ascii=False,indent=2))
+        return
+    require({'master','still'}<=cfg.keys(),'Expected master and still')
     style = cfg.get('display',{})
     require(isinstance(style,dict) and not set(style)-{'background','clock','color','range'},
             'Display accepts background, clock, color and range')
@@ -206,13 +227,22 @@ def main():
     require(not ('prearranged' in cfg and 'action' in cfg),'Choose prearranged or action')
     if 'prearranged' in cfg:
         require(isinstance(preset,str) and preset and (base/preset).is_file() and
-                (base/preset).suffix.lower() in ('.mp4','.mov') and grid_count(base/preset)==159,
+                (base/preset).suffix.lower() in ('.mp4','.mov') and grid_count(base/preset)==LOCK_FRAMES,
                 'Expected 159 prearranged frames on the 60 fps grid')
+    if args.task=='preflight' or (args.task=='lock' and boxes):
+        summary.update(preflight(master,still,base/preset if preset else None,cfg.get('action'),span,boxes))
+        if args.task=='preflight':
+            display = display_indices(summary['masterCount'],style)
+            summary['display'] = {'start':display[0], 'end':display[-1], 'samples':len(display)}
+            print(json.dumps(summary,ensure_ascii=False,indent=2))
+            return
     if args.task=='keys':
         source = base/preset if preset else master
-        grid = GRID if preset else action_filter(source,cfg.get('action'))
-        vf = (grid+',trim=start_frame=77:end_frame=86,scale=214:463:force_original_aspect_ratio=increase,'
-              'crop=214:463,setsar=1,tile=3x3')
+        grid = GRID if preset else action_filter(source,cfg.get('action'),span.start)
+        rows = 3 if len(span)==9 else 2 if len(span)%2==0 else 1
+        vf = (grid+f',trim=start_frame={span.start}:end_frame={span.stop},'
+              'scale=214:463:force_original_aspect_ratio=increase,'
+              f'crop=214:463,setsar=1,tile={len(span)//rows}x{rows}')
         out.parent.mkdir(parents=True,exist_ok=True)
         subprocess.run(FF+['-n','-protocol_whitelist','file,pipe','-i',str(source),
                            '-vf',vf,'-frames:v','1',str(out)],check=True)
@@ -224,13 +254,13 @@ def main():
         folder = Path(temp)
         if lock:
             data = build(base/preset if preset else master, compact=True,dense=True,
-                         retime=not preset,action=cfg.get('action'))
+                         retime=not preset,action=cfg.get('action'),start_frame=span.start)
             clip = folder/'compact.livp'
             clip.write_bytes(data)
             raw = with_master(clip,still)
         else:
             raw = publicity(master,still,style,folder,PROMO_VIEWS[args.task])
-        verify(raw,folder,lock,fullscreen=args.task=='fullscreen')
+        verify(raw,folder,lock,fullscreen=args.task=='fullscreen',playback=profile,protection=boxes)
         out.parent.mkdir(parents=True,exist_ok=True)
         with out.open('xb') as stream:
             stream.write(raw)

@@ -10,6 +10,87 @@ from unittest.mock import patch
 from PIL import Image
 
 import live
+from preflight import check_endpoint, estimate, inspect_motion, regions, window
+from timeline import action_filter, action_indices
+
+
+class PlaybackTests(unittest.TestCase):
+    def test_profiles_and_estimates(self):
+        self.assertEqual(list(window('compat9')), list(range(77,86)))
+        span = window('wake14')
+        self.assertEqual(list(span), list(range(72,86)))
+        self.assertAlmostEqual(estimate({'size':162,'distance':170},span)['meanStep'],170/13)
+        data = estimate({'size':100,'positions':[[x,0] for x in [0,40]+[5]*12]},span)
+        self.assertEqual((data['maxStep'],data['distance'],data['reversals']), (40,75,[73]))
+        self.assertEqual(data['lastSteps'],[0,0,0])
+        with self.assertRaises(ValueError):
+            window('unknown')
+        for plan in ({'size':0,'distance':2}, {'size':10,'positions':[[0,0]]},
+                     {'size':10,'distance':-1}, {'size':10,'distance':float('nan')}):
+            with self.assertRaises(ValueError):
+                estimate(plan,span)
+
+    def test_endpoint_and_fixed_area(self):
+        still = Image.new('RGB',(100,100))
+        shift = still.copy()
+        shift.paste('white',(5,5,10,10))
+        # This small change passes the global check, but violates the protected region.
+        check_endpoint(shift,still,{})
+        stats = inspect_motion([still,shift,still],still,{'subject':[5,5,10,10]})
+        self.assertEqual(stats['brightnessSteps'], [255,-255])
+        self.assertEqual(stats['changes'], [255,255])
+        with self.assertRaisesRegex(ValueError,'Endpoint mismatch'):
+            check_endpoint(shift,still,{'subject':[5,5,10,10]})
+        with self.assertRaisesRegex(ValueError,'Fixed region'):
+            inspect_motion([still,shift,still],still,{'fixed':[5,5,10,10]})
+        for box in ([0,0,857,12],[0,0,0,1],[-1,0,2,2]):
+            with self.assertRaises(ValueError):
+                regions({'fixed':box})
+
+    def test_14_frame_timeline(self):
+        with tempfile.TemporaryDirectory() as folder:
+            src = Path(folder)/'ramp.mov'
+            data = b''.join(bytes([i])*256 for i in range(120))
+            subprocess.run(live.FF+['-f','rawvideo','-pix_fmt','gray','-s','16x16','-r','60',
+                                   '-i','-','-c:v','png',str(src)],input=data,check=True)
+            for action, indices in [(None,[round(i*119/13) for i in range(14)]),
+                                    ({'frames':list(range(1,29,2))},list(range(1,29,2))),
+                                    ({'start':.5,'end':1.15},list(range(30,70,3)))]:
+                filt = action_filter(src,action,72)
+                raw = subprocess.check_output(live.FF+['-i',str(src),'-vf',filt,'-r','60',
+                                                        '-pix_fmt','gray','-f','rawvideo','-'])
+                self.assertEqual(list(raw[::256]),[indices[0]]*72+indices+[indices[-1]]*73)
+        for action in ({'frames':list(range(9))},{'end':0.2},{'frames':[0]*14}):
+            with self.assertRaises(ValueError):
+                action_indices(120,action,72)
+        with self.assertRaises(ValueError):
+            action_indices(13,None,72)
+
+    def test_keys_and_independent_display_range(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            master = root/'master.mov'
+            data = b''.join(bytes([i*10])*(214*463) for i in range(20))
+            subprocess.run(live.FF+['-f','rawvideo','-pix_fmt','gray','-s','214x463','-r','60',
+                                   '-i','-','-c:v','png',str(master)],input=data,check=True)
+            still = root/'still.png'
+            Image.new('RGB',(2140,4630),(190,)*3).save(still)
+            cfg = root/'motion.json'
+            for name, shape in [(None,(642,1389)),('wake14',(1498,926))]:
+                settings = dict(master=master.name,still=still.name,display={'range':[2,11]})
+                if name:
+                    settings['playback']=name
+                cfg.write_text(json.dumps(settings),encoding='utf-8')
+                out = root/f'{name}.png'
+                with patch.object(sys,'argv',['live.py','keys',str(cfg),str(out)]):
+                    live.main()
+                with Image.open(out) as sheet:
+                    self.assertEqual(sheet.size,shape)
+                    self.assertLess(sheet.convert('L').getpixel((20,20)),3)
+                    self.assertAlmostEqual(sheet.convert('L').getpixel((shape[0]-20,shape[1]-20)),190,delta=2)
+            result=live.preflight(master,still,None,None,window('wake14'),{})
+            self.assertEqual(result['sourceFrames'][-1],19)
+            self.assertEqual(live.display_indices(20,settings['display'])[-1],11)
 
 
 class PromotionTests(unittest.TestCase):
