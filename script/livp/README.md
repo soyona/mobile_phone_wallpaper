@@ -22,10 +22,10 @@
 }
 ```
 
-- `master` 用本地 SDR MP4/MOV，建议按目标画幅制作。宣传入口会居中裁切到 856 × 1852，接受 60 fps 网格上 9 至 600 帧。静帧 `still` 是动作终点的 2140 × 4630 不透明 RGB PNG。两者必须对齐。
+- `master` 用本地 SDR MP4/MOV，建议按目标画幅制作。宣传入口接受 60 fps 网格上 9 至 600 帧。两张样机先适配到 856 × 1852，全屏实况直接适配到 1284 × 2778，比例不同时均等比缩放后居中裁切。静帧 `still` 是动作终点的 2140 × 4630 不透明 RGB PNG。两者必须对齐。
 - `action` 只控制锁屏。秒数按 60 fps 就近取帧，首尾均包含，终点不能超出最后一帧。省略则选整段。可换成 `"action":{"frames":[15,24,33,45,60,72,82,91,99]}`，从 0 开始，严格递增。输出按当前验证基准，159 帧约 2.643 秒，核心 77–85 帧，第 85 帧对齐静帧。实机表现需逐件确认。
 - 已手工编排的作品用 `"prearranged":"key.mp4"` **替换** `action`，直接编码预排的 159 帧，不二次抽样。宣传仍从 `master` 取材。
-- `display` 只控制宣传。可选 `range` 使用同一 60 fps 网格的闭区间，省略时使用整段。样机外观与验收见[宣传图规范](../../prompts/cover.md#实况宣传图)。
+- `display` 只控制宣传。可选 `range` 使用同一 60 fps 网格的闭区间，省略时使用整段。三个宣传命令共用该区间，`fullscreen` 忽略机身、背景和时钟设置，无需修改已有配置。样机外观与验收见[宣传图规范](../../prompts/cover.md#实况宣传图)。
 
 按阶段选择命令。以下用已归档的 B1220 演示，输出为独立临时路径，工具拒绝覆盖。模型或操作者从项目根目录运行，领取用户无需安装工具。
 
@@ -38,12 +38,16 @@ $out = '.tmp/B1220/check-live'
 ./script/wallpaper-runtime.ps1 live lock $cfg "$out/iPhone_Live.livp"
 # 真机确认后才进入宣传制作
 ./script/wallpaper-runtime.ps1 live front $cfg "$out/01-封面.livp"
-./script/wallpaper-runtime.ps1 live borderless $cfg "$out/02-弦影.livp"
+./script/wallpaper-runtime.ps1 live borderless $cfg "$out/02-弦影-无边框.livp"
+./script/wallpaper-runtime.ps1 live fullscreen $cfg "$out/03-弦影-全屏.livp"
 ./script/wallpaper-runtime.ps1 live preview "$out/01-封面.livp" "$out/front"
-./script/wallpaper-runtime.ps1 live preview "$out/02-弦影.livp" "$out/borderless"
+./script/wallpaper-runtime.ps1 live preview "$out/02-弦影-无边框.livp" "$out/borderless"
+./script/wallpaper-runtime.ps1 live preview "$out/03-弦影-全屏.livp" "$out/fullscreen"
 ```
 
 `live preview` 在新目录生成宣传视频 `preview.mp4` 和检查图 `review.png`，仅供审阅。锁屏效果以真机为准。
+
+`live fullscreen` 生成独立的全屏宣传 LIVP，与下方锁屏封装实验中的 `make --fullscreen` 用途不同。
 
 输出前验证容器、媒体轨、配对标识、尺寸、全片解码、帧数、运动及标记帧误差。运动检查仅用于拦截明显静止，不能判断创意或真机播放。若要检查已有文件，用下方 `inspect` 或 `unpack`。每次封装生成独立 UUID，比较复现结果时核对解码内容。
 
@@ -96,7 +100,7 @@ $tool = 'script/livp/livp.py'
 
 ## 回归检查
 
-在项目根目录执行 `./script/test-delivery.ps1` 检查默认静态、自定义静态、实况建组和无效清单。测试仅在 `.tmp/` 创建独立样例，保留路径供检查。用 `.runtime/python/python.exe -B script/livp/test_livp.py` 检查容器、动作区间、手选帧与配对等功能。后者需要本机原有的两份私有对照样本，制作成品无需分发这些样本。
+在项目根目录执行 `./script/test-delivery.ps1` 检查默认静态、自定义静态、实况建组和无效清单。测试仅在 `.tmp/` 创建独立样例，保留路径供检查。用 `.runtime/python/python.exe -B script/livp/test_livp.py` 检查容器、动作区间、手选帧与配对等功能。后者需要本机原有的两份私有对照样本，制作成品无需分发这些样本。用 `.runtime/python/python.exe -B script/motion/test_live.py` 检查宣传取帧、全屏封装和预览，测试使用合成输入，不需要私有样本。
 
 ## 交付验收
 

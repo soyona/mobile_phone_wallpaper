@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,10 +20,14 @@ ROOT = Path(__file__).resolve().parents[2]
 STUDIO = ROOT / 'library/devices/Generic/Studio-01/source'
 sys.path[:0] = [str(ROOT / 'script/livp'), str(STUDIO)]
 from livp import inspect, package, require
-from render import assemble, cover, wallpaper_template
+from render import W, H, assemble, cover, wallpaper_template
 from timeline import FF, GRID, action_filter, build, grid_count, load_profile
 from size_probe import with_master
 import pillow_heif
+
+PROMO_VIEWS = {'front': 'front', 'borderless': 'front-borderless', 'fullscreen': 'fullscreen'}
+FULL_SIZE = (W, H)
+MOCKUP_SIZE = (1080, 1440)
 
 
 def studio():
@@ -56,24 +61,34 @@ def compose_frame(pub, src, dst, view, style):
                     color=style.get('color','silver') if lock else None, **opts)
 
 
-def publicity(master, still, style, folder, view):
-    pub = studio()
-    photo = folder/'photo.png'
-    compose_frame(pub,still,photo,view,style)
-    # Map the complete presentation to two seconds. The still marker is at 25/60 s.
-    # Start and end on the approved resting composition.
-    frames = folder/'frames'
-    frames.mkdir()
-    count = grid_count(master)
+def display_indices(count, style):
     require(9<=count<=600,'Use a short SDR master of 9 to 600 frames at 60 fps')
-    start, stop = style.get('range',[0,count-1])
+    interval = style.get('range',[0,count-1])
+    require(isinstance(interval,list) and len(interval)==2,'Expected display.range = [start, end]')
+    start, stop = interval
     require(type(start) is int and type(stop) is int and 0<=start<stop<count,
             'Invalid inclusive display frame range')
-    indices = [start+round((stop-start)*i/89) for i in range(90)]
+    return [start+round((stop-start)*i/89) for i in range(90)]
+
+
+def publicity(master, still, style, folder, view):
+    indices = display_indices(grid_count(master),style)
+    full = view=='fullscreen'
+    photo = folder/'photo.png'
+    if full:
+        with Image.open(still) as im:
+            im.resize(FULL_SIZE,Image.Resampling.LANCZOS).save(photo)
+    else:
+        pub = studio()
+        compose_frame(pub,still,photo,view,style)
+    frames = folder/'frames'
+    frames.mkdir()
     selected = sorted(set(indices))
     expression = '+'.join(rf'eq(n\,{i})' for i in selected)
-    vf = (f'{GRID},select={expression},scale=856:1852:force_original_aspect_ratio=increase,'
-          'crop=856:1852,setsar=1')
+    w,h = FULL_SIZE if full else (856,1852)
+    flags = ':flags=lanczos' if full else ''
+    vf = (f'{GRID},select={expression},scale={w}:{h}:force_original_aspect_ratio=increase{flags},'
+          f'crop={w}:{h},setsar=1')
     subprocess.run(FF+['-protocol_whitelist','file,pipe','-i',str(master),'-map','0:v:0',
                        '-vf',vf,'-fps_mode','passthrough',str(frames/'%d.png')],check=True)
     paths = {index:frames/f'{i}.png' for i,index in enumerate(selected,1)}
@@ -82,9 +97,12 @@ def publicity(master, still, style, folder, view):
         # Hold the still for the marker, then play the full action with no extra lead-in.
         target = folder/f'{n:03}.png'
         if n<=25 or n>=116:
-            target.write_bytes(photo.read_bytes())
+            shutil.copyfile(photo,target)
             continue
         src = paths[indices[n-26]]
+        if full:
+            shutil.copyfile(src,target)
+            continue
         key = hashlib.sha256(src.read_bytes()).digest()
         if key not in cache:
             compose_frame(pub,src,target,view,style)
@@ -105,16 +123,17 @@ def publicity(master, still, style, folder, view):
                     for ext,data in [('.heic',heic),('.mov',mov)]])
 
 
-def verify(raw, folder, lock):
+def verify(raw, folder, lock, *, fullscreen=False):
     (_,a),(_,v) = inspect(raw)
     pillow_heif.register_heif_opener()
     im = Image.open(io.BytesIO(a))
     uid = im.getexif().get_ifd(34665)[37500][32:-1]
     require(len(uid)==36 and v.count(uid)==1,'Invalid HEIC/MOV pair')
-    require(im.size==((2140,4630) if lock else (1080,1440)), 'Unexpected cover size')
+    promo_size = FULL_SIZE if fullscreen else MOCKUP_SIZE
+    require(im.size==((2140,4630) if lock else promo_size), 'Unexpected cover size')
     movie = folder/'verified.mov'
     movie.write_bytes(v)
-    size = (856,1852) if lock else (1080,1440)
+    size = (856,1852) if lock else promo_size
     marker = 85 if lock else 25
     cmd = FF+['-i',str(movie),'-map','0:v:0','-fps_mode','passthrough','-enc_time_base:v','1:600']
     subprocess.run(cmd+['-vf','scale=214:463','-pix_fmt','gray','-f','rawvideo',
@@ -124,6 +143,8 @@ def verify(raw, folder, lock):
     require(len(pixels)==step*(159 if lock else 120),'Frame count mismatch')
     frames = [Image.frombytes('L',(214,463),pixels[i:i+step]) for i in range(0,len(pixels),step)]
     active = frames[77:86] if lock else frames
+    if fullscreen:
+        active = frames[26:116]
     changes = [ImageChops.difference(x,y).getextrema()[1] for x,y in zip(active,active[1:])]
     require(max(changes)>5,'No visible movement detected in action')
     frame = Image.open(io.BytesIO(subprocess.check_output(cmd+['-vf',rf'select=eq(n\,{marker})',
@@ -152,7 +173,7 @@ def preview(source, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('task',choices=['check','keys','lock','front','borderless','preview'])
+    parser.add_argument('task',choices=['check','keys','lock',*PROMO_VIEWS,'preview'])
     parser.add_argument('config',type=Path,nargs='?')
     parser.add_argument('output',type=Path,nargs='?')
     args = parser.parse_args()
@@ -208,9 +229,8 @@ def main():
             clip.write_bytes(data)
             raw = with_master(clip,still)
         else:
-            raw = publicity(master,still,style,folder,
-                            'front' if args.task=='front' else 'front-borderless')
-        verify(raw,folder,lock)
+            raw = publicity(master,still,style,folder,PROMO_VIEWS[args.task])
+        verify(raw,folder,lock,fullscreen=args.task=='fullscreen')
         out.parent.mkdir(parents=True,exist_ok=True)
         with out.open('xb') as stream:
             stream.write(raw)
