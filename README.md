@@ -444,6 +444,7 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 ```text
 mobile_phone_wallpaper/
 ├── AGENTS.md
+├── Brand.md
 ├── README.md
 ├── Workflow.md
 ├── prompts/
@@ -484,6 +485,7 @@ mobile_phone_wallpaper/
 | 文档 | 用途 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 项目协作、目录命名、通用验收及文档维护规则 |
+| [Brand.md](Brand.md) | less 品牌定位、创作方向、小红书简介与关键词策略 |
 | [Workflow.md](Workflow.md) | 六阶段工作流、启动规则及人工确认规则 |
 | [prompts/quality.md](prompts/quality.md) | 商业级视觉质量标准与检查工具 |
 | [prompts/wallpaper.md](prompts/wallpaper.md) | 中文壁纸生成提示词模板 |
