@@ -4,6 +4,7 @@ __pycache__/
 /sets/*/wallpapers/*
 !/sets/_template/wallpapers/.gitkeep
 /sets/*/sources/*
+/sets/*/motion/*
 !/sets/_template/sources/.gitkeep
 /运营
 /library/devices/Apple/iPhone-Duo/official/outer-closed-portrait-star-white.png
