@@ -1,7 +1,14 @@
 {
   "defaultMode": "wallpaper",
   "defaultTime": "22:00",
-  "defaultDate": "Dec 26",
+  "defaultDate": "Dec 28",
+  "signature": {
+    "enabled": true,
+    "separator": "·",
+    "symbol": "©",
+    "brand": "less",
+    "symbolScale": 0.85
+  },
   "defaultClockStyle": "solid",
   "defaultClockFont": "classic",
   "defaultClockWeight": "regular",

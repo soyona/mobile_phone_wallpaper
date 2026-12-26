@@ -223,9 +223,37 @@ def options(args):
                 clock_font=args.clock_font, clock_weight=args.clock_weight)
 
 
+def default_date_line():
+    date = CONFIG["defaultDate"]
+    signature = CONFIG.get("signature", {})
+    if not signature.get("enabled"):
+        return date
+    return " ".join((date, signature["separator"], signature["symbol"], signature["brand"]))
+
+
+def signed_date_mask(font):
+    signature = CONFIG["signature"]
+    symbol_size = max(1, round(font.size * signature["symbolScale"]))
+    parts = [
+        text_mask(CONFIG["defaultDate"], font),
+        text_mask(signature["separator"], font),
+        text_mask(signature["symbol"], load_font("label", symbol_size)),
+        text_mask(signature["brand"], font),
+    ]
+    gap = round(font.getlength(" "))
+    width = sum(part.width for part in parts) + gap * (len(parts) - 1)
+    height = max(part.height for part in parts)
+    line = Image.new("L", (width, height))
+    x = 0
+    for part in parts:
+        line.paste(part, (x, (height - part.height) // 2))
+        x += part.width + gap
+    return line
+
+
 def resolve_datetime(date, time):
     if date is None:
-        date = CONFIG["defaultDate"]
+        date = default_date_line()
     if time is None:
         time = CONFIG["defaultTime"]
     return date, time
@@ -321,7 +349,11 @@ def apply(screen, screen_mode="wallpaper", account=None, date=None, time=None, c
         else:
             x, y = point(xy)
         role = "cjk" if any("\u2e80" <= char <= "\uffef" for char in value) else "label"
-        mask = text_mask(value, load_font(role, status_px(size) if use_status_viewport else px(size)))
+        font = load_font(role, status_px(size) if use_status_viewport else px(size))
+        if not status_label and c.get("signature", {}).get("enabled") and value == default_date_line():
+            mask = signed_date_mask(font)
+        else:
+            mask = text_mask(value, font)
         if mask is None:
             return
         ratio = min(1, max_width*(status_w if use_status_viewport else w) / mask.width)

@@ -16,7 +16,13 @@ def load(name):
 def main():
     assert set(lockscreen.CLOCK_FONTS) == {"classic", "stencil"}
     assert lockscreen.CONFIG["defaultClockFont"] == "classic"
-    assert lockscreen.resolve_datetime(None, None) == ('Dec 26', '22:00')
+    assert lockscreen.resolve_datetime(None, None) == ('Dec 28 · © less', '22:00')
+    assert lockscreen.resolve_datetime('Dec 28', None) == ('Dec 28', '22:00')
+    assert lockscreen.resolve_datetime('', None) == ('', '22:00')
+    options = dict(screen_mode='lockscreen')
+    lockscreen.capture_datetime(options)
+    lockscreen.capture_datetime(options)
+    assert options['date'] == 'Dec 28 · © less'
     scene=load('compose-scenes')
     pub=load('compose-publication')
     w,h=scene.DISPLAY
@@ -32,6 +38,14 @@ def main():
         glass=np.asarray(lockscreen.apply(base,screen_mode='lockscreen',time='19:14',clock_style='glass'))
         a,b=np.asarray(actual),np.asarray(base)
         delta=np.any(a!=b,axis=2)
+        start, end = round(.10*h), round(.15*h)
+        rows, cols = np.nonzero(delta[start:end])
+        assert abs((cols.min()+cols.max())/2 - w/2) <= 1
+        assert abs(start+(rows.min()+rows.max())/2 - layout["dateCenter"][1]*h) <= 1
+        assert cols.max()-cols.min()+1 == lockscreen.signed_date_mask(
+            lockscreen.load_font("label", layout["dateFont"])).width
+        plain = np.asarray(lockscreen.apply(base, screen_mode='lockscreen', date='Dec 28'))
+        assert np.count_nonzero(delta[start:end]) > np.count_nonzero(plain[start:end,:,0] != b[start:end,:,0])
         for x,y in [(layout["statusRight"]-.09,layout["statusY"]),layout["dateCenter"],
                     *layout["shortcutCenters"],(.5,layout["homeIndicator"]["centerY"])]:
             assert delta[round((y-.025)*h):round((y+.025)*h),round((x-.10)*w):round((x+.10)*w)].any(), (shade,x,y)
