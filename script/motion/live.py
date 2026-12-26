@@ -18,7 +18,8 @@ from PIL import Image, ImageChops, ImageStat
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDIO = ROOT / 'library/devices/Generic/Studio-01/source'
-sys.path[:0] = [str(ROOT / 'script/livp'), str(STUDIO)]
+sys.path[:0] = [str(ROOT / 'script/livp'), str(STUDIO), str(ROOT / 'script')]
+import watermark
 from livp import inspect, package, require
 from render import W, H, assemble, cover, wallpaper_template
 from timeline import FF, GRID, LOCK_FRAMES, LOCK_MARKER, action_filter, build, grid_count, load_profile
@@ -51,11 +52,13 @@ def check():
     print('Live OK: timeline, HEIC, HEVC, Studio-01')
 
 
-def compose_frame(pub, src, dst, view, style):
+def compose_frame(pub, src, dst, view, style, mark=None):
     lock = view == 'front'
     opts = dict(screen_mode='lockscreen' if lock else 'wallpaper')
     if lock:
         opts.update(pub.parse_device_clock(style.get('clock','solid,0.70,font=classic,weight=regular')))
+    if mark is not None:
+        opts['watermark_settings'] = [mark]
     with redirect_stdout(io.StringIO()):
         pub.compose([src], dst, view=view, fit='contain', profile='xhs',
                     background=style.get('background','#C4C6CB'),
@@ -76,12 +79,6 @@ def publicity(master, still, style, folder, view):
     indices = display_indices(grid_count(master),style)
     full = view=='fullscreen'
     photo = folder/'photo.png'
-    if full:
-        with Image.open(still) as im:
-            im.resize(FULL_SIZE,Image.Resampling.LANCZOS).save(photo)
-    else:
-        pub = studio()
-        compose_frame(pub,still,photo,view,style)
     frames = folder/'frames'
     frames.mkdir()
     selected = sorted(set(indices))
@@ -93,6 +90,21 @@ def publicity(master, still, style, folder, view):
     subprocess.run(FF+['-protocol_whitelist','file,pipe','-i',str(master),'-map','0:v:0',
                        '-vf',vf,'-fps_mode','passthrough',str(frames/'%d.png')],check=True)
     paths = {index:frames/f'{i}.png' for i,index in enumerate(selected,1)}
+    mark = None
+    if view != 'front':
+        mark = watermark.Watermark(style.get('watermark'))
+        # Use the same colour and position across the entire selected interval.
+        samples = []
+        for path in [still, *paths.values()]:
+            with Image.open(path) as image:
+                samples.append(watermark.sample(image))
+        mark.resolve(samples)
+    if full:
+        with Image.open(still) as image:
+            mark.apply(image.resize(FULL_SIZE, Image.Resampling.LANCZOS)).save(photo)
+    else:
+        pub = studio()
+        compose_frame(pub, still, photo, view, style, mark)
     cache = {}
     for n in range(120):
         # Hold the still for the marker, then play the full action with no extra lead-in.
@@ -101,12 +113,13 @@ def publicity(master, still, style, folder, view):
             shutil.copyfile(photo,target)
             continue
         src = paths[indices[n-26]]
-        if full:
-            shutil.copyfile(src,target)
-            continue
         key = hashlib.sha256(src.read_bytes()).digest()
         if key not in cache:
-            compose_frame(pub,src,target,view,style)
+            if full:
+                with Image.open(src) as image:
+                    mark.apply(image.convert('RGB')).save(target)
+            else:
+                compose_frame(pub, src, target, view, style, mark)
             cache[key] = target
         else:
             target.write_bytes(cache[key].read_bytes())
@@ -214,8 +227,8 @@ def main():
         return
     require({'master','still'}<=cfg.keys(),'Expected master and still')
     style = cfg.get('display',{})
-    require(isinstance(style,dict) and not set(style)-{'background','clock','color','range'},
-            'Display accepts background, clock, color and range')
+    require(isinstance(style,dict) and not set(style)-{'background','clock','color','range','watermark'},
+            'Display accepts background, clock, color, range and watermark')
     base = args.config.parent
     still = base/cfg['still']
     master = base/cfg['master']

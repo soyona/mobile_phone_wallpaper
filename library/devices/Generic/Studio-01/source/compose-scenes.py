@@ -177,11 +177,15 @@ def build_views(selected=None,color='silver'):
         del hi,display,high_mask
         print(f'Built {color}/{key}: depth-tested 3D geometry and projected screen mask')
 
-def fit_texture(path,fit,centering=(.5,.5),size=DISPLAY):
+def fit_texture(path,fit,centering=(.5,.5),size=DISPLAY,mark=None):
     with Image.open(path) as im:
         src=ImageOps.exif_transpose(im).convert('RGB')
-    if fit=='cover':return ImageOps.fit(src,size,Image.Resampling.LANCZOS,centering=tuple(centering))
+    if fit == 'cover':
+        fitted = ImageOps.fit(src, size, Image.Resampling.LANCZOS, centering=tuple(centering))
+        return mark.apply(fitted) if mark else fitted
     fitted=ImageOps.contain(src,size,Image.Resampling.LANCZOS)
+    if mark:
+        mark.apply(fitted)
     screen=Image.new('RGB',size,'#000000')
     screen.paste(fitted,((size[0]-fitted.width)//2,(size[1]-fitted.height)//2))
     return screen
@@ -212,7 +216,9 @@ def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',*,borderless=Fa
     total=a+m
     if borderless:
         return borderless_front(wallpaper, fit, centering, frame, total, **screen_options)
-    texture=np.asarray(project_texture(lockscreen.apply(fit_texture(wallpaper,fit,centering),**screen_options),view))
+    marks = screen_options.pop('marks', None)
+    fitted = fit_texture(wallpaper, fit, centering, mark=marks[0] if marks else None)
+    texture = np.asarray(project_texture(lockscreen.apply(fitted, **screen_options), view))
     out=np.zeros_like(frame)
     safe=np.where(total>0,total,1)
     for c in range(3):
@@ -221,6 +227,7 @@ def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',*,borderless=Fa
     return Image.fromarray(out)
 
 def borderless_front(wallpaper, fit, centering, frame, coverage, **screen_options):
+    marks = screen_options.pop('marks', None)
     silhouette = Image.fromarray(np.rint(coverage * 255).astype(np.uint8))
     left, top, right, bottom = silhouette.getbbox()
     if fit == 'contain':
@@ -231,6 +238,8 @@ def borderless_front(wallpaper, fit, centering, frame, coverage, **screen_option
             src = ImageOps.exif_transpose(image).convert('RGB')
         height = round(width * src.height / src.width)
         texture = src.resize((width, height), Image.Resampling.LANCZOS)
+        if marks:
+            marks[0].apply(texture)
         inset = S['y'] - top
         viewport = (S['x'] - left, inset, DISPLAY[0], height - 2 * inset)
         result = lockscreen.apply(texture, status_viewport=viewport, **screen_options).convert('RGBA')
@@ -244,7 +253,8 @@ def borderless_front(wallpaper, fit, centering, frame, coverage, **screen_option
         mask.paste(silhouette.crop((left, bottom - cap, left + width, bottom)), (0, height - cap))
         result.putalpha(mask)
         return result
-    texture = fit_texture(wallpaper, fit, centering, (right - left, bottom - top))
+    texture = fit_texture(wallpaper, fit, centering, (right - left, bottom - top),
+                          mark=marks[0] if marks else None)
     status_viewport = (S['x'] - left, S['y'] - top, *DISPLAY)
     texture = lockscreen.apply(texture, status_viewport=status_viewport, **screen_options)
     result = Image.new('RGBA', (W, H))
@@ -302,6 +312,8 @@ def handheld_layer(wallpaper, view, fit, centering=(.5,.5), color='silver', **sc
 
 def slot_layer(paths, slot, fit, colors, device_clocks=None, **screen_options):
     index = slot['input']
+    if screen_options.get('marks'):
+        screen_options['marks'] = [screen_options['marks'][index]]
     if device_clocks is not None:
         screen_options.update(device_clocks[index])
     return layer(paths[index], slot['view'], fit, slot.get('textureCentering', (.5, .5)),

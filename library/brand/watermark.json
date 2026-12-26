@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "widthRatio": 0.08,
+  "opacity": 0.035,
+  "minOpacity": 0.025,
+  "maxOpacity": 0.05,
+  "color": "auto",
+  "position": "auto",
+  "minWidthPx": 24
+}

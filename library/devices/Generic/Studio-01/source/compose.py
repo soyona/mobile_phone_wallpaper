@@ -17,6 +17,7 @@ def compose(wallpaper, output, fit="cover", background="#000000", color="silver"
     frame = Image.open(ROOT / D["colorAssets"][color.lower()]["front"]).convert("RGBA")
     mask = Image.open(ROOT / D["assets"]["mask"]).convert("L")
     assert frame.size == mask.size == SIZE, "Asset dimensions mismatch"
+    marks = screen_options.pop("marks", None)
     with Image.open(wallpaper) as original:
         source = ImageOps.exif_transpose(original).convert("RGB")
         # Preserve aspect ratio; cover may crop, contain adds black margins.
@@ -25,9 +26,13 @@ def compose(wallpaper, output, fit="cover", background="#000000", color="silver"
         else:
             fitted = ImageOps.contain(source, DISPLAY, Image.Resampling.LANCZOS)
             screen = Image.new("RGB", DISPLAY, "#000000")
+            if marks:
+                marks[0].apply(fitted)
             screen.paste(fitted, ((DISPLAY[0] - fitted.width) // 2,
                                   (DISPLAY[1] - fitted.height) // 2))
         icc_profile = original.info.get("icc_profile")
+    if marks and fit == "cover":
+        marks[0].apply(screen)
     screen = lockscreen.apply(screen, **screen_options)
     canvas = create_canvas(SIZE, background)
     wallpaper_layer = Image.new("RGBA", SIZE)

@@ -1,5 +1,6 @@
 """Platform-specific publication composition; uses independent wallpaper source assets."""
 import argparse
+import json
 import importlib.util
 import sys
 from io import BytesIO
@@ -11,6 +12,8 @@ import iphone_duo
 sys.dont_write_bytecode=True
 
 ROOT=Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT.parents[3] / 'script'))
+import watermark
 spec=importlib.util.spec_from_file_location('studio_scenes',ROOT/'source/compose-scenes.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
@@ -27,7 +30,7 @@ BORDERLESS_PHONE_VIEWS = {
 }
 
 
-def borderless_preview_layer(source, landscape_bounds, portrait_bounds=None):
+def borderless_preview_layer(source, landscape_bounds, portrait_bounds=None, *, mark):
     with Image.open(source) as original:
         wallpaper = ImageOps.exif_transpose(original)
         width, height = wallpaper.size
@@ -45,6 +48,7 @@ def borderless_preview_layer(source, landscape_bounds, portrait_bounds=None):
         artwork = ImageOps.contain(rgba, bounds, Image.Resampling.LANCZOS)
         source_coverage = rgba.getchannel('A').resize(artwork.size, Image.Resampling.BOX)
 
+    mark.apply(artwork)
     # Rasterize rounded corners above the target resolution, then average coverage.
     supersampling = 4
     mask = Image.new('L', tuple(length * supersampling for length in artwork.size))
@@ -57,15 +61,16 @@ def borderless_preview_layer(source, landscape_bounds, portrait_bounds=None):
     return artwork
 
 
-def compose_macbook_phone_ipad(canvas, paths, fit):
+def compose_macbook_phone_ipad(canvas, paths, fit, marks):
     width, height = canvas.size
-    laptop = borderless_preview_layer(paths[0], (round(width * 0.86), round(height * 0.41)))
+    laptop = borderless_preview_layer(paths[0], (round(width * 0.86), round(height * 0.41)), mark=marks[0])
     tablet = borderless_preview_layer(
         paths[2], (round(width * 0.59), round(height * 0.36)),
-        (round(width * 0.48), round(height * 0.36)),
+        (round(width * 0.48), round(height * 0.36)), mark=marks[2],
     )
+    marks[1].display_width = round(width * 0.23)
     phone = m.front_device_layer(paths[1:2], {'input': 0, 'view': 'front'}, fit, ['silver'],
-                                 None, True, screen_mode='wallpaper')
+                                 None, True, screen_mode='wallpaper', marks=[marks[1]])
     phone = phone.crop(phone.getchannel('A').getbbox())
     phone = m.resize_borderless_layer(phone, (round(width * 0.23), tablet.height), contain=True)
     row_gap = round(width * 0.05)
@@ -81,20 +86,21 @@ def compose_macbook_phone_ipad(canvas, paths, fit):
     m.composite_devices(canvas, placements, m.VIEWS['front-duo-borderless']['shadows'])
 
 
-def compose_borderless_preview(paths, output, view, fit, background, profile):
+def compose_borderless_preview(paths, output, view, fit, background, profile, marks):
     canvas = create_canvas(PROFILES[profile], background)
     width, height = canvas.size
     if view == MACBOOK_PHONE_IPAD_VIEW:
-        compose_macbook_phone_ipad(canvas, paths, fit)
+        compose_macbook_phone_ipad(canvas, paths, fit, marks)
     elif view != PHONE_IPAD_VIEW:
         bounds = (round(width * 0.88), round(height * 0.84))
-        artwork = borderless_preview_layer(paths[0], bounds, bounds if view == IPAD_VIEW else None)
+        artwork = borderless_preview_layer(paths[0], bounds, bounds if view == IPAD_VIEW else None, mark=marks[0])
         canvas.alpha_composite(artwork, ((width - artwork.width) // 2, (height - artwork.height) // 2))
     else:
         tablet = borderless_preview_layer(paths[1], (round(width * 0.615), round(height * 0.47)),
-                                    (round(width * 0.57), round(height * 0.69)))
+                                    (round(width * 0.57), round(height * 0.69)), mark=marks[1])
+        marks[0].display_width = round(width * 0.25)
         phone = m.front_device_layer(paths[:1], {'input': 0, 'view': 'front'}, fit, ['silver'],
-                                     None, True, screen_mode='wallpaper')
+                                     None, True, screen_mode='wallpaper', marks=[marks[0]])
         if tablet.width > tablet.height:
             gap = round(width * 0.039)
             phone_width = round(phone.width * tablet.height / phone.height)
@@ -135,8 +141,11 @@ def parse_device_clock(value):
                 **overrides)
 
 
-def compose(wallpapers,output,view='front',fit=None,background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',**screen_options):
+def compose(wallpapers,output,view='front',fit=None,background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',watermark_settings=None,**screen_options):
     paths=[Path(p) for p in wallpapers];output=Path(output)
+    marks = None
+    if screen_options.get('screen_mode', 'wallpaper') == 'wallpaper':
+        marks = watermark.for_inputs(watermark_settings, len(paths))
     if fit is None:
         fit = 'contain' if device == 'studio-01' and (
             view in BORDERLESS_PHONE_VIEWS or view in (PHONE_IPAD_VIEW, MACBOOK_PHONE_IPAD_VIEW)
@@ -152,7 +161,7 @@ def compose(wallpapers,output,view='front',fit=None,background='#000000',profile
             or device_clocks is not None or screen_options.get('screen_mode', 'wallpaper') != 'wallpaper'
         ):
             raise ValueError(f'{view} uses wallpaper mode without a device, colors, or clocks')
-        return compose_borderless_preview(paths, output, view, fit, background, profile)
+        return compose_borderless_preview(paths, output, view, fit, background, profile, marks)
     if device not in ('studio-01', 'iphone-duo'):
         raise ValueError(f'Unknown device: {device}')
     duo = device == 'iphone-duo'
@@ -180,6 +189,17 @@ def compose(wallpapers,output,view='front',fit=None,background='#000000',profile
         if len(paths) == 1:
             screen_options.update(device_clocks[0])
             device_clocks = None
+    if marks:
+        screen_options['marks'] = marks
+        if view in ('front-trio-borderless', 'multi-device'):
+            marks[1].side = 'left'
+            marks[2].side = 'right'
+        if view == 'front-six-borderless':
+            grid = m.VIEWS[view]
+            columns = grid['columns']
+            usable = grid['maxWidth'] - (columns - 1) * grid['gap']
+            for mark in marks:
+                mark.display_width = round(PROFILES[profile][0] * usable / columns)
     lockscreen.capture_datetime(screen_options)
     if duo:
         master_size = PROFILES['master-9x16' if profile == 'master-9x16' else 'master-3x4']
@@ -255,6 +275,7 @@ if __name__=='__main__':
     choices.add_argument('--color',type=str.lower,choices=(*m.COLORS, *iphone_duo.COLORS))
     choices.add_argument('--colors',type=str.lower,choices=m.COLORS,nargs='+',help='Per-device colors in wallpaper input order')
     lockscreen.add_arguments(p)
+    p.add_argument('--watermark', type=json.loads, help='JSON settings or array in wallpaper order')
     p.add_argument('--device-clock', action='append', type=parse_device_clock,
                    help=('Repeat in wallpaper input order: solid[,opacity] or glass[,fill[,edge]], '
                          'optionally followed by ,font=FONT and/or ,weight=WEIGHT'))
@@ -265,6 +286,6 @@ if __name__=='__main__':
         p.error(f'Studio-01 --color choices: {", ".join(m.COLORS)}')
     try:
         compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile,a.color,a.colors,
-                device_clocks=a.device_clock,device=a.device,**lockscreen.options(a))
+                device_clocks=a.device_clock,device=a.device,watermark_settings=a.watermark,**lockscreen.options(a))
     except ValueError as error:
         p.error(str(error))

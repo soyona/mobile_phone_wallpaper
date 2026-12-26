@@ -205,6 +205,9 @@ def render(path, view, fit, color, **screen_options):
         wallpaper = ImageOps.exif_transpose(source).convert('RGBA')
     resize = ImageOps.fit if fit == 'cover' else ImageOps.contain
     wallpaper = resize(wallpaper, screen_size, Image.Resampling.LANCZOS)
+    marks = screen_options.pop('marks', None)
+    if marks:
+        marks[0].apply(wallpaper)
     screen = Image.new('RGBA', screen_size, 'black')
     screen.alpha_composite(wallpaper, ((screen.width - wallpaper.width) // 2,
                                        (screen.height - wallpaper.height) // 2))
