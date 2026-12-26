@@ -7,7 +7,7 @@
 
 ## 1. 任务及调用参数
 
-每次任务读取本规范，填写需使用的参数；未指定的可选参数使用默认值。通过 Workflow.md 阶段 05 批量制作时，按其默认交付方案分别调用两种屏幕模式；独立单次调用的屏幕模式默认值保持不变。明确的本次任务参数优先于默认值，但不能突破资产已支持和通过验收的能力，也不能违反质量约束。
+每次任务读取本规范，填写需使用的参数；未指定的可选参数使用默认值。通过 Workflow.md 阶段 05 批量制作时，按其默认交付方案分别调用两种屏幕模式；独立单次调用的屏幕模式默认值保持不变。阶段 05 静态宣传图使用下方固定设计。实况按实况宣传图规范执行。独立调用可指定工具支持的其他设置，并遵守资产能力和质量规范。
 
 | 参数 | 必填／默认值 | 说明 |
 | --- | --- | --- |
@@ -19,7 +19,7 @@
 | 渲染方式 | `pre-rendered`（预渲染资产合成） | 另支持 `studio-3d`（三维摄影棚重新渲染，再精准合成）|
 | 展示视角 | `front`（正面、垂直、居中） | 另支持 `front-duo`、`front-duo-borderless`、`front-trio-borderless`、`front-six-borderless`、`three-quarter`、`three-quarter-mirror`、`three-quarter-upright-right`、`three-quarter-upright-left`、`three-quarter-low-left`、`multi-device`、`flat-left`、`flat-right`（`flat` 兼容左倾）、`handheld-bottom`；只能选用已验收场景 |
 | 多机壁纸顺序 | 主图、左侧图、右侧图 | 仅 multi-device 使用；恰好三张已验收的 4K 壁纸，顺序明确 |
-| 背景颜色 | `#000000`（纯黑） | 用 `--background` 指定机身外画布，可填任意 `#RRGGBB` 或背景预设 `charcoal-soft-light`、`white-soft-light`、`studio-warm-gradient`、`gallery-neutral-gray`，适用于全部发布视角 |
+| 背景颜色 | 独立调用为 `#000000`（纯黑） | 用 `--background` 指定机身外画布，可填任意 `#RRGGBB` 或背景预设 `charcoal-soft-light`、`white-soft-light`、`studio-warm-gradient`、`gallery-neutral-gray`，适用于全部发布视角 |
 | 展示效果 | 无投影、无倒影 | 不擅自添加阴影、反射、文字或其他元素；额外效果需已验证的场景或合成能力 |
 | 屏幕显示 | `wallpaper`（纯壁纸） | `lockscreen`（锁屏：默认内容取设备 `lockscreen.json`，含状态栏及快捷按钮） |
 | 屏幕适配 | `cover`（等比例全屏填充） | `contain`（等比例保留完整构图，剩余屏幕区域补黑） |
@@ -96,7 +96,7 @@
 | 全展开内屏横向 | `inner-open-landscape` |
 
 ```powershell
-./script/wallpaper-runtime.ps1 compose "壁纸_Duo外屏_4K.png" --device iphone-duo --view outer-closed-portrait --screen-mode wallpaper --fit contain --profile xhs --output "Duo闭合外屏.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_Duo外屏_4K.png" --device iphone-duo --view outer-closed-portrait --screen-mode wallpaper --fit contain --profile xhs --background gallery-neutral-gray --output "Duo闭合外屏.png"
 ```
 
 竖向宣传图优先选用对应内屏或外屏的 [iPhone Duo 专用壁纸](../README.md#iphone-duo-专用壁纸)。横向视图如需铺满，使用按横向画幅构图的原图。
@@ -148,19 +148,25 @@ Studio-01 平台合成的无边框 iPhone 单机、多机及跨设备组合默�
 - 这里的保真指等比例尺寸适配后的有效显示像素保持一致；非相同物理尺寸时不宣称原像素尺寸不变。
 - 已验收的三维视角须使用与该视角对应的投影／纹理映射和遮挡处理；严禁将正面蒙版直接用于倾斜或透视屏幕。
 
+## 阶段 05 静态固定设计
+
+- **背景**。所有静态样机图统一使用 `gallery-neutral-gray`（展陈浅中性灰），有框、无框和组合图共用该预设。
+- **锁屏时钟**。统一使用 Solid（实色）和 Classic（经典衬线），沿用设备基准字重。以不透明度 `0.55` 直接出首稿。仅在发布尺寸或缩略图下数字难读、或时钟抢过壁纸主体时微调不透明度。同一壁纸跨视角沿用该数值，多机锁屏按各屏可读性微调。
+- **纯壁纸**。沿用固定背景和既定展示方式。
+
 ## 4. 展示及渲染方式
 
 试排时结合壁纸、背景与锁屏信息，成对比较机身颜色和展示方式。优先遵守本次指定的颜色、视角及出图要求，按整组图片的用途选择其余参数。
 
 | 设计项 | 选型与验收 |
 | --- | --- |
-| 背景 | 纯黑 `#000000` 适合深色详情图，冷浅灰 `#E6E8EC` 适合纯黑壁纸的正面首图，近白 `#FCFCFC` 适合平放和斜视展示。以平台缩略图检查机身轮廓、壁纸主体和边缘过渡。`charcoal-soft-light`（炭黑斜向柔光）适合强调深色机身轮廓；`white-soft-light`（近白柔光）从左上近白过渡到右下浅灰，适合手持展示。`studio-warm-gradient`（暖灰柔光渐变）适合有框锁屏，`gallery-neutral-gray`（展陈浅中性灰）适合无框单机与多机。[效果预览](../library/devices/Generic/Studio-01/previews/background-presets.png)。 |
+| 独立调用背景 | 纯黑 `#000000` 适合深色详情图，冷浅灰 `#E6E8EC` 适合纯黑壁纸的正面首图，近白 `#FCFCFC` 适合平放和斜视展示。以平台缩略图检查机身轮廓、壁纸主体和边缘过渡。`charcoal-soft-light`（炭黑斜向柔光）适合强调深色机身轮廓；`white-soft-light`（近白柔光）从左上近白过渡到右下浅灰，适合手持展示。`studio-warm-gradient`（暖灰柔光渐变）适合有框锁屏，`gallery-neutral-gray`（展陈浅中性灰）适合无框单机与多机。[效果预览](../library/devices/Generic/Studio-01/previews/background-presets.png)。 |
 | 机身颜色 | 结合壁纸主色、背景和机身轮廓选色。在缩略图上检查深色边框是否融入背景、亮色边框是否先于壁纸吸引视线。双机配色兼顾左右视觉分量；三机优先突出中央主壁纸。 |
 | 展示方式 | 正面适合交代构图和细节，近直立斜视适合展示机身轮廓和空间层次，平放或手持适合有明确情境的画面，多机适合对比多张壁纸。以实际裁切、透视和遮挡核验主体与锁屏信息。 |
 
-**背景设计标准**。用户指定色值或预设时按指定执行。其余情况，以成品壁纸的主体、色温和光向为依据，结合机身材质、视角、手部受光及锁屏信息确定候选。背景的明度用于分离屏幕与机身，色温用于衔接壁纸和样机的光色，柔光方向应与画面已有的受光一致。可从现有预设起步，也可指定自定义纯色。
+**独立调用背景设计标准**。用户指定色值或预设时按指定执行。其余情况，以成品壁纸的主体、色温和光向为依据，结合机身材质、视角、手部受光及锁屏信息确定候选。背景的明度用于分离屏幕与机身，色温用于衔接壁纸和样机的光色，柔光方向应与画面已有的受光一致。可从现有预设起步，也可指定自定义纯色。
 
-按 [Workflow.md 阶段 05](../Workflow.md#05设计并制作样机宣传图) 选定首图，并用它对比少量背景候选。双机并排和三机组合按需用作内页。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，适用时检查锁屏信息可读性；在原尺寸检查渐变、边框及手部过渡。纯黑可作为试排基准。
+按 [Workflow.md 阶段 05](../Workflow.md#05设计并制作样机宣传图) 选定静态首图，直接使用固定背景。双机并排和三机组合按需用作内页。在平台缩略图上，第一眼应落在壁纸主体，机身轮廓应清晰，适用时检查锁屏信息可读性；在原尺寸检查渐变、边框及手部过渡。
 
 整组定稿后共用同一背景色值或预设。按设备轮廓和展示方式调整位置、大小和投影。记录共用背景参数、各图视角、机身颜色及各屏实际使用的验收成品。
 
@@ -175,12 +181,14 @@ Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py
 
 平台合成统一使用项目运行时，安装见 [快速开始](../README.md#1-快速开始)。示例（项目根目录，PowerShell）：
 
-B1208 背景复用示例，分别用于有框锁屏和无框纯壁纸。多机沿用各自场景的投影设置。
+阶段 05 静态示例，分别用于有框锁屏和无框纯壁纸。多机沿用各自场景的投影设置。
 
 ```powershell
-./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view front --fit contain --background studio-warm-gradient --screen-mode lockscreen --clock-font classic --output "封面.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view front --fit contain --background gallery-neutral-gray --screen-mode lockscreen --device-clock 'solid,0.55,font=classic' --output "封面.png"
 ./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view front-borderless --fit contain --background gallery-neutral-gray --screen-mode wallpaper --output "无框正面.png"
 ```
+
+以下为独立调用示例。
 
 ```powershell
 ./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --profile xhs --view front --background "#E6E8EC" --output "正面.png"
@@ -258,7 +266,7 @@ B1208 背景复用示例，分别用于有框锁屏和无框纯壁纸。多机�
 目标设备及展示方式：按本组记录和流程阶段 05
 机身颜色：按已选有框样机定稿
 渲染方式：使用对应样机资产或无边框合成入口
-背景颜色：沿用本组共用背景色值或预设
+背景与锁屏时钟：使用阶段 05 静态固定设计
 展示效果：沿用所选展示方式的参数
 屏幕适配：按目标设备选择等比填充或完整展示
 输出规格：1080 × 1440，3:4，PNG
@@ -296,16 +304,16 @@ B1208 背景复用示例，分别用于有框锁屏和无框纯壁纸。多机�
 - 默认 `--screen-mode wallpaper`，显示纯壁纸。选择 `--screen-mode lockscreen` 后画面包含日期、时间、状态栏、两个快捷按钮和底部手势指示条，左上角默认留空。
 - 时钟支持 `--clock-style solid`（实色，默认）及 `--clock-style glass`（玻璃），日期使用同一种高对比度样式。阶段 05 及其重渲染统一使用设备配置中的固定日期和时间，省略 `--date`、`--time`。Studio-01 的锁屏应显示 `Dec 26` 和 `22:00`，与制作日期无关。逐张检查锁屏效果，多机图逐屏检查。独立调用可用 `--account`、`--date`、`--time` 指定对应内容，`--date` 会替换整行。布局、字体要求与专项验证见 [Studio-01 README](../library/devices/Generic/Studio-01/README.md)。
 - 用 `--clock-font` 选择 `stencil`（断笔无衬线）或 `classic`（经典衬线，默认）。用 `--clock-weight` 选择 `regular`（基准，默认）或 `semibold`（加粗）。字形和字重均可搭配实色或玻璃材质。
-- 全局和多机逐屏设置均优先使用 `classic`，也可选用 `stencil`。
+- 阶段 05 静态锁屏按固定设计统一使用 Classic。独立调用可设置其他字形。
 - 平台合成入口支持 `--device-clock solid[,opacity]` 或 `--device-clock glass[,fill[,edge]]`，可在末尾追加 `,font=字形` 和 `,weight=字重`。这些参数取值为 0–1，省略时使用设备配置值。Solid 的 `opacity` 控制实色填充不透明度。Glass 是玻璃材质，`fill` 控制玻璃内部的着色强度，`edge` 控制边缘高光的不透明度。Glass 的 `fill=0` 呈近透明玻璃，保留微弱底色。`fill=1` 呈着色更明显的半透玻璃，背景仍可透出。为每张输入壁纸传一次，按壁纸输入顺序指定。逐屏参数覆盖对应的全局设置，省略的字形和字重沿用全局设置。
-- 为同一张壁纸对比两组时钟设置。清晰留白可先试玻璃和基准字重，纹理密集时试实色和加粗。检查发布尺寸和缩略图的读时效果、画面焦点、开孔安全区、组合图各屏及手持遮挡。同一壁纸的多视角默认沿用选定设置，必要时按场景调整。在作品组记录实际屏幕模式、字形、字重、材质、透明度、账号、日期和时间。
-- 调用玻璃时钟可使用以下命令。
+- 阶段 05 静态锁屏直接用固定时钟设置制作首稿。独立调用可按需比较时钟设置。检查发布尺寸和缩略图的读时效果、画面焦点、开孔安全区、组合图各屏及手持遮挡。同一壁纸的多视角默认沿用选定设置，阶段 05 静态锁屏必要时仅调整不透明度。在作品组记录实际屏幕模式、字形、字重、材质、透明度、账号、日期和时间。
+- 独立调用玻璃时钟示例。
 
   `./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --view front --profile xhs --screen-mode lockscreen --clock-style glass --clock-font classic --clock-weight regular --output "锁屏宣传图.png"`
 
-- 三机逐屏设置示例。
+- 独立调用三机逐屏设置示例。
 
-  `./script/wallpaper-runtime.ps1 compose "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock glass,0.30,0.28,font=classic --device-clock solid,0.90,font=stencil,weight=semibold --device-clock glass --output "三机内页.png"`
+  `./script/wallpaper-runtime.ps1 compose "主图_4K.png" "左图_4K.png" "右图_4K.png" --view multi-device --profile xhs --screen-mode lockscreen --device-clock 'glass,0.30,0.28,font=classic' --device-clock 'solid,0.90,font=stencil,weight=semibold' --device-clock glass --output "三机内页.png"`
 
 ## 实况宣传图
 
