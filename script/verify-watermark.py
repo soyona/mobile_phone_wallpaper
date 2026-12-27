@@ -24,7 +24,7 @@ def check_signature():
         mark = watermark.Watermark()
         result = mark.apply(base.copy())
         assert mark.resolved["color"] == ink
-        assert mark.resolved["opacity"] == .035
+        assert mark.resolved["opacity"] == watermark.CONFIG["opacity"]
         assert ImageChops.difference(base, result).getbbox()
         assert result.tobytes() == watermark.Watermark(mark.resolved).apply(base.copy()).tobytes()
         settings = mark.resolved.copy()

@@ -148,6 +148,12 @@ Studio-01 平台合成的无边框 iPhone 单机、多机及跨设备组合默�
 - 这里的保真指等比例尺寸适配后的除指定署名、系统控件及其重采样影响范围外，有效显示像素保持一致；非相同物理尺寸时不宣称原像素尺寸不变。
 - 已验收的三维视角须使用与该视角对应的投影／纹理映射和遮挡处理；严禁将正面蒙版直接用于倾斜或透视屏幕。
 
+## 作品编号
+
+阶段 05 小红书静态及实况样机在最终画布右下角绘制一次纯编号，组合图共用。与屏内水印独立。全屏实况、母版和交付壁纸不加编号。沿用整图与缩略图验收，检查单图易读、缩略图主体优先、不压设备、实况动静一致。
+
+合成入口从输入或输出所属作品组目录和 `记录.md` 自动核对编号。组外试排可用 `--set-id A1227`，省略时只作无编号预览。使用 Windows PowerShell 7（`pwsh.exe`）和系统 Segoe UI，参数见[公共配置](../library/brand/work-number.json)。深色背景用浅字，明暗不适或局部过于复杂时停止，调整背景或构图后复验。阶段 06 按[发布前核对](../Workflow.md#发布前核对)运行校验，检查清单、实际编号区域和四个文案复制区。历史无编号图不自动回填。
+
 ## 宣传图水印
 
 使用 `./script/wallpaper-runtime.ps1 compose` 或 `live` 宣传入口。锁屏沿用日期署名。纯壁纸宣传图在有效画幅适配后、蒙版和透视合成前自动嵌入 [© less](../library/brand/watermark.svg)，覆盖 iPhone、Duo、iPad、MacBook 和组合图。无框及全屏实况从静帧和所选动作帧确定一组位置、颜色、尺寸比例及透明度，整段固定。原图、母版和付费交付不加水印。
@@ -184,14 +190,14 @@ Studio-01 平台合成的无边框 iPhone 单机、多机及跨设备组合默�
 
 整组定稿后共用同一背景色值或预设。按设备轮廓和展示方式调整位置、大小和投影。记录共用背景参数、各图视角、机身颜色及各屏实际使用的验收成品。
 
-保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。机身外背景按调用参数设置，屏幕内使用本组壁纸。屏幕内允许指定锁屏信息或微型版权水印，其他区域无文字、Logo、水印及无关装饰。
+保持简洁、高级、现代的产品摄影效果；机身完整在画布内，位置居中或符合任务指定的已验收场景；多机允许预定相互遮挡；当前 multi-device 默认采用并列内转布局，中央主机正视在前、两侧透视内转，机身完整在画布内、底部近齐；按平台画布重新布局，维持适当留白；设备材质、玻璃质感、布光继承已验收资产。手持场景允许已定义的手指遮挡及腕部出画，其他场景不添加手部。机身外背景按调用参数设置，屏幕内使用本组壁纸。屏幕内允许指定锁屏信息或微型版权水印，除画布作品编号外，其他区域无文字、Logo、水印及无关装饰。
 
 | 模式 | 执行步骤 | 使用条件 |
 | --- | --- | --- |
 | `pre-rendered` | 加载锁定版本的对应 PNG 边框与蒙版 → 合成原壁纸 | 推荐默认方式；三种正式场景，快速、稳定 |
 | `studio-3d` | 在隔离工作目录中调用锁定的三维模型参数及渲染器 → 渲染新边框 → 验证几何及蒙版 → 合成原壁纸 | 用户明确指定三维摄影棚重渲，或对应已验收三维场景 |
 
-Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`source/canvas_background.py`、`lockscreen.json`、`source/lockscreen.py` 以及 `source/iphone_duo.py` 按原相对路径复制至隔离工作目录，使用宣传入口时保留项目目录层级并带上 `script/watermark.py` 和 `library/brand/`，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 `Silver`（银色）重渲染需先复制已验收的 `Silver`（银色）边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
+Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`source/canvas_background.py`、`lockscreen.json`、`source/lockscreen.py` 以及 `source/iphone_duo.py` 按原相对路径复制至隔离工作目录，使用宣传入口时保留项目目录层级并带上 `script/watermark.py`、`script/work_number.py`、`script/work-number-mask.ps1` 和 `library/brand/`，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 `Silver`（银色）重渲染需先复制已验收的 `Silver`（银色）边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
 
 平台合成统一使用项目运行时，安装见 [快速开始](../README.md#1-快速开始)。示例（项目根目录，PowerShell）：
 
@@ -229,7 +235,7 @@ Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py
 
 多机银色样机须使用配套侧光边框。以同一构图检查全图及 360 × 480 小红书缩略图：左上肩部至侧键应有连续的亮暗过渡，两侧银框应与所选背景清楚分离。在原尺寸检查侧键边缘与金属侧面的层次。布光只作用于机身，屏幕使用原壁纸。
 
-宣传图交付画布按平台决定，所有机身均在画布内；多机布局允许预定的相互遮挡，但关键壁纸主体必须完整可辨；除指定的屏幕内锁屏信息或微型版权水印外，无文字、Logo、水印及无关装饰。不得将未达到实际目标像素的文件标记为 4K。
+宣传图交付画布按平台决定，所有机身均在画布内；多机布局允许预定的相互遮挡，但关键壁纸主体必须完整可辨；除作品编号、指定的屏幕内锁屏信息或微型版权水印外，无文字、Logo、水印及无关装饰。不得将未达到实际目标像素的文件标记为 4K。
 
 | 平台／用途 | Profile | 交付规格 |
 | --- | --- | --- |

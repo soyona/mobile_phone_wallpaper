@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 STUDIO = ROOT / 'library/devices/Generic/Studio-01/source'
 sys.path[:0] = [str(ROOT / 'script/livp'), str(STUDIO), str(ROOT / 'script')]
 import watermark
+import work_number
 from livp import inspect, package, require
 from render import W, H, assemble, cover, wallpaper_template
 from timeline import FF, GRID, LOCK_FRAMES, LOCK_MARKER, action_filter, build, grid_count, load_profile
@@ -52,7 +53,7 @@ def check():
     print('Live OK: timeline, HEIC, HEVC, Studio-01')
 
 
-def compose_frame(pub, src, dst, view, style, mark=None):
+def compose_frame(pub, src, dst, view, style, mark=None, set_id=None):
     lock = view == 'front'
     opts = dict(screen_mode='lockscreen' if lock else 'wallpaper')
     if lock:
@@ -60,7 +61,7 @@ def compose_frame(pub, src, dst, view, style, mark=None):
     if mark is not None:
         opts['watermark_settings'] = [mark]
     with redirect_stdout(io.StringIO()):
-        pub.compose([src], dst, view=view, fit='contain', profile='xhs',
+        pub.compose([src], dst, view=view, fit='contain', profile='xhs', set_id=set_id,
                     background=style.get('background','#C4C6CB'),
                     color=style.get('color','silver') if lock else None, **opts)
 
@@ -75,7 +76,7 @@ def display_indices(count, style):
     return [start+round((stop-start)*i/89) for i in range(90)]
 
 
-def publicity(master, still, style, folder, view):
+def publicity(master, still, style, folder, view, set_id=None):
     indices = display_indices(grid_count(master),style)
     full = view=='fullscreen'
     photo = folder/'photo.png'
@@ -104,7 +105,7 @@ def publicity(master, still, style, folder, view):
             mark.apply(image.resize(FULL_SIZE, Image.Resampling.LANCZOS)).save(photo)
     else:
         pub = studio()
-        compose_frame(pub, still, photo, view, style, mark)
+        compose_frame(pub, still, photo, view, style, mark, set_id)
     cache = {}
     for n in range(120):
         # Hold the still for the marker, then play the full action with no extra lead-in.
@@ -119,7 +120,7 @@ def publicity(master, still, style, folder, view):
                 with Image.open(src) as image:
                     mark.apply(image.convert('RGB')).save(target)
             else:
-                compose_frame(pub, src, target, view, style, mark)
+                compose_frame(pub, src, target, view, style, mark, set_id)
             cache[key] = target
         else:
             target.write_bytes(cache[key].read_bytes())
@@ -192,6 +193,7 @@ def main():
     parser.add_argument('task',choices=['check','profiles','plan','preflight','keys','lock',*PROMO_VIEWS,'preview'])
     parser.add_argument('config',type=Path,nargs='?')
     parser.add_argument('output',type=Path,nargs='?')
+    parser.add_argument('--set-id', help='Work number for standalone mockups')
     args = parser.parse_args()
     if args.task=='check':
         return check()
@@ -272,7 +274,9 @@ def main():
             clip.write_bytes(data)
             raw = with_master(clip,still)
         else:
-            raw = publicity(master,still,style,folder,PROMO_VIEWS[args.task])
+            number = None if args.task == "fullscreen" else work_number.resolve(
+                [args.config, master, still, out], args.set_id)
+            raw = publicity(master,still,style,folder,PROMO_VIEWS[args.task],number)
         verify(raw,folder,lock,fullscreen=args.task=='fullscreen',playback=profile,protection=boxes)
         out.parent.mkdir(parents=True,exist_ok=True)
         with out.open('xb') as stream:

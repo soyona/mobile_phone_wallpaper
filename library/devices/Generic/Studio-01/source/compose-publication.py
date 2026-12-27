@@ -14,6 +14,7 @@ sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT.parents[3] / 'script'))
 import watermark
+import work_number
 spec=importlib.util.spec_from_file_location('studio_scenes',ROOT/'source/compose-scenes.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
@@ -86,7 +87,7 @@ def compose_macbook_phone_ipad(canvas, paths, fit, marks):
     m.composite_devices(canvas, placements, m.VIEWS['front-duo-borderless']['shadows'])
 
 
-def compose_borderless_preview(paths, output, view, fit, background, profile, marks):
+def compose_borderless_preview(paths, output, view, fit, background, profile, marks, set_id):
     canvas = create_canvas(PROFILES[profile], background)
     width, height = canvas.size
     if view == MACBOOK_PHONE_IPAD_VIEW:
@@ -112,7 +113,7 @@ def compose_borderless_preview(paths, output, view, fit, background, profile, ma
         placements = [(phone, (left, (height - phone.height) // 2)),
                       (tablet, (left + phone.width + gap, (height - tablet.height) // 2))]
         m.composite_devices(canvas, placements, m.VIEWS['front-duo-borderless']['shadows'])
-    save_publication(canvas, output, view, profile)
+    save_publication(canvas, output, view, profile, set_id)
 
 def parse_device_clock(value):
     style, *values = value.split(',')
@@ -141,8 +142,10 @@ def parse_device_clock(value):
                 **overrides)
 
 
-def compose(wallpapers,output,view='front',fit=None,background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',watermark_settings=None,**screen_options):
+def compose(wallpapers,output,view='front',fit=None,background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',watermark_settings=None,set_id=None,**screen_options):
     paths=[Path(p) for p in wallpapers];output=Path(output)
+    if profile == "xhs":
+        set_id = work_number.resolve([*paths, output], set_id)
     marks = None
     if screen_options.get('screen_mode', 'wallpaper') == 'wallpaper':
         marks = watermark.for_inputs(watermark_settings, len(paths))
@@ -161,7 +164,7 @@ def compose(wallpapers,output,view='front',fit=None,background='#000000',profile
             or device_clocks is not None or screen_options.get('screen_mode', 'wallpaper') != 'wallpaper'
         ):
             raise ValueError(f'{view} uses wallpaper mode without a device, colors, or clocks')
-        return compose_borderless_preview(paths, output, view, fit, background, profile, marks)
+        return compose_borderless_preview(paths, output, view, fit, background, profile, marks, set_id)
     if device not in ('studio-01', 'iphone-duo'):
         raise ValueError(f'Unknown device: {device}')
     duo = device == 'iphone-duo'
@@ -206,7 +209,7 @@ def compose(wallpapers,output,view='front',fit=None,background='#000000',profile
         canvas = create_canvas(master_size, background)
         layer = iphone_duo.render(paths[0], view, fit, color, **screen_options)
         canvas.alpha_composite(*m.fit_publication_layer(canvas, layer, m.SC['publicationFraming']['front']))
-        save_publication(canvas, output, view, profile)
+        save_publication(canvas, output, view, profile, set_id)
         return
     chosen=m.resolve_colors(color,colors,len(paths))
     if profile=='master-9x16':
@@ -251,13 +254,15 @@ def compose(wallpapers,output,view='front',fit=None,background='#000000',profile
         im=im.crop(bb)
         framing_key = 'front' if view == 'front' else 'flat' if view.startswith('flat') else 'angled'
         canvas.alpha_composite(*m.fit_publication_layer(canvas, im, m.SC['publicationFraming'][framing_key]))
-    save_publication(canvas, output, view, profile)
+    save_publication(canvas, output, view, profile, set_id)
 
 
-def save_publication(canvas, output, view, profile):
+def save_publication(canvas, output, view, profile, set_id):
     output.parent.mkdir(parents=True,exist_ok=True)
     result=canvas.convert('RGB')
     if result.size!=PROFILES[profile]:result=result.resize(PROFILES[profile],Image.Resampling.LANCZOS)
+    if profile == "xhs" and set_id:
+        work_number.draw(result, set_id)
     result.save(output)
     print(f'{output} | {view} | {profile} | {result.size} RGB PNG')
 
@@ -275,6 +280,7 @@ if __name__=='__main__':
     choices.add_argument('--color',type=str.lower,choices=(*m.COLORS, *iphone_duo.COLORS))
     choices.add_argument('--colors',type=str.lower,choices=m.COLORS,nargs='+',help='Per-device colors in wallpaper input order')
     lockscreen.add_arguments(p)
+    p.add_argument('--set-id', help='Work number for standalone XHS mockups')
     p.add_argument('--watermark', type=json.loads, help='JSON settings or array in wallpaper order')
     p.add_argument('--device-clock', action='append', type=parse_device_clock,
                    help=('Repeat in wallpaper input order: solid[,opacity] or glass[,fill[,edge]], '
@@ -286,6 +292,6 @@ if __name__=='__main__':
         p.error(f'Studio-01 --color choices: {", ".join(m.COLORS)}')
     try:
         compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile,a.color,a.colors,
-                device_clocks=a.device_clock,device=a.device,watermark_settings=a.watermark,**lockscreen.options(a))
+                device_clocks=a.device_clock,device=a.device,set_id=a.set_id,watermark_settings=a.watermark,**lockscreen.options(a))
     except ValueError as error:
         p.error(str(error))
