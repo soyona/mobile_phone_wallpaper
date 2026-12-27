@@ -237,7 +237,7 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 | 静态 | `wallpapers/` 下的 PNG | `publish/xhs/` 下的 1080 × 1440 PNG（默认） |
 | 实况 | `wallpapers/iPhone_Live.livp` | `publish/xhs/live/` 下的 LIVP，例如 `01-封面.livp`、`02-弦影-无边框.livp`、`03-弦影-全屏.livp` |
 
-发布时打开对应宣传图目录里的 `发布文案.md`，从「发布笔记」复制标题和正文（含标签），从「个人售卖」复制商品标题和商品介绍。只上传按序编号的宣传图。旧作品未单独保存文案时，查看本组 `记录.md` 的平台发布章节。
+发布时打开对应宣传图目录里的 `发布文案.md`，从「发布笔记」复制标题和正文（含标签）。付费作品从「个人售卖」复制商品标题和商品介绍，免费作品从「免费领取」复制领取标题和领取详情。只上传按序编号的宣传图。旧作品未单独保存文案时，查看本组 `记录.md` 的平台发布章节。
 
 <details>
 <summary>手动导出静态候选图（按需选用单条命令）</summary>
@@ -493,6 +493,7 @@ mobile_phone_wallpaper/
 | [prompts/wallpaper.md](prompts/wallpaper.md) | 中文壁纸生成提示词模板 |
 | [prompts/motion.md](prompts/motion.md) | 实况动效创作与验收 |
 | [prompts/cover.md](prompts/cover.md) | 宣传图参数、调用方式及平台交付规范 |
+| [prompts/publish.md](prompts/publish.md) | 小红书笔记、商品与免费领取文案模板 |
 | [Studio-01 README](library/devices/Generic/Studio-01/README.md) | 原创样机资产、技术设计及验证说明 |
 | [Windows 实况工具](script/livp/README.md) | 实况环境、取帧、封装及检测 |
 | [作品组目录](sets/) | 已有作品及各组创作记录 |
