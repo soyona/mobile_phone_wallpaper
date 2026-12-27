@@ -1,9 +1,9 @@
 {
   "enabled": true,
   "widthRatio": 0.08,
-  "opacity": 0.035,
-  "minOpacity": 0.025,
-  "maxOpacity": 0.05,
+  "opacity": 0.06,
+  "minOpacity": 0.06,
+  "maxOpacity": 0.06,
   "color": "auto",
   "position": "auto",
   "minWidthPx": 24
