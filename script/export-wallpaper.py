@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--delivery", choices=("4k", "8k", "2x", "dual"))
     parser.add_argument("--target", choices=SIZES, default="standard")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--overwrite", action="store_true", help="Replace existing candidate files")
     args = parser.parse_args()
 
     # Use unmarked candidates until the workflow's visual review is complete.
@@ -29,8 +30,10 @@ def main():
         for width, height in (sizes[spec] for spec in specs)
     ]
     for path, _ in outputs:
-        if path.resolve() == args.source.resolve():
+        if path.resolve() == args.source.resolve() or (path.exists() and path.samefile(args.source)):
             parser.error("Output would overwrite the original image.")
+        if path.exists() and not args.overwrite:
+            parser.error(f"Candidate exists: {path}. Use --overwrite to replace it.")
 
     with Image.open(args.source) as original:
         with ImageOps.exif_transpose(original) as source:
@@ -39,7 +42,8 @@ def main():
             args.output_dir.mkdir(parents=True, exist_ok=True)
             for path, size in outputs:
                 with ImageOps.fit(source, size, Image.Resampling.LANCZOS) as result:
-                    result.save(path, icc_profile=source.info.get("icc_profile"))
+                    with path.open("wb" if args.overwrite else "xb") as output:
+                        result.save(output, format="PNG", icc_profile=source.info.get("icc_profile"))
                 with Image.open(path) as saved:
                     saved.verify()
                     if saved.format != "PNG" or saved.size != size:

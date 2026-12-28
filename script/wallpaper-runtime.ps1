@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('install', 'check', 'export', 'compose', 'live', 'review', 'verify-number')]
+    [ValidateSet('install', 'check', 'export', 'check-color', 'compose', 'live', 'review', 'verify-number')]
     [string]$Action = 'check'
 )
 
@@ -112,6 +112,8 @@ $entry = if ($Action -eq 'verify-number') {
     Join-Path $PSScriptRoot 'review.py'
 } elseif ($Action -eq 'live') {
     Join-Path $PSScriptRoot 'motion/live.py'
+} elseif ($Action -eq 'check-color') {
+    Join-Path $PSScriptRoot 'check-color.py'
 } elseif ($Action -eq 'export') {
     Join-Path $PSScriptRoot 'export-wallpaper.py'
 } else {
