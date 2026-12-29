@@ -156,16 +156,16 @@ Studio-01 平台合成的无边框 iPhone 单机、多机及跨设备组合默�
 
 ## 宣传图水印
 
-使用 `./script/wallpaper-runtime.ps1 compose` 或 `live` 宣传入口。锁屏沿用日期署名。纯壁纸宣传图在有效画幅适配后、蒙版和透视合成前自动嵌入 [© less](../library/brand/watermark.svg)，覆盖 iPhone、Duo、iPad、MacBook 和组合图。无框及全屏实况从静帧和所选动作帧确定一组位置、颜色、尺寸比例及透明度，整段固定。原图、母版和付费交付不加水印。
+使用 `./script/wallpaper-runtime.ps1 compose` 或 `live` 宣传入口。锁屏沿用日期署名。纯壁纸宣传图在有效画幅适配后、蒙版和透视合成前自动嵌入 [© less](../library/brand/watermark.svg)，覆盖 iPhone、Duo、iPad、MacBook 和组合图。静态、无框及全屏实况共用固定参数，按有效画幅换算像素坐标和宽度。实况整段使用同一组参数。原图、母版和付费交付不加水印。
 
-- [公共配置](../library/brand/watermark.json) 管理默认值及范围，[合成模块](../script/watermark.py) 使用同目录品牌资产中的透明 PNG。更新矢量时同步导出等比例透明白色 PNG。自动定位比较局部亮度、纹理和周围明暗变化，三机侧屏优先外侧。小屏根据可用宽度估算，预计字标宽度低于配置阈值时可省略。
-- 静态可用 `--watermark` 传 JSON 对象，多机可传与输入顺序一致的对象数组，`{}` 沿用默认。实况配置使用 `display.watermark` 对象。可选 `position` 为相对有效画幅左上角的中心坐标 [x,y] 或 `"auto"`，`color` 为 `"white"`、`"black"` 或 `"auto"`，`opacity` 为配置范围内的小数，`widthRatio` 为画幅宽度比例（0.04～0.15）。示例使用定稿暗色画面的参数。
+- [公共配置](../library/brand/watermark.json) 管理默认值及范围，[合成模块](../script/watermark.py) 使用同目录品牌资产中的透明 PNG。更新矢量时同步导出等比例透明白色 PNG。默认直接调用脚本，无需分析画面、调用 AI 或逐图指定参数。小屏根据可用宽度估算，预计字标宽度低于配置阈值时可省略。
+- 仅需明确覆盖默认配置时，静态可用 `--watermark` 传 JSON 对象，多机可传与输入顺序一致的对象数组，`{}` 沿用默认。实况配置使用 `display.watermark` 对象。可选 `position` 为相对有效画幅左上角的中心坐标 [x,y]，`color` 为 `"white"` 或 `"black"`，`opacity` 为配置范围内的小数，`widthRatio` 为画幅宽度比例（0.04～0.15）。旧调用中的 `"auto"` 沿用公共配置。常规调用示例见下。
 
 ```powershell
-./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --view front-borderless --background gallery-neutral-gray --watermark '{"position":[0.64,0.70],"opacity":0.035,"color":"white","widthRatio":0.08}' --output "无框宣传图.png"
+./script/wallpaper-runtime.ps1 compose "壁纸_4K.png" --view front-borderless --background gallery-neutral-gray --output "无框宣传图.png"
 ```
 
-- 在 360 × 480 缩略图确认落款几乎不可察觉，发布原图应可找到，放大可辨认。避开主体焦点、高光、刻意留白、开孔及遮挡。复查模拟压缩图和实况解码帧，检查闪烁、跳动和重复署名。必要时微调后重出，在作品组记录中按输入序号登记命令打印的实际参数或小屏省略原因。复现时直接传回参数。
+- 随宣传图常规验收核对重复署名、越界和实况跳动。按输入序号登记脚本输出的固定参数或小屏省略原因。
 - 新增展示路径时复用公共模块，运行 `./.runtime/python/python.exe -B script/verify-watermark.py` 检查覆盖、锁屏互斥、输入完整性和压缩效果。
 
 ## 阶段 05 静态固定设计
