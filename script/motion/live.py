@@ -30,6 +30,11 @@ import pillow_heif
 
 PROMO_VIEWS = {'front': 'front', 'borderless': 'front-borderless', 'fullscreen': 'fullscreen'}
 FULL_SIZE = (W, H)
+DISPLAY_LEAD = 26
+DISPLAY_ACTION = 150
+DISPLAY_TAIL = 4
+DISPLAY_END = DISPLAY_LEAD + DISPLAY_ACTION
+DISPLAY_FRAMES = DISPLAY_END + DISPLAY_TAIL
 MOCKUP_SIZE = (1080, 1440)
 
 
@@ -73,7 +78,7 @@ def display_indices(count, style):
     start, stop = interval
     require(type(start) is int and type(stop) is int and 0<=start<stop<count,
             'Invalid inclusive display frame range')
-    return [start+round((stop-start)*i/89) for i in range(90)]
+    return [start+round((stop-start)*i/(DISPLAY_ACTION-1)) for i in range(DISPLAY_ACTION)]
 
 
 def publicity(master, still, style, folder, view, set_id=None):
@@ -101,13 +106,13 @@ def publicity(master, still, style, folder, view, set_id=None):
         pub = studio()
         compose_frame(pub, still, photo, view, style, mark, set_id)
     cache = {}
-    for n in range(120):
+    for n in range(DISPLAY_FRAMES):
         # Hold the still for the marker, then play the full action with no extra lead-in.
         target = folder/f'{n:03}.png'
-        if n<=25 or n>=116:
+        if n<DISPLAY_LEAD or n>=DISPLAY_END:
             shutil.copyfile(photo,target)
             continue
-        src = paths[indices[n-26]]
+        src = paths[indices[n-DISPLAY_LEAD]]
         key = hashlib.sha256(src.read_bytes()).digest()
         if key not in cache:
             if full:
@@ -124,7 +129,7 @@ def publicity(master, still, style, folder, view, set_id=None):
                        '-x265-params','log-level=error:bframes=0:pools=4','-tag:v','hvc1',
                        '-video_track_timescale','600','-movie_timescale','600',str(movie)],check=True)
     uid = str(uuid.uuid4()).upper().encode()
-    mov = assemble(movie.read_bytes(),None,uid)
+    mov = assemble(movie.read_bytes(),None,uid,frame_count=DISPLAY_FRAMES)
     heic = cover(photo.read_bytes(),uid)
     name = 'LIVE_'+uid[:8].decode()+'.HEIC'
     stamp = datetime.datetime.now().timetuple()[:6]
@@ -143,17 +148,17 @@ def verify(raw, folder, lock, *, fullscreen=False, playback='compat9', protectio
     movie = folder/'verified.mov'
     movie.write_bytes(v)
     size = (856,1852) if lock else promo_size
-    marker = LOCK_MARKER if lock else 25
+    marker = LOCK_MARKER if lock else DISPLAY_LEAD-1
     cmd = FF+['-i',str(movie),'-map','0:v:0','-fps_mode','passthrough','-enc_time_base:v','1:600']
     subprocess.run(cmd+['-vf','scale=214:463','-pix_fmt','gray','-f','rawvideo',
                         str(folder/'gray.raw')],check=True)
     pixels = (folder/'gray.raw').read_bytes()
     step = 214*463
-    require(len(pixels)==step*(LOCK_FRAMES if lock else 120),'Frame count mismatch')
+    require(len(pixels)==step*(LOCK_FRAMES if lock else DISPLAY_FRAMES),'Frame count mismatch')
     frames = [Image.frombytes('L',(214,463),pixels[i:i+step]) for i in range(0,len(pixels),step)]
     active = frames[window(playback).start:marker+1] if lock else frames
     if fullscreen:
-        active = frames[26:116]
+        active = frames[DISPLAY_LEAD:DISPLAY_END]
     changes = [ImageChops.difference(x,y).getextrema()[1] for x,y in zip(active,active[1:])]
     require(max(changes)>5,'No visible movement detected in action')
     frame = Image.open(io.BytesIO(subprocess.check_output(cmd+['-vf',rf'select=eq(n\,{marker})',
@@ -177,7 +182,7 @@ def preview(source, folder):
         subprocess.run(inputs+['-map_metadata','-1','-c:v','libx264','-crf','16',
                                '-pix_fmt','yuv420p','-movflags','+faststart',
                                str(folder/'preview.mp4')],check=True)
-        subprocess.run(inputs+['-vf','fps=4,scale=240:-2,tile=4x2','-frames:v','1',
+        subprocess.run(inputs+['-vf','fps=4,scale=240:-2,tile=4x3','-frames:v','1',
                                str(folder/'review.png')],check=True)
     print(folder)
 

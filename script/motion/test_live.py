@@ -98,10 +98,10 @@ class PromotionTests(unittest.TestCase):
         for count in (9, 90, 360, 600):
             with self.subTest(count=count):
                 indices = live.display_indices(count, {})
-                self.assertEqual(len(indices), 90)
+                self.assertEqual(len(indices), 150)
                 self.assertEqual((indices[0], indices[-1]), (0, count - 1))
                 self.assertEqual(sorted(indices), indices)
-        self.assertEqual(live.display_indices(100, {'range': [3, 92]}), list(range(3, 93)))
+        self.assertEqual(live.display_indices(160, {'range': [3, 152]}), list(range(3, 153)))
 
     def test_invalid_ranges(self):
         for count in (8, 601):
@@ -140,13 +140,13 @@ class PromotionTests(unittest.TestCase):
             self.run_task('preview', out, root / 'preview')
             self.assertTrue((root / 'preview/review.png').is_file())
             clip = root / 'preview/preview.mp4'
-            self.assertEqual(live.grid_count(clip), 120)
+            self.assertEqual(live.grid_count(clip), 180)
             pixels = subprocess.check_output(live.FF + [
                 '-i', str(clip), '-vf', 'crop=4:8:0:0', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'
             ])
             stride = 4 * 8 * 3
-            self.assertEqual(len(pixels), 120 * stride)
-            for i, level in [(0, 210), (25, 210), (26, 32), (115, 128), (116, 210), (119, 210)]:
+            self.assertEqual(len(pixels), 180 * stride)
+            for i, level in [(0, 210), (25, 210), (26, 32), (175, 128), (176, 210), (179, 210)]:
                 with self.subTest(frame=i):
                     sample = pixels[i * stride:(i + 1) * stride]
                     self.assertLessEqual(max(abs(x - level) for x in sample), 3, (min(sample), max(sample)))

@@ -92,15 +92,15 @@ def extract_template(path):
     samples=live_samples(table(info),template)
     return info,still,samples
 
-def wallpaper_template():
+def wallpaper_template(frame_count=N):
     # Metadata only from pudding0503/live-photo-batch, see LICENSE.live-photo-batch.
     data=json.loads(Path(__file__).with_name('wallpaper.json').read_text())
     info,sample,still,mark=(base64.b64decode(data[k],validate=True)
                             for k in ('info','sample','still','mark'))
     require(len(sample)==144 and len(mark)==89,"Unexpected metadata profile")
-    return info,still,sample*N,mark
+    return info,still,sample*frame_count,mark
 
-def wallpaper_track(t,offset,live):
+def wallpaper_track(t,offset,live,frame_count=N):
     # Retain the template's still edit list and native metadata timescale.
     md=get(t,b'mdia')
     mi=get(md,b'minf')
@@ -108,23 +108,25 @@ def wallpaper_track(t,offset,live):
     edits=get(t,b'edts')
     tk=get(t,b'tkhd')
     if live:
+        duration=frame_count*STEP
         hd=get(md,b'mdhd')
         scale=number(hd,20)
         require(scale%60==0,"Non-integral frame duration")
         tick=scale//60
-        changes.update({b'stts':box(b'stts',words(0,1,N,tick)),
-                        b'stsc':box(b'stsc',words(0,1,1,N,1)),
-                        b'stsz':box(b'stsz',words(0,144,N))})
-        md=replace(md,{b'mdhd':hd[:24]+words(N*tick)+hd[28:]})
-        tk=tk[:28]+words(DURATION)+tk[32:]
-        edits=box(b'edts',box(b'elst',words(0,1,DURATION,0,65536)))
+        changes.update({b'stts':box(b'stts',words(0,1,frame_count,tick)),
+                        b'stsc':box(b'stsc',words(0,1,1,frame_count,1)),
+                        b'stsz':box(b'stsz',words(0,144,frame_count))})
+        md=replace(md,{b'mdhd':hd[:24]+words(frame_count*tick)+hd[28:]})
+        tk=tk[:28]+words(duration)+tk[32:]
+        edits=box(b'edts',box(b'elst',words(0,1,duration,0,65536)))
     mi=replace(mi,{b'stbl':replace(table(t),changes)})
     ref=box(b'tref',box(b'cdsc',words(1)))
     return box(b'trak',tk+edits+ref+replace(md,{b'minf':mi}))
 
-def assemble(video,template,uid,rotate=False):
+def assemble(video,template,uid,rotate=False,*,frame_count=N):
+    require(template is None or frame_count==N,"Native template requires its original frame count")
     if template is None:
-        info,still,samples,mark=wallpaper_template()
+        info,still,samples,mark=wallpaper_template(frame_count)
     else:
         info,still,samples=template
         mark=(box(words(1),b'\xff')+box(words(2),struct.pack('>9d',1,0,0,0,1,0,0,0,1))
@@ -133,10 +135,10 @@ def assemble(video,template,uid,rotate=False):
     require(kind(boxes[-1])==b'moov',"Expected non-faststart MOV")
     moov=boxes.pop()
     mv=get(moov,b'mvhd')
-    require((number(mv,20),number(mv,24))==(600,DURATION),"Unexpected source duration")
+    require((number(mv,20),number(mv,24))==(600,frame_count*STEP),"Unexpected source duration")
     mv=mv[:-4]+words(4 if template is None else 6)
     v=tracks(video)[0]
-    require(codec(v)==b'hvc1' and number(get(table(v),b'stsz'),16)==N,"Unexpected video")
+    require(codec(v)==b'hvc1' and number(get(table(v),b'stsz'),16)==frame_count,"Unexpected video")
     if rotate:
         tk=get(v,b'tkhd')
         require(len(tk)==92 and tk[-8:]==words(H<<16,W<<16),"Unexpected landscape geometry")
@@ -150,7 +152,7 @@ def assemble(video,template,uid,rotate=False):
     keys=box(b'keys',words(0,1)+box(b'mdta',b'com.apple.quicktime.content.identifier'))
     values=box(b'ilst',box(words(1),box(b'data',words(1,0)+uid)))
     if template is None:
-        timed=wallpaper_track(info,offset,True)+wallpaper_track(still,offset+len(samples),False)
+        timed=wallpaper_track(info,offset,True,frame_count)+wallpaper_track(still,offset+len(samples),False)
     else:
         timed=metadata_track(info,offset,N,STEP)+metadata_track(still,offset+len(samples),1,1)
     boxes.append(box(b'moov',mv+v+timed+box(b'meta',handler+keys+values)))
