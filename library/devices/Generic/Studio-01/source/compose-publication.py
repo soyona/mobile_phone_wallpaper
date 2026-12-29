@@ -194,9 +194,6 @@ def compose(wallpapers,output,view='front',fit=None,background='#000000',profile
             device_clocks = None
     if marks:
         screen_options['marks'] = marks
-        if view in ('front-trio-borderless', 'multi-device'):
-            marks[1].side = 'left'
-            marks[2].side = 'right'
         if view == 'front-six-borderless':
             grid = m.VIEWS[view]
             columns = grid['columns']

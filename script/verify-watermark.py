@@ -19,11 +19,12 @@ spec.loader.exec_module(publication)
 
 
 def check_signature():
-    for shade, ink in ((8, "white"), (239, "black")):
+    for shade in (8, 239):
         base = Image.new("RGB", (1000, 1500), (shade,) * 3)
         mark = watermark.Watermark()
         result = mark.apply(base.copy())
-        assert mark.resolved["color"] == ink
+        assert mark.resolved["color"] == watermark.CONFIG["color"]
+        assert mark.resolved["position"] == watermark.CONFIG["position"]
         assert mark.resolved["opacity"] == watermark.CONFIG["opacity"]
         assert ImageChops.difference(base, result).getbbox()
         assert result.tobytes() == watermark.Watermark(mark.resolved).apply(base.copy()).tobytes()
@@ -35,6 +36,10 @@ def check_signature():
         jpeg.seek(0)
         with Image.open(jpeg) as compressed:
             assert compressed.convert("L").getextrema()[0] < compressed.convert("L").getextrema()[1]
+    noisy = Image.effect_noise((1000, 1500), 100).convert("RGB")
+    legacy = watermark.Watermark({"position": "auto", "color": "auto"})
+    legacy.apply(noisy)
+    assert legacy.resolved == settings
     small = Image.new("RGB", (200, 400))
     assert not watermark.Watermark().apply(small).getbbox()
 

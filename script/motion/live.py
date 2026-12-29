@@ -94,12 +94,6 @@ def publicity(master, still, style, folder, view, set_id=None):
     mark = None
     if view != 'front':
         mark = watermark.Watermark(style.get('watermark'))
-        # Use the same colour and position across the entire selected interval.
-        samples = []
-        for path in [still, *paths.values()]:
-            with Image.open(path) as image:
-                samples.append(watermark.sample(image))
-        mark.resolve(samples)
     if full:
         with Image.open(still) as image:
             mark.apply(image.resize(FULL_SIZE, Image.Resampling.LANCZOS)).save(photo)
