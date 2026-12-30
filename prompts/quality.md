@@ -51,10 +51,10 @@
 可从项目根目录生成临时检查图。以下坐标针对 2140 × 4630 的示例，实际根据每张原图选择。输入为不透明 RGB，其他格式用支持原格式的查看器做同等检查。
 
 ```powershell
-./script/wallpaper-runtime.ps1 review $source ".tmp/$setId/review/$work" --device phone --point 1355 1948 --point 1000 3100
+./script/wallpaper-runtime.ps1 review $source "review-$work" --device phone --point 1355 1948 --point 1000 3100
 ```
 
-`$source` 为当前检查文件，`$setId` 为组编号，`$work` 为本次未使用的子目录名。`--device` 选 `phone`、`ipad` 或 `mac`。`--point` 可重复，使用原图左上角起算的像素坐标。逐张打开 `thumb.png`、`full.png`、`detail-*.png` 和 `zones.png`。局部最多 512 × 512，不插值。蓝框仅近似界面占位，不模拟机型精确裁切、图标布局或真机亮度。检查图不归档。
+`$source` 为当前检查文件，`$work` 为本次未使用的名称。组内输入自动定位临时目录，实况加 `--live`。`--device` 选 `phone`、`ipad` 或 `mac`。`--point` 可重复，使用原图左上角起算的像素坐标。逐张打开 `thumb.png`、`full.png`、`detail-*.png` 和 `zones.png`。局部最多 512 × 512，不插值。蓝框仅近似界面占位，不模拟机型精确裁切、图标布局或真机亮度。检查图不归档。
 
 ### 实况连续性和动静一致性
 

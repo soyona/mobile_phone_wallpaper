@@ -258,17 +258,19 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 发布时打开对应宣传图目录里的 `发布文案.md`，从「发布笔记」复制标题和正文，粘贴后在小红书手动添加与作品相关的实时热门话题。付费作品从「个人售卖」复制商品标题和商品介绍，免费作品从「免费领取」复制领取标题和领取详情。只上传按序编号的宣传图。旧作品未单独保存文案时，查看本组 `记录.md` 的平台发布章节。
 
+根目录 `.tmp/` 只放用户素材。组内 `.tmp/static/` 和 `.tmp/live/` 按需创建，暂停时保留。临时目录中的 PNG、JPG、JPEG、WebP、HEIC、MOV、MP4、LIVP 均按可删除文件处理，需要保留的候选须先归档。阶段 06 的 `finalize` 复用只读的 `verify-number` 核验小红书编号，归档通过后仅清理当前类型的临时媒体。遇到未知文件类型、链接或核验失败会停止，修正后可重试。详见[发布归档](Workflow.md#发布归档)。
+
 <details>
 <summary>手动导出静态候选图（按需选用单条命令）</summary>
 
-在项目根目录执行，替换原图路径和作品组编号。
+在项目根目录执行，替换作品组目录和原图名。默认输出至组内 `.tmp/static/`。
 
 ```powershell
-./script/wallpaper-runtime.ps1 export 横版原图.png --target macbook-landscape --output-dir .tmp/作品组编号
-./script/wallpaper-runtime.ps1 export 横版原图.png --target macbook-pro-16 --output-dir .tmp/作品组编号
-./script/wallpaper-runtime.ps1 export 横屏原图.png --target ipad-landscape --delivery dual --output-dir .tmp/作品组编号
-./script/wallpaper-runtime.ps1 export 外屏原图.png --target iphone-duo-outer --delivery dual --output-dir .tmp/作品组编号
-./script/wallpaper-runtime.ps1 export 内屏原图.png --target iphone-duo-inner --delivery dual --output-dir .tmp/作品组编号
+./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/横版原图.png" --target macbook-landscape
+./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/横版原图.png" --target macbook-pro-16
+./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/横屏原图.png" --target ipad-landscape --delivery dual
+./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/外屏原图.png" --target iphone-duo-outer --delivery dual
+./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/内屏原图.png" --target iphone-duo-inner --delivery dual
 ```
 
 导出遇到同名候选文件会停止。确认要替换时，在命令末尾加 `--overwrite`。
@@ -448,7 +450,7 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 ```powershell
 ./script/upscayl.ps1 check
-./script/upscayl.ps1 upscale "原图.png" ".tmp/作品组编号/原图-超分候选.png"
+./script/upscayl.ps1 upscale "sets/[作品组]/wallpapers/原图.png" "原图-超分候选.png"
 ```
 
 `upscale` 会先用 64 × 64 小图确认引擎、模型及输出可用，然后输出独立的 4× PNG。用项目的 `export` 入口将候选导出为目标规格后比较画质。配置或执行失败时，入口返回退出码 2，可以继续验收已有的 Lanczos 候选。

@@ -1,5 +1,6 @@
 """Run from the project root with both reference files in .tmp."""
 import io
+import os
 import unittest
 from contextlib import redirect_stdout
 from livp import (Path, read, package, inspect, zipfile, tracks, table, get, codec, number)
@@ -7,6 +8,7 @@ from render import cover, live_samples, metadata_track, render, W, H
 from PIL import Image
 import pillow_heif
 
+LAB = Path(os.environ.get('WALLPAPER_LAB', '.runtime/livp/fixtures'))
 GOOD=Path('.tmp/success.livp')
 BAD=Path('.tmp/failed.livp')
 
@@ -81,11 +83,11 @@ class LivpTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     action_filter(source,invalid)
 
-    @unittest.skipUnless(Path('.tmp/B1220/B1220-key.livp').exists() and Path('.tmp/B1220/B1220.png').exists(),
+    @unittest.skipUnless((LAB/'B1220/B1220-key.livp').exists() and (LAB/'B1220/B1220.png').exists(),
                          'Requires the B1220 key pair')
     def test_hd_pairing(self):
         from size_probe import with_master
-        source=Path('.tmp/B1220/B1220-key.livp')
+        source=(LAB/'B1220/B1220-key.livp')
         def normalized(raw,expected):
             (_,a),(_,m)=read(raw)
             im=Image.open(io.BytesIO(a))
@@ -97,13 +99,13 @@ class LivpTest(unittest.TestCase):
             hd=with_master(source,source.with_name('B1220.png'))
         self.assertTrue(normalized(source.read_bytes(),(856,1852))==normalized(hd,(2140,4630)))
 
-    @unittest.skipUnless(Path('.tmp/K-motion.livp').exists() and Path('.tmp/C-motion.mp4').exists(),
+    @unittest.skipUnless((LAB/'K-motion.livp').exists() and (LAB/'C-motion.mp4').exists(),
                          'Requires K reference and its source')
     def test_fullscreen(self):
         from timeline import build, payload
         import struct
-        ref=tracks(read(Path('.tmp/K-motion.livp').read_bytes())[1][1])
-        (_,photo),(_,movie)=read(build(Path('.tmp/C-motion.mp4'),fullscreen=True))
+        ref=tracks(read((LAB/'K-motion.livp').read_bytes())[1][1])
+        (_,photo),(_,movie)=read(build((LAB/'C-motion.mp4'),fullscreen=True))
         actual=tracks(movie)
         self.assertEqual(len(actual),5)
         for before,after in zip(ref,actual):
@@ -113,7 +115,7 @@ class LivpTest(unittest.TestCase):
         self.assertEqual(payload(actual[-1],movie)[-8:],struct.pack('>ff',2778,1284))
         self.assertEqual(pillow_heif.read_heif(photo).size,(1284,2778))
 
-    @unittest.skipUnless(Path('.tmp/J-timeline.livp').exists() and Path('.tmp/eclipse.mp4').exists(),
+    @unittest.skipUnless((LAB/'J-timeline.livp').exists() and (LAB/'eclipse.mp4').exists(),
                          'Requires J reference fixture and eclipse source')
     def test_j_resource_reproduction(self):
         from timeline import build, payload
@@ -129,8 +131,8 @@ class LivpTest(unittest.TestCase):
         import hashlib
         def digests(raw):
             return [hashlib.sha256(data).hexdigest() for data in normalized(raw)]
-        self.assertEqual(digests(build(Path('.tmp/eclipse.mp4'))),
-                         digests(Path('.tmp/J-timeline.livp').read_bytes()))
+        self.assertEqual(digests(build((LAB/'eclipse.mp4'))),
+                         digests((LAB/'J-timeline.livp').read_bytes()))
 
     def test_roundtrip(self):
         for path in (GOOD,BAD):
@@ -167,13 +169,13 @@ class LivpTest(unittest.TestCase):
         note=Image.open(io.BytesIO(heic)).getexif().get_ifd(34665)[37500]
         self.assertEqual(note[32:],uid+b'\0')
 
-    @unittest.skipUnless(Path('.tmp/eclipse.mp4').exists(),'Generate demo source first')
+    @unittest.skipUnless((LAB/'eclipse.mp4').exists(),'Generate demo source first')
     def test_rotated_pair(self):
         import tempfile
         import subprocess
         import imageio_ffmpeg
         from PIL import ImageChops, ImageStat
-        raw=render(Path('.tmp/eclipse.mp4'),rotate=True)
+        raw=render((LAB/'eclipse.mp4'),rotate=True)
         (_,a),(_,m)=read(raw)
         pillow_heif.register_heif_opener()
         photo=Image.open(io.BytesIO(a))
@@ -191,9 +193,9 @@ class LivpTest(unittest.TestCase):
             self.assertEqual(frame.size,photo.size)
             self.assertLess(max(ImageStat.Stat(ImageChops.difference(frame,photo)).mean),2)
 
-    @unittest.skipUnless(Path('.tmp/eclipse.mp4').exists(),'Generate demo source first')
+    @unittest.skipUnless((LAB/'eclipse.mp4').exists(),'Generate demo source first')
     def test_video(self):
-        raw=render(Path('.tmp/eclipse.mp4'))
+        raw=render((LAB/'eclipse.mp4'))
         (_,a),(_,m)=read(raw)
         self.assertEqual(pillow_heif.read_heif(a).size,(W,H))
         self.assertEqual([codec(t) for t in tracks(m)],[b'hvc1',b'mebx',b'mebx'])

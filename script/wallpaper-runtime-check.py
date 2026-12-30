@@ -64,9 +64,7 @@ def run_entry(script, *args):
 
 
 def smoke_test():
-    scratch = ROOT / ".tmp"
-    scratch.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="runtime-check-", dir=scratch) as work:
+    with tempfile.TemporaryDirectory(prefix="runtime-check-") as work:
         directory = Path(work)
         source = directory / "input.png"
         Image.new("RGB", (90, 160), (20, 65, 110)).save(source)

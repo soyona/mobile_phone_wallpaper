@@ -1,5 +1,6 @@
 """Generate temporary inspection views. No aesthetic grade or source writes."""
 import argparse
+import workspace
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
@@ -51,8 +52,10 @@ if __name__ == '__main__':
     parser.add_argument('folder', type=Path)
     parser.add_argument('--device', choices=['phone','ipad','mac'], required=True)
     parser.add_argument('--point', nargs=2, type=int, action='append', required=True)
+    parser.add_argument('--live', action='store_true')
     args = parser.parse_args()
-    root = (Path(__file__).resolve().parents[1]/'.tmp').resolve()
-    if not args.folder.resolve().is_relative_to(root) or args.folder.resolve() == root:
-        parser.error('Choose a new project .tmp subfolder')
+    try:
+        args.folder = workspace.output(args.folder, [args.source], 'live' if args.live else 'static', required=True)
+    except ValueError as exc:
+        parser.error(str(exc))
     review(args.source,args.folder,args.device,args.point)

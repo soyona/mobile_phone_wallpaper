@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('install', 'check', 'export', 'check-color', 'compose', 'live', 'review', 'verify-number')]
+    [ValidateSet('install', 'check', 'export', 'check-color', 'compose', 'live', 'review', 'verify-number', 'finalize')]
     [string]$Action = 'check'
 )
 
@@ -106,7 +106,9 @@ if ($Action -in 'install', 'check') {
     exit 0
 }
 
-$entry = if ($Action -eq 'verify-number') {
+$entry = if ($Action -eq 'finalize') {
+    Join-Path $PSScriptRoot 'finalize.py'
+} elseif ($Action -eq 'verify-number') {
     Join-Path $PSScriptRoot 'verify-work-number.py'
 } elseif ($Action -eq 'review') {
     Join-Path $PSScriptRoot 'review.py'
@@ -119,6 +121,6 @@ $entry = if ($Action -eq 'verify-number') {
 } else {
     Join-Path $project 'library/devices/Generic/Studio-01/source/compose-publication.py'
 }
-if ($Action -ne 'verify-number') { Write-Output "Runtime: $script:probeOutput" }
+if ($Action -notin 'verify-number', 'finalize') { Write-Output "Runtime: $script:probeOutput" }
 & $python -E -s -B -X utf8 $entry @args
 exit $LASTEXITCODE

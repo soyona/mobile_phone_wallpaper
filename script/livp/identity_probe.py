@@ -50,5 +50,6 @@ def create(source, minimal, dest):
 
 
 if __name__ == '__main__':
-    folder = Path('.tmp')
-    create(folder/'success.livp', folder/'D-cover.livp', folder)
+    from livp import lab_folder
+    folder = lab_folder()
+    create(Path('.tmp/success.livp'), folder/'D-cover.livp', folder)

@@ -33,4 +33,7 @@ def demo(dest):
         raise SystemExit(proc.returncode)
 
 if __name__=='__main__':
-    demo(Path(sys.argv[1]))
+    from livp import workspace
+    dest = workspace.output(Path(sys.argv[1]), kind='live')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    demo(dest)

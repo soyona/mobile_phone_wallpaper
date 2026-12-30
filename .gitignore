@@ -1,4 +1,5 @@
 /.tmp
+/sets/*/.tmp/
 /.runtime/
 __pycache__/
 /sets/*/wallpapers/*

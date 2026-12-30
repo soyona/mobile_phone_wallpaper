@@ -11,7 +11,7 @@ from PIL import Image, ImageCms, ImageChops, ImageStat
 
 def create(folder):
     pillow_heif.register_heif_opener()
-    extract_template(folder/'success.livp')
+    extract_template(Path('.tmp/success.livp'))
     (pi, photo), (vi, movie) = read((folder/'F-note.livp').read_bytes())
     src = Image.open(io.BytesIO(photo))
     old = src.getexif().get_ifd(34665)[37500][32:-1]
@@ -53,4 +53,5 @@ def create(folder):
 
 
 if __name__ == '__main__':
-    create(Path('.tmp'))
+    from livp import lab_folder
+    create(lab_folder())

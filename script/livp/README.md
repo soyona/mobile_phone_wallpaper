@@ -45,7 +45,7 @@
 
 ```powershell
 $cfg = 'sets/2026-12-20_弦影_B1220/motion/motion.json'
-$out = '.tmp/B1220/check-live'
+$out = 'sets/2026-12-20_弦影_B1220/.tmp/live/check-live'
 # 03C 同时查看正常速度母版和所选配置的锁屏序列
 ./script/wallpaper-runtime.ps1 live preflight $cfg
 ./script/wallpaper-runtime.ps1 live keys $cfg "$out/keys.png"
@@ -76,7 +76,7 @@ $out = '.tmp/B1220/check-live'
 
 安装项目 Python 后，在项目根目录运行一次 `./script/livp/setup.ps1`。需要 Windows x64、PowerShell 7 和 PyPI 网络访问。依赖单独放在 `.runtime/livp/`，不会更改静态壁纸运行时。当前电脑装好依赖后可离线使用。
 
-**关键帧动画**。将一段只包含一次完整动作、结尾为静止构图的竖屏 SDR MP4 或 MOV 拖到 [make-key.cmd](make-key.cmd)。工具以 60 fps 采样整段，等间距选择含起点和终点的 9 个画面，放到第 77～85 帧（从零计），前后分别保持首尾画面。输出为视频旁的 `文件名-key.livp`，封面和视频均为 856 × 1852。相册中动作很快。该入口复用了《弦影》的关键时段，但《弦影》原版逐帧设计，自动采样效果需要单独验收。不要对已经编排好的 159 帧视频再次应用自动采样。
+**关键帧动画**。将一段只包含一次完整动作、结尾为静止构图的竖屏 SDR MP4 或 MOV 拖到 [make-key.cmd](make-key.cmd)。工具以 60 fps 采样整段，等间距选择含起点和终点的 9 个画面，放到第 77～85 帧（从零计），前后分别保持首尾画面。输出为 `文件名-key.livp`，组内输入写入本组 `.tmp/live/`，普通外部输入写在视频旁。封面和视频均为 856 × 1852。根目录 `.tmp/` 内的素材请用命令行显式指定输出目录和文件名。相册中动作很快。该入口复用了《弦影》的关键时段，但《弦影》原版逐帧设计，自动采样效果需要单独验收。不要对已经编排好的 159 帧视频再次应用自动采样。
 
 **高清封面**。可将匹配动作终点的 2140 × 4630 不透明 RGB PNG 与视频一起拖到 [make-key.cmd](make-key.cmd)。若已有通过验收的本工具 856 × 1852 LIVP，将它与 PNG 一起拖到 [make.cmd](make.cmd)，生成 `文件名-hd.livp`。仅重配 UUID 和封面，MOV 不重编码。两种输入顺序均可，遇到重名停止。工具比较缩小后的封面与标记帧，任一通道平均绝对误差达到 3 时停止。此阈值为本地检查值。
 
@@ -92,20 +92,23 @@ $out = '.tmp/B1220/check-live'
 
 使用 `make` 的 `--hybrid` 选项可复现 O 组。它从 856 × 1852 动态视频的标记帧放大生成 1284 × 2778 封面。该组合已通过编辑器预览，放大仅改变像素尺寸。此选项与其他尺寸选项互斥。
 
+独立实验脚本 `*_probe.py`（除 `motion_probe.py`）接受实验目录参数，`motion_probe.py`、`demo.py` 接受输出文件路径。非作品实验使用独立的系统临时目录。可用环境变量 `WALLPAPER_LAB` 指定可选回归样本目录。
+
 ## 命令行
 
-在项目根目录执行，输出路径必须是新路径。
+在项目根目录执行，替换作品组路径，输出路径必须是新路径。
 
 ```powershell
 $py = '.runtime/python/python.exe'
 $tool = 'script/livp/livp.py'
+$out = 'sets/[作品组]/.tmp/live'
 & $py $tool inspect .tmp/success.livp
-& $py $tool unpack .tmp/success.livp .tmp/resources
-& $py $tool repack .tmp/success.livp .tmp/control.livp
-& $py $tool make .tmp/input.mp4 .tmp/output.livp
-& $py $tool make .tmp/action.mp4 --key
-& $py $tool make .tmp/action-key.livp --master .tmp/cover.png
-& $py $tool make .tmp/input.mp4 .tmp/portrait.livp --master .tmp/cover.png
+& $py $tool unpack .tmp/success.livp "$out/resources"
+& $py $tool repack .tmp/success.livp "$out/control.livp"
+& $py $tool make .tmp/input.mp4 "$out/output.livp"
+& $py $tool make .tmp/action.mp4 "$out/action-key.livp" --key
+& $py $tool make "$out/action-key.livp" "$out/action-hd.livp" --master .tmp/cover.png
+& $py $tool make .tmp/input.mp4 "$out/portrait.livp" --master .tmp/cover.png
 & $py script/livp/test_livp.py
 ```
 
@@ -115,7 +118,7 @@ $tool = 'script/livp/livp.py'
 
 ## 回归检查
 
-在项目根目录执行 `./script/test-delivery.ps1` 检查默认静态、自定义静态、实况建组和无效清单。测试仅在 `.tmp/` 创建独立样例，保留路径供检查。用 `.runtime/python/python.exe -B script/livp/test_livp.py` 检查容器、动作区间、手选帧与配对等功能。后者需要本机原有的两份私有对照样本，制作成品无需分发这些样本。用 `.runtime/python/python.exe -B script/motion/test_live.py` 检查宣传取帧、全屏封装和预览，测试使用合成输入，不需要私有样本。
+在项目根目录执行 `./script/test-delivery.ps1` 检查默认静态、自定义静态、实况建组和无效清单。建组与收尾测试使用系统临时目录，结束后释放。用 `.runtime/python/python.exe -B script/test-finalize.py` 检查收尾边界。用 `.runtime/python/python.exe -B script/livp/test_livp.py` 检查容器、动作区间、手选帧与配对等功能。容器测试需要本机原有的两份私有对照样本，制作成品无需分发这些样本。用 `.runtime/python/python.exe -B script/motion/test_live.py` 检查宣传取帧、全屏封装和预览，测试使用合成输入，不需要私有样本。
 
 ## 交付验收
 

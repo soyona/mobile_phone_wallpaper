@@ -21,6 +21,7 @@ STUDIO = ROOT / 'library/devices/Generic/Studio-01/source'
 sys.path[:0] = [str(ROOT / 'script/livp'), str(STUDIO), str(ROOT / 'script')]
 import watermark
 import work_number
+import workspace
 from livp import inspect, package, require
 from render import W, H, assemble, cover, wallpaper_template
 from timeline import FF, GRID, LOCK_FRAMES, LOCK_MARKER, action_filter, build, grid_count, load_profile
@@ -194,6 +195,8 @@ def main():
     parser.add_argument('output',type=Path,nargs='?')
     parser.add_argument('--set-id', help='Work number for standalone mockups')
     args = parser.parse_args()
+    if args.output and args.config:
+        args.output = workspace.output(args.output, [args.config], 'live')
     if args.task=='check':
         return check()
     if args.task=='profiles':

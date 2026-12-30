@@ -29,12 +29,14 @@ def master(raw):
 
 
 if __name__=='__main__':
+    from livp import lab_folder
+    folder = lab_folder()
     import pillow_heif
     pillow_heif.register_heif_opener()
-    raw=Path('.tmp/M-compact.livp').read_bytes()
+    raw=(folder/'M-compact.livp').read_bytes()
     image=master(raw)
     result=larger_still(raw,image)
-    with Path('.tmp/P-detail.livp').open('xb') as f:
+    with (folder/'P-detail.livp').open('xb') as f:
         f.write(result)
-    with Path('.tmp/P-detail.png').open('xb') as f:
+    with (folder/'P-detail.png').open('xb') as f:
         image.save(f,format='PNG')

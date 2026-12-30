@@ -46,6 +46,8 @@ def probe(raw):
 
 
 if __name__ == '__main__':
+    from livp import lab_folder
+    folder = lab_folder()
     result = probe(Path('.tmp/success.livp').read_bytes())
-    with Path('.tmp/D-cover.livp').open('xb') as f:
+    with (folder/'D-cover.livp').open('xb') as f:
         f.write(result)

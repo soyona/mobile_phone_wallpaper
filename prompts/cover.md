@@ -199,7 +199,7 @@ Studio-01 平台合成的无边框 iPhone 单机、多机及跨设备组合默�
 
 Studio-01 场景扩展：平台交付统一调用 `source/compose-publication.py`，其内部复用 `source/compose-scenes.py`；正面模式内部调用原 `source/compose.py`，斜视角应用专用三维投影蒙版，多机组合依据 `scenes.json` 的图层顺序。无需调用图像生成模型。指定 `studio-3d` 时，将 `device.json`、`scenes.json`、`materials.json`、`lighting.json`、`source/render-3d.py`、`source/compose.py`、`source/compose-scenes.py`、`source/compose-publication.py`、`source/canvas_background.py`、`lockscreen.json`、`source/lockscreen.py` 以及 `source/iphone_duo.py` 按原相对路径复制至隔离工作目录，使用宣传入口时保留项目目录层级并带上 `script/watermark.py`、`script/work_number.py`、`script/work-number-mask.ps1` 和 `library/brand/`，并创建 `bezels/`、`masks/` 和 `model/`，再运行 `python source/render-3d.py --front-only`；确认生成的 OBJ、MTL、边框及蒙版与定版资产一致，再调用该目录的合成脚本。如需斜视角或多机三维重渲，再执行 python source/compose-scenes.py --build-assets，核对新生成的斜视角资产与定版文件一致。非 `Silver`（银色）重渲染需先复制已验收的 `Silver`（银色）边框及共享蒙版，再对前述渲染命令追加 `--color black|glacier|burgundy`（实际使用其一），并校验轮廓及蒙版逐像素一致。不要覆盖公共定版资产，也不修改三维结构或原壁纸。
 
-平台合成统一使用项目运行时，安装见 [快速开始](../README.md#1-快速开始)。示例（项目根目录，PowerShell）：
+平台合成统一使用项目运行时，安装见 [快速开始](../README.md#1-快速开始)。示例从项目根目录执行，输入换成组内成品路径。`--output` 仅给文件名时自动写入本组 `.tmp/static/`。
 
 阶段 05 静态示例，分别用于有框锁屏和无框纯壁纸。多机沿用各自场景的投影设置。
 

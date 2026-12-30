@@ -2,12 +2,16 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$ManifestPath,
+    [Parameter(Mandatory, ParameterSetName='File')][string]$ManifestPath,
+    [Parameter(Mandatory, ParameterSetName='Inline')][string]$ManifestJson,
     [string]$SetsRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'sets')
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$m = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($PSCmdlet.ParameterSetName -eq 'File') {
+    $ManifestJson = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8
+}
+$m = $ManifestJson | ConvertFrom-Json
 $theme = ([string]$m.theme).Trim()
 if (!$theme -or $theme -match '[<>:"/\\|?*\x00-\x1f]' -or $theme.EndsWith('.') -or $theme -in '.', '..') { throw 'Invalid theme for directory name.' }
 if ($m.count -isnot [long] -and $m.count -isnot [int]) { throw 'count must be a positive integer.' }
@@ -123,6 +127,10 @@ $slug = switch ($platform) {
 }
 if ($slug -notmatch '^[a-z][a-z0-9_-]*$') { throw 'Unknown platform: provide a valid platformDirectory.' }
 $sets = (Resolve-Path -LiteralPath $SetsRoot).Path
+$materials = Join-Path $root '.tmp'
+if ($sets -eq $materials -or $sets.StartsWith($materials + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Root .tmp is reserved for input materials.'
+}
 $template = Join-Path $sets '_template'
 $templateRecord = Join-Path $template '记录.md'
 $record = Get-Content -LiteralPath $templateRecord -Raw -Encoding UTF8

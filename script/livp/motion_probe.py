@@ -45,4 +45,7 @@ def build(dest):
 
 
 if __name__ == '__main__':
-    build(Path(sys.argv[1]))
+    from livp import workspace
+    dest = workspace.output(Path(sys.argv[1]), kind='live')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    build(dest)

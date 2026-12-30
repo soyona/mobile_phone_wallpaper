@@ -64,7 +64,7 @@ def check_live(path, number, full):
         check_pixels(Image.frombytes('L', mask.size, data[offset:offset+size]), mask, True)
 
 
-def verify(group, live):
+def verify(group, live, *, quiet=False):
     number = wn.read_set(group)
     folder = group/'publish/xhs'
     if live:
@@ -93,7 +93,8 @@ def verify(group, live):
         except (ValueError, OSError, subprocess.CalledProcessError) as error:
             raise ValueError(f'{path.name} 预期 {number}，{error}') from error
     count = len(paths) - (len(paths)//3 if live else 0)
-    print(f'作品编号 {number}｜样机 {count}/{count} 与文案通过')
+    if not quiet:
+        print(f'作品编号 {number}｜样机 {count}/{count} 与文案通过')
 
 
 if __name__ == '__main__':

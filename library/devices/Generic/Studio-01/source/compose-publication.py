@@ -143,7 +143,9 @@ def parse_device_clock(value):
 
 
 def compose(wallpapers,output,view='front',fit=None,background='#000000',profile='xhs',color=None,colors=None,device_clocks=None,*,device='studio-01',watermark_settings=None,set_id=None,**screen_options):
-    paths=[Path(p) for p in wallpapers];output=Path(output)
+    import workspace
+    paths=[Path(p) for p in wallpapers]
+    output=workspace.protect(output)
     if profile == "xhs":
         set_id = work_number.resolve([*paths, output], set_id)
     marks = None
@@ -288,6 +290,8 @@ if __name__=='__main__':
     if a.device == 'studio-01' and a.color is not None and a.color not in m.COLORS:
         p.error(f'Studio-01 --color choices: {", ".join(m.COLORS)}')
     try:
+        import workspace
+        a.output = workspace.output(a.output, a.wallpapers)
         compose(a.wallpapers,a.output,a.view,a.fit,a.background,a.profile,a.color,a.colors,
                 device_clocks=a.device_clock,device=a.device,set_id=a.set_id,watermark_settings=a.watermark,**lockscreen.options(a))
     except ValueError as error:

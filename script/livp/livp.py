@@ -1,10 +1,23 @@
 """Windows Live Photo lab. All output paths are exclusive."""
 import argparse
+import sys
 import io
 import re
 import struct
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import workspace
+
+
+def lab_folder():
+    if len(sys.argv) != 2:
+        raise SystemExit('Specify a diagnostic output directory')
+    folder = workspace.output(Path(sys.argv[1]), kind='live', folder=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
 
 def require(ok, message):
     if not ok:
@@ -140,8 +153,9 @@ def main():
         return
     if args.action=="unpack":
         require(args.output,"Specify a new output directory")
+        args.output = workspace.output(args.output, [args.source], 'live')
         entries=inspect(args.source.read_bytes())
-        args.output.mkdir()
+        args.output.mkdir(parents=True)
         for name,(_,data) in zip(("photo.heic","motion.mov"),entries):
             with (args.output/name).open("xb") as f:
                 f.write(data)
@@ -150,7 +164,17 @@ def main():
     if paired and not args.master:
         cli.error("Pair an existing LIVP with --master PNG")
     suffix='-hd' if paired else '-key' if args.key else ''
-    dest=args.output or args.source.with_name(args.source.stem+suffix+'.livp')
+    name = args.source.stem+suffix+'.livp'
+    dest = args.output
+    if dest is None:
+        if workspace.group_for(args.source):
+            dest = Path(name)
+        elif args.source.resolve().is_relative_to(workspace.ROOT/'.tmp'):
+            cli.error('Reference input requires an explicit output outside root .tmp')
+        else:
+            dest = args.source.with_name(name)
+    dest = workspace.output(dest, [args.source], 'live')
+    dest.parent.mkdir(parents=True, exist_ok=True)
     require(dest.suffix.lower()==".livp" and not dest.exists(),"Use a new .livp output path")
     if args.action=="repack":
         raw=args.source.read_bytes()

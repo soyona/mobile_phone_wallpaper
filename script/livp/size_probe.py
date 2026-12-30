@@ -63,6 +63,8 @@ def larger_still(raw,master=None):
 
 
 if __name__=='__main__':
-    result = larger_still(Path('.tmp/M-compact.livp').read_bytes())
-    with Path('.tmp/O-cover.livp').open('xb') as f:
+    from livp import lab_folder
+    folder = lab_folder()
+    result = larger_still((folder/'M-compact.livp').read_bytes())
+    with (folder/'O-cover.livp').open('xb') as f:
         f.write(result)

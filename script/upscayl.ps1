@@ -79,14 +79,15 @@ try {
     if ($Action -eq 'upscale') {
         if (!$InputPath -or !$OutputPath) { throw 'Specify an input image and an output PNG path.' }
         $source = Get-Item -LiteralPath $InputPath
-        $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
+        $target = & $python -B -X utf8 (Join-Path $PSScriptRoot 'workspace.py') $source.FullName $OutputPath
+        if ($LASTEXITCODE -ne 0) { throw 'Invalid candidate path.' }
         if ($source.PSIsContainer -or [IO.Path]::GetExtension($target) -ne '.png') {
             throw 'Specify an input file and an output path ending in .png.'
         }
         if (Test-Path -LiteralPath $target) { throw "Output already exists: $target" }
     }
 
-    $scratchRoot = (New-Item -ItemType Directory -Path (Join-Path $project '.tmp') -Force).FullName
+    $scratchRoot = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath())
     $scratch = Join-Path $scratchRoot "upscayl-$([Guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path $scratch | Out-Null
     $sample = Join-Path $scratch 'input.png'

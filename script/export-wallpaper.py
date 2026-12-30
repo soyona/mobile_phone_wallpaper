@@ -1,6 +1,7 @@
 """Render exact-size PNG candidates for wallpaper review."""
 
 import argparse
+import workspace
 import json
 from pathlib import Path
 
@@ -15,9 +16,14 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("--delivery", choices=("4k", "8k", "2x", "dual"))
     parser.add_argument("--target", choices=SIZES, default="standard")
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--overwrite", action="store_true", help="Replace existing candidate files")
     args = parser.parse_args()
+
+    try:
+        args.output_dir = workspace.output(args.output_dir, [args.source], folder=True)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     # Use unmarked candidates until the workflow's visual review is complete.
     sizes = SIZES[args.target]
@@ -30,6 +36,7 @@ def main():
         for width, height in (sizes[spec] for spec in specs)
     ]
     for path, _ in outputs:
+        workspace.protect(path)
         if path.resolve() == args.source.resolve() or (path.exists() and path.samefile(args.source)):
             parser.error("Output would overwrite the original image.")
         if path.exists() and not args.overwrite:

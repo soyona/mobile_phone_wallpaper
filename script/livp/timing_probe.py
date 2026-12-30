@@ -10,7 +10,6 @@ from pathlib import Path
 from livp import read, inspect, tracks, table, get, number, require
 from timeline import FF, build, payload
 
-ROOT = Path(__file__).resolve().parents[2] / '.tmp' / 'B1220'
 HEADER = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 856
@@ -65,6 +64,8 @@ def labels(ticks,key):
 
 
 def main():
+    from livp import lab_folder
+    ROOT = lab_folder()
     old=read((ROOT/'B1220-silver.livp').read_bytes())[1][1]
     ticks,key=timing(old)
     ass,listing=labels(ticks,key)
