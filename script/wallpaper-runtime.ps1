@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('install', 'check', 'export', 'check-color', 'compose', 'live', 'review', 'verify-number', 'finalize')]
+    [ValidateSet('install', 'check', 'export', 'export-set', 'check-color', 'compose', 'compose-set', 'live', 'review', 'verify-number', 'finalize')]
     [string]$Action = 'check'
 )
 
@@ -106,7 +106,10 @@ if ($Action -in 'install', 'check') {
     exit 0
 }
 
-$entry = if ($Action -eq 'finalize') {
+$entry = if ($Action -in 'export-set', 'compose-set') {
+    & $python -E -s -B -X utf8 (Join-Path $PSScriptRoot 'static-batch.py') $Action.ToLowerInvariant() @args
+    exit $LASTEXITCODE
+} elseif ($Action -eq 'finalize') {
     Join-Path $PSScriptRoot 'finalize.py'
 } elseif ($Action -eq 'verify-number') {
     Join-Path $PSScriptRoot 'verify-work-number.py'

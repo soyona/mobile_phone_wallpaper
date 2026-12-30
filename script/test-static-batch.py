@@ -1,0 +1,111 @@
+"""Integration test with synthetic images outside the project sets directory."""
+from pathlib import Path
+import filecmp
+import runpy
+import tempfile
+
+from PIL import Image, ImageDraw
+import workspace as ws
+
+SCRIPT = Path(__file__).resolve().parent
+batch = runpy.run_path(str(SCRIPT/'static-batch.py'))
+invoke = batch['invoke']
+run = batch['run']
+
+
+def reject(fn, message):
+    try:
+        fn()
+    except ValueError as error:
+        assert message in str(error), str(error)
+    else:
+        raise AssertionError(message)
+
+
+def test(root):
+    group = root/'sets/2026-01-01_测试_A0101'
+    walls = group/'wallpapers'
+    walls.mkdir(parents=True)
+    record = group/'记录.md'
+    plan = {}
+    sizes = [(4320,9360), (2796,4068), (4096,3072), (8192,6144), (3840,2400)]
+    specs = '；'.join(f'{w} × {h}' for w,h in sizes)
+    brief = f"""## 创作简报
+- 编号：A0101
+- 作品数量：1
+- 交付规格：{specs}
+- 壁纸成品：5 张 PNG
+- 默认宣传图：6 张
+- 发布平台：小红书
+## 壁纸成品
+"""
+    record.write_text(brief, encoding='utf-8')
+    for w,h in sizes:
+        target,tier = batch['SPECS'][w,h]
+        name = target+' 原图.png'
+        image = Image.new('RGB', (w//4,h//4))
+        ImageDraw.Draw(image).ellipse((w//16,h//8,w//5,h//5), fill='white')
+        image.save(walls/name)
+        plan[target+'/'+tier] = [name, [[w//2,h//2]], [[0,0,10,10]]]
+    reject(lambda: run('export-set',group,[{}]), '逐项指定')
+    for bad, message in [('ipad-landscape 原图.png','比例不符'), ('../记录.md','路径错误')]:
+        reject(lambda: run('export-set',group,[dict(plan, **{'standard/8k':[bad, [], []]})]),message)
+    assert not (group/'.tmp').exists()
+    folder = run('export-set', group, [plan])
+    refs = root/'reference'
+    products = []
+    for w,h in sizes:
+        target,tier = batch['SPECS'][w,h]
+        src = walls/plan[target+'/'+tier][0]
+        invoke(SCRIPT/'export-wallpaper.py', src, '--target',target,'--delivery',tier,'--output-dir',refs)
+        name = f'{src.stem}-{w}x{h}.png'
+        candidate = folder/f'01-{target}-{tier}'/name
+        assert filecmp.cmp(candidate, refs/name, shallow=False)
+        assert (candidate.parent/'review/detail-1.png').exists()
+        product = walls/f'{target}_{tier}.png'
+        product.write_bytes(candidate.read_bytes())
+        products.append(product)
+        brief += f'| {target} | wallpapers/{src.name} | wallpapers/{product.name} | {w} × {h} | 测试 |\n'
+    record.write_text(brief,encoding='utf-8')
+    phone,duo,pad,_,mac = products
+    inputs = [[p.name for p in [phone,duo,pad,mac]]]
+    reject(lambda: run('compose-set',group,[[phone.name]]),'需选')
+    reject(lambda: run('compose-set',group,[[src.name]]),'未登记')
+    out = run('compose-set',group,inputs)
+    cases = [
+        ([phone],'front','--fit contain --device-clock solid,0.55,font=classic'),
+        ([phone],'front-borderless','--fit contain'),
+        ([duo],'outer-closed-portrait','--device iphone-duo --fit contain'),
+        ([pad],'ipad-borderless',''), ([mac],'macbook-borderless',''),
+        ([mac,phone,pad],'macbook-iphone-ipad-borderless','')]
+    for i,(paths, view, args) in enumerate(cases,1):
+        path = next(out.glob(f'{i:02}-*.png'))
+        invoke(batch['COMPOSE'],*paths,'--view',view,'--profile','xhs','--background','gallery-neutral-gray',
+               '--screen-mode','lockscreen' if i==1 else 'wallpaper',*args.split(),'--output',refs/path.name)
+        assert filecmp.cmp(path,refs/path.name,shallow=False), view
+        with Image.open(out/'review'/path.name) as thumb:
+            assert thumb.size == (360,480)
+    assert record.read_text(encoding='utf-8') == brief
+    assert (out/'review/overview.png').is_file()
+    with Image.open(out/'review/compare-01.png') as strip:
+        assert strip.size == (3*1080,1440)
+    phones = [{'standard': p} for p in range(3)]
+    assert [job[1] for job in batch['layouts'](phones)] == [
+        'front','front-borderless','front-borderless','front','front-borderless','front']
+    # Repeated direct-size exports must neither replace a candidate nor touch the source.
+    record.write_text(brief.replace(specs,'4096 × 3072').replace('5 张 PNG','1 张 PNG'),encoding='utf-8')
+    single = [{'ipad-landscape/4k':[pad.name,[[2000,1500]],[[0,0,10,10]]]}]
+    first = run('export-set', group, single)
+    second = run('export-set', group, single)
+    assert first != second
+    for parent in (first,second):
+        assert filecmp.cmp(next(parent.glob('01-*/*.png')), pad, shallow=False)
+    single[0]['ipad-landscape/4k'][2] = [[2000,2000,2010,2010]]
+    reject(lambda: run('export-set',group,single),'nonblack_in_regions=100')
+    print('PASS: 5 exports and 6 mockups byte-identical, invalid plans rejected')
+
+
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory() as tmp:
+        ws.ROOT = Path(tmp)
+        test(ws.ROOT)
