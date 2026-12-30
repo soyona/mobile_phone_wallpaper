@@ -127,9 +127,9 @@ $slug = switch ($platform) {
 }
 if ($slug -notmatch '^[a-z][a-z0-9_-]*$') { throw 'Unknown platform: provide a valid platformDirectory.' }
 $sets = (Resolve-Path -LiteralPath $SetsRoot).Path
-$materials = Join-Path $root '.tmp'
+$materials = Join-Path $root 'inbox'
 if ($sets -eq $materials -or $sets.StartsWith($materials + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'Root .tmp is reserved for input materials.'
+    throw 'Root inbox is reserved for input materials.'
 }
 $template = Join-Path $sets '_template'
 $templateRecord = Join-Path $template '记录.md'

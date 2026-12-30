@@ -1,4 +1,4 @@
-"""Run from the project root with both reference files in .tmp."""
+"""Run from the project root with both reference files in inbox."""
 import io
 import os
 import unittest
@@ -9,8 +9,8 @@ from PIL import Image
 import pillow_heif
 
 LAB = Path(os.environ.get('WALLPAPER_LAB', '.runtime/livp/fixtures'))
-GOOD=Path('.tmp/success.livp')
-BAD=Path('.tmp/failed.livp')
+GOOD=Path('inbox/success.livp')
+BAD=Path('inbox/failed.livp')
 
 class LivePhotoInfoTest(unittest.TestCase):
     def test_stabilization(self):

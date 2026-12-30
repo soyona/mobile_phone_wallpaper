@@ -169,8 +169,8 @@ def main():
     if dest is None:
         if workspace.group_for(args.source):
             dest = Path(name)
-        elif args.source.resolve().is_relative_to(workspace.ROOT/'.tmp'):
-            cli.error('Reference input requires an explicit output outside root .tmp')
+        elif args.source.resolve().is_relative_to(workspace.ROOT/'inbox'):
+            cli.error('Reference input requires an explicit output outside root inbox')
         else:
             dest = args.source.with_name(name)
     dest = workspace.output(dest, [args.source], 'live')

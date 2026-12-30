@@ -59,7 +59,7 @@ class Cleanup(unittest.TestCase):
         self.static = self.g/'.tmp/static/round/1.png'
         self.live = self.g/'.tmp/live/clip.mp4'
         self.other = self.root/'sets/2026-12-21_其他_B1221/.tmp/static/original.png'
-        self.ref = self.root/'.tmp/source.png'
+        self.ref = self.root/'inbox/source.png'
         for p in [self.static, self.live, self.ref, self.other, self.g/'sources/ref.png',
                   self.g/'wallpapers/original.png', self.g/'wallpapers/a.png', self.g/'publish/xhs/01-a.png']:
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -129,7 +129,7 @@ class Cleanup(unittest.TestCase):
         self.assertTrue(self.static.exists())
 
     def test_paths(self):
-        for p in [self.root, self.root/'.tmp', self.g/'.tmp', self.g.parent, self.g/'wallpapers',
+        for p in [self.root, self.root/'inbox', self.g/'.tmp', self.g.parent, self.g/'wallpapers',
                   self.g/'..'/self.g.name]:
             with self.assertRaises(ValueError):
                 f.finalize(p)

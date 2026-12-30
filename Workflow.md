@@ -139,7 +139,7 @@
   "sources": [
     {
       "kind": "copy",
-      "location": "可访问的原始素材文件路径",
+      "location": "inbox/参考图.jpg",
       "origin": "素材来源",
       "usage": "第1张壁纸及借鉴内容"
     }

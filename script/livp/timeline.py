@@ -96,7 +96,7 @@ def profile(camera):
 
 def load_profile():
     path = LIB/'timeline.bin'
-    data = path.read_bytes() if path.exists() else profile(ROOT/'.tmp/success.livp')
+    data = path.read_bytes() if path.exists() else profile(ROOT/'inbox/success.livp')
     require(hashlib.sha256(data).hexdigest()=='0631c4ed6f85987ecfd951cf746f2ab42c3ffb211361fd3250dec2ed42e7d86a',
             'Invalid local timeline profile')
     if not path.exists():

@@ -11,7 +11,7 @@ from PIL import Image, ImageCms, ImageChops, ImageStat
 
 def create(folder):
     pillow_heif.register_heif_opener()
-    extract_template(Path('.tmp/success.livp'))
+    extract_template(Path('inbox/success.livp'))
     (pi, photo), (vi, movie) = read((folder/'F-note.livp').read_bytes())
     src = Image.open(io.BytesIO(photo))
     old = src.getexif().get_ifd(34665)[37500][32:-1]

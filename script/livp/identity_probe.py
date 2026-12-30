@@ -52,4 +52,4 @@ def create(source, minimal, dest):
 if __name__ == '__main__':
     from livp import lab_folder
     folder = lab_folder()
-    create(Path('.tmp/success.livp'), folder/'D-cover.livp', folder)
+    create(Path('inbox/success.livp'), folder/'D-cover.livp', folder)

@@ -39,13 +39,13 @@ def group_for(path):
 
 def protect(path):
     path = absolute(path)
-    if path.is_relative_to(ROOT/'.tmp'):
-        raise ValueError('根目录 .tmp 仅供素材输入')
+    if path.is_relative_to(ROOT/'inbox'):
+        raise ValueError('根目录 inbox 仅供素材输入')
     if path.is_relative_to(ROOT):
         no_links(ROOT, path)
     resolved = path.resolve()
-    if resolved.is_relative_to(ROOT/'.tmp'):
-        raise ValueError('根目录 .tmp 仅供素材输入')
+    if resolved.is_relative_to(ROOT/'inbox'):
+        raise ValueError('根目录 inbox 仅供素材输入')
     if resolved.is_relative_to(ROOT/'sets') and resolved != path:
         raise ValueError('请使用作品组真实路径')
     return path
