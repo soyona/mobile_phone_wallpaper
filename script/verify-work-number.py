@@ -21,8 +21,8 @@ def check_copy(text, number):
         ids = re.findall(r'[A-Za-z][0-9]{4}(?![0-9])', block)
         if ids != ([number] if i % 4 in (1, 2) else []):
             raise ValueError(f'发布文案.md 第 {i+1} 区编号错误，预期 {number}')
-        if i % 4 == 2 and not block.rstrip().endswith('｜'+number):
-            raise ValueError(f'商品标题末尾缺少｜{number}')
+        if i % 4 == 2 and not block.startswith(number+'｜'):
+            raise ValueError(f'商品标题开头缺少{number}｜')
 
 
 def check_pixels(region, mask, live=False):
@@ -50,7 +50,9 @@ def check_live(path, number, full):
             return
         box, mask = wn.layout(number)
         check_pixels(im.crop(box), mask, True)
-    # Decode only the number region for all 120 frames.
+    # Use the same promo timeline as the encoder.
+    sys.path.insert(0, str(wn.SCRIPT/'motion'))
+    from live import DISPLAY_FRAMES
     crop = f'format=gray,crop={mask.width}:{mask.height}:{box[0]}:{box[1]}'
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp)/'video.mov'
@@ -58,7 +60,7 @@ def check_live(path, number, full):
         data = subprocess.check_output(FF+['-i', str(source), '-vf', crop, '-fps_mode',
                                            'passthrough', '-f', 'rawvideo', '-'])
     size = mask.width * mask.height
-    if len(data) != 120*size:
+    if len(data) != DISPLAY_FRAMES*size:
         raise ValueError('实况帧数错误')
     for offset in range(0, len(data), size):
         check_pixels(Image.frombytes('L', mask.size, data[offset:offset+size]), mask, True)

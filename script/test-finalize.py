@@ -76,7 +76,7 @@ class Cleanup(unittest.TestCase):
         pub = self.g/'publish/xhs'
         cover.save(pub/'01-a.png')
         (pub/'发布文案.md').write_text(''.join('```text\n'+x+'\n```\n' for x in
-                                            ['标题','A1221','商品｜A1221','介绍']), 'utf8')
+                                            ['标题','A1221','A1221｜示例｜4K壁纸','介绍']), 'utf8')
         f.finalize(self.g)
         f.finalize(self.g)
         self.assertFalse(self.static.exists())
