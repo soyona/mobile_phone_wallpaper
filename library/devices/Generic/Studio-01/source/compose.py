@@ -13,7 +13,8 @@ S = D["screen"]
 DISPLAY = (S["width"], S["height"])
 
 
-def compose(wallpaper, output, fit="cover", background="#000000", color="silver", **screen_options):
+def native_layers(wallpaper, fit, color, **screen_options):
+    """Return the unscaled 9:16 screen and bezel in the same device coordinates."""
     frame = Image.open(ROOT / D["colorAssets"][color.lower()]["front"]).convert("RGBA")
     mask = Image.open(ROOT / D["assets"]["mask"]).convert("L")
     assert frame.size == mask.size == SIZE, "Asset dimensions mismatch"
@@ -34,11 +35,20 @@ def compose(wallpaper, output, fit="cover", background="#000000", color="silver"
     if marks and fit == "cover":
         marks[0].apply(screen)
     screen = lockscreen.apply(screen, **screen_options)
-    canvas = create_canvas(SIZE, background)
     wallpaper_layer = Image.new("RGBA", SIZE)
     wallpaper_layer.paste(screen, (S["x"], S["y"]))
     wallpaper_layer.putalpha(mask)
-    result = Image.alpha_composite(Image.alpha_composite(canvas, wallpaper_layer), frame)
+    return wallpaper_layer, frame, icc_profile
+
+
+def composite_native(canvas, screen, frame):
+    return Image.alpha_composite(Image.alpha_composite(canvas, screen), frame)
+
+
+def compose(wallpaper, output, fit="cover", background="#000000", color="silver", **screen_options):
+    wallpaper_layer, frame, icc_profile = native_layers(wallpaper, fit, color, **screen_options)
+    canvas = create_canvas(SIZE, background)
+    result = composite_native(canvas, wallpaper_layer, frame)
     output = Path(output)
     if output.resolve() == Path(wallpaper).resolve():
         raise ValueError("Output must not overwrite the wallpaper source")

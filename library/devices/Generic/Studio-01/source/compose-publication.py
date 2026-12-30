@@ -213,11 +213,13 @@ def compose(wallpapers,output,view='front',fit=None,background='#000000',profile
     chosen=m.resolve_colors(color,colors,len(paths))
     if profile=='master-9x16':
         return m.compose_scene(paths,output,view,fit,background,color,colors,device_clocks,**screen_options)
-    # Borderless silhouettes must meet the background at the output resolution.
-    W, H = PROFILES[profile] if view in BORDERLESS_PHONE_VIEWS else PROFILES['master-3x4']
+    # Only multi-phone silhouettes use the direct output-resolution path.
+    single_front = view in ('front', 'front-borderless')
+    direct = view in BORDERLESS_PHONE_VIEWS and not single_front
+    W, H = PROFILES[profile] if direct else PROFILES['master-3x4']
     canvas = create_canvas((W, H), background)
-    if view == 'front-borderless':
-        m.composite_front_borderless(canvas, paths, fit, chosen, device_clocks, **screen_options)
+    if single_front:
+        m.composite_single_front(canvas, paths[0], fit, chosen[0], view, **screen_options)
     elif view == 'front-duo' or m.VIEWS[view].get('layout') == 'front-duo':
         m.composite_front_duo(canvas, paths, fit, chosen, device_clocks,
                               borderless=m.VIEWS[view].get('borderless', False), **screen_options)
@@ -251,7 +253,7 @@ def compose(wallpapers,output,view='front',fit=None,background='#000000',profile
         bb=im.getchannel('A').getbbox()
         assert bb
         im=im.crop(bb)
-        framing_key = 'front' if view == 'front' else 'flat' if view.startswith('flat') else 'angled'
+        framing_key = 'flat' if view.startswith('flat') else 'angled'
         canvas.alpha_composite(*m.fit_publication_layer(canvas, im, m.SC['publicationFraming'][framing_key]))
     save_publication(canvas, output, view, profile, set_id)
 

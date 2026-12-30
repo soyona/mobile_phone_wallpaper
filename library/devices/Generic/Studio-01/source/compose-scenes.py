@@ -199,7 +199,8 @@ def project_texture(texture,view):
         return texture.transform((W,H),Image.Transform.PERSPECTIVE,perspective_inverse(view),Image.Resampling.BICUBIC,fillcolor=(0,0,0))
     return texture.transform((W,H),Image.Transform.AFFINE,inverse_projection(view),Image.Resampling.BICUBIC,fillcolor=(0,0,0))
 
-def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',*,borderless=False,**screen_options):
+def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',*,borderless=False,
+          single_front=None,**screen_options):
     view=VIEWS[view_id]
     if view.get('layout')=='hand-grip':
         return handheld_layer(wallpaper,view,fit,centering,color,**screen_options)
@@ -219,12 +220,21 @@ def layer(wallpaper,view_id,fit,centering=(.5,.5),color='silver',*,borderless=Fa
     marks = screen_options.pop('marks', None)
     fitted = fit_texture(wallpaper, fit, centering, mark=marks[0] if marks else None)
     texture = np.asarray(project_texture(lockscreen.apply(fitted, **screen_options), view))
+    coverage = np.rint(total * 255).astype('uint8')
+    if single_front is not None:
+        # Both outputs retain the full device bounds, even after hiding the rails.
+        bounds = Image.fromarray(coverage).getbbox()
     out=np.zeros_like(frame)
     safe=np.where(total>0,total,1)
     for c in range(3):
         out[:,:,c]=np.rint((frame[:,:,c]*a+texture[:,:,c]*m)/safe).astype(np.uint8)
-    out[:,:,3]=np.rint(total*255).astype(np.uint8)
-    return Image.fromarray(out)
+    out[:,:,3]=coverage
+    result = Image.fromarray(out)
+    if single_front == 'front-borderless':
+        screen = Image.fromarray(texture).convert('RGBA')
+        screen.putalpha(Image.fromarray(np.rint(m * 255).astype('uint8')))
+        result = screen_with_camera(screen, result)
+    return result.crop(bounds) if single_front is not None else result
 
 def borderless_front(wallpaper, fit, centering, frame, coverage, **screen_options):
     marks = screen_options.pop('marks', None)
@@ -364,12 +374,28 @@ def fit_publication_layer(canvas, layer, framing, *, area_coverage=False):
     return scaled, ((width - scaled.width) // 2, round(height * framing['centerY'] - scaled.height / 2))
 
 
-def composite_front_borderless(canvas, paths, fit, colors, device_clocks=None, **screen_options):
-    screen_options.update(clock_uses_status_viewport=True, date_uses_status_viewport=True)
-    device = front_device_layer(paths, {'input': 0, 'view': 'front'}, fit, colors,
-                                device_clocks, True, **screen_options)
-    placement = fit_publication_layer(canvas, device, SC['publicationFraming']['front'], area_coverage=True)
-    composite_devices(canvas, [placement], VIEWS['front-duo-borderless']['shadows'])
+def screen_with_camera(screen, framed):
+    # The antialiased mask extends a few samples outside the texture. Do not
+    # expose the black backing pixels there when the metal bezel is hidden.
+    x, y = S['x'], S['y']
+    clipped = Image.new('RGBA', screen.size)
+    clipped.paste(screen.crop((x, y, x + DISPLAY[0], y + DISPLAY[1])), (x, y))
+    aperture = D['cameraAssembly']['aperture']
+    x, y = aperture['x'], aperture['y']
+    box = (x - 4, y - 4, x + aperture['width'] + 4, y + aperture['height'] + 4)
+    # The camera's antialiasing is already blended with the screen in framed.
+    # Re-applying the bezel alpha here would expose the background at the rim.
+    clipped.paste(framed.crop(box), box[:2])
+    return clipped
+
+
+def composite_single_front(canvas, path, fit, color, view, **screen_options):
+    device = layer(path, 'front', fit, color=color, single_front=view, **screen_options)
+    placement = fit_publication_layer(canvas, device, SC['publicationFraming']['front'])
+    if view == 'front-borderless':
+        composite_devices(canvas, [placement], VIEWS['front-duo-borderless']['shadows'])
+    else:
+        canvas.alpha_composite(*placement)
 
 
 def composite_front_duo(canvas, paths, fit, colors, device_clocks=None, *, borderless=False, **screen_options):
@@ -474,7 +500,15 @@ def compose_scene(wallpapers,output,view='front',fit='cover',background='#000000
         return
     canvas=create_canvas((W, H), background)
     if view == 'front-borderless':
-        composite_front_borderless(canvas, paths, fit, chosen, device_clocks, **screen_options)
+        if device_clocks is not None:
+            screen_options.update(device_clocks[0])
+        native = load_module('studio_compose','compose.py')
+        screen, frame, icc = native.native_layers(paths[0], fit, chosen[0], **screen_options)
+        framed = native.composite_native(canvas, screen, frame)
+        composite_devices(canvas, [(screen_with_camera(screen, framed), (0, 0))],
+                          VIEWS['front-duo-borderless']['shadows'])
+        if icc:
+            canvas.info['icc_profile'] = icc
     elif view == 'front-duo' or VIEWS[view].get('layout') == 'front-duo':
         composite_front_duo(canvas, paths, fit, chosen, device_clocks,
                             borderless=VIEWS[view].get('borderless', False), **screen_options)

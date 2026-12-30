@@ -325,6 +325,8 @@ $plan = @'
 
 [静态样机与参数](prompts/cover.md) · [实况宣传图](prompts/cover.md#实况宣传图) · [Studio-01 设备说明](library/devices/Generic/Studio-01/README.md)
 
+正面单机与无框单张共用屏幕坐标。配对输出时请指定相同的适配方式，详见[壁纸嵌入](prompts/cover.md#3-壁纸嵌入)。下方样图用于展示视角，原有样图未重新生成。
+
 | 正面单机 | 无框单张正面 |
 | :---: | :---: |
 | ![正面单机](library/devices/Generic/Studio-01/previews/lockscreen-front.png) | ![无框单张正面](library/devices/Generic/Studio-01/previews/xhs-front-borderless.png) |
