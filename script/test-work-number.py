@@ -53,8 +53,10 @@ class NumberTests(unittest.TestCase):
         def check(fields):
             text = ''.join(f'```text\n{field}\n```\n' for field in fields)
             checks['check_copy'](text, 'A1227')
-        fields = ['标题', '作品 A1227', '商品｜A1227', '介绍']
+        fields = ['标题', '作品 A1227', 'A1227｜商品', '介绍']
         check(fields*2)
+        with self.assertRaises(ValueError):
+            check(fields[:2]+['商品｜A1227', '介绍'])
         for i, wrong in enumerate(['A1227', 'B1227', 'A1227', '介绍 A1227']):
             with self.assertRaises(ValueError):
                 check(fields[:i]+[wrong]+fields[i+1:])

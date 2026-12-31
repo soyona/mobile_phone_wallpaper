@@ -16,6 +16,7 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 **核心能力**
 
 - **原创设计**。从参考图或意向提炼主题，支持系列创作、独立构图与多设备适配。
+- **[静态高清处理](#静态高清处理)**。支持目标尺寸程序化绘制、按需调用 Blender Cycles，以及单件和批量导出的 AI 超分与 Lanczos 原像素对照。
 - **实况制作**。设计亮屏动作、预览母版并封装 LIVP，也支持[手动取帧、替换高清封面和检测文件](script/livp/README.md)。
 - **宣传与发布准备**。使用已验收的样机合成展示图。静态和实况宣传图自动使用锁屏日期署名或按固定配置添加[微型版权水印](prompts/cover.md#宣传图水印)，小红书样机右下角自动显示[作品编号](prompts/cover.md#作品编号)，付费成品保持纯净。整理上传顺序、标题、文案和来源记录。
 
@@ -23,7 +24,17 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 
 ## 快速开始
 
-首次使用先完成[环境配置](#环境配置)。展开对应场景，复制指令并修改示例值，发送到项目会话。新作默认遵循 [less 品牌视觉规范](Brand.md#视觉与命名)，无需重复填写风格和配色。可选填「创作要求」，只写本组特有的想法或限制。
+**[素材预处理入口](preprocessing/README.md)**（可选）。静态图片放在 [static/](preprocessing/input/static/)，视频和音频放在 [av/](preprocessing/input/av/)。独立启动时无需壁纸编号。制作壁纸可直接指定已验收的预处理成品，或照常使用根目录 `inbox/` 中的原件。
+
+符合条件的 SDR 视频短片可使用[本地 AI 视频超分与对照工具](script/super-resolution/README.md)，验收后再决定是否采用。
+
+```text
+启动素材预处理工作流。
+素材：preprocessing/input/av/smoke.mp4
+使用片段：00:03–00:07
+```
+
+**制作壁纸**。首次使用先完成[环境配置](#环境配置)。展开对应场景，复制指令并修改示例值，发送到项目会话。新作默认遵循 [less 品牌视觉规范](Brand.md#视觉与命名)，无需重复填写风格和配色。可选填「创作要求」，只写本组特有的想法或限制。
 
 新组编号由大写字母和创作日期 MMDD 组成，例如 12 月 21 日第一组用 `A1221`，第二组用 `B1221`。已有作品沿用原编号。
 
@@ -466,6 +477,24 @@ $plan = @'
 
 准备完成后运行 `./script/wallpaper-runtime.ps1 live check` 验证实况环境。
 
+### 静态高清处理
+
+阶段 03 可按作品选择 AI 原图、程序化轮廓、Blender Cycles 场景或分层混合。阶段 04 的 `export` 和 `export-set` 默认保留原基准文件，另做[工作流规定的高清对照](Workflow.md#静态成品)。已有单独的 Upscayl 命令仍可使用。
+
+```powershell
+./script/wallpaper-runtime.ps1 render-static contour --target ipad-landscape --delivery 8k --radius 0.43 --band 0.08 --tilt -28 --output "sets/[作品组]/.tmp/static/轮廓.png"
+./script/wallpaper-runtime.ps1 render-static cycles --scene "sets/[作品组]/sources/场景.blend" --samples 32 --target standard --delivery 8k --output "sets/[作品组]/.tmp/static/场景.png"
+./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/原图.png" --target standard --delivery 8k --point 2160 4680 --hd auto
+```
+
+`contour` 逐行分块计算椭圆轮廓，半径按短边比例、衰减宽度按半径比例、角度按度数指定。`cycles` 使用项目本地 `.runtime/blender-4.5.3-windows-x64/blender.exe`、PATH 中的 Blender 或显式 `--blender`。仅加载可信场景，沿用活动相机与当前帧，关闭自动脚本、合成器、序列编辑器和降噪，以 CPU 渲染单幅灰阶图并输出不透明 RGB PNG。省略场景只生成环体测试图。采样数依噪点复核，低采样测试图不能当成验收稿。两种输出仍须经过色检和视觉验收。
+
+超分引擎配置见下方。原生 2× 复用[本地模型准备](script/super-resolution/README.md#原生-2-一次性准备)。2× 模型缺失且中间图在安全尺寸内时尝试原生 4× 后缩小，记录真实倍率。仅自动处理不透明中性 RGB 或灰度图，奇数边缘先补齐再精确裁回。AI 推理后统一中性灰阶。旧作忠实适配、特殊格式及已有超分母版用 `--hd off` 沿用原流程。`--hd required` 对需放大的图强制尝试对照，推理不可用时返回失败。自动模式失败保留基准并提示复核，不能据此判定通过。
+
+单件 `--point X Y` 使用目标像素坐标，可重复，未传时取中心和两个对角三分点。批量复用计划内的检查点与黑区。每次推理在基准旁创建独立的 `*-hd-*` 目录，含 `run.json`、成功时的 `ai.png` 及 `compare-*.png`（左基准，右 AI，均为原像素）。批量另做色检及四视图。单件按[静态色彩检测](prompts/quality.md#静态色彩检测)和原有四视图分别检查。仅对比同一次输出，覆盖基准后旧对照失效。记录选片依据后按原流程归档。
+
+回归使用 `.runtime/python/python.exe -B -X utf8 script/test-static-batch.py`，追加 `--real-hd` 可用本机模型实测五档，耗时较长。
+
 <details>
 <summary>可选工具 · 对比静态壁纸 AI 超分效果</summary>
 
@@ -497,6 +526,11 @@ mobile_phone_wallpaper/
 ├── Brand.md
 ├── README.md
 ├── Workflow.md
+├── preprocessing/       # 独立素材预处理
+│   ├── input/
+│   │   ├── static/      # 静态图片原件
+│   │   └── av/          # 视频、音频原件
+│   └── output/          # 已验收素材
 ├── prompts/
 │   ├── quality.md
 │   ├── wallpaper.md
@@ -505,6 +539,7 @@ mobile_phone_wallpaper/
 ├── script/
 │   ├── initialize-set.ps1
 │   ├── wallpaper-runtime.ps1
+│   ├── super-resolution/
 │   └── livp/
 ├── library/
 │   └── devices/
@@ -536,7 +571,8 @@ mobile_phone_wallpaper/
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 项目协作、目录命名、通用验收及文档维护规则 |
 | [Brand.md](Brand.md) | less 品牌定位、创作方向、小红书简介与关键词策略 |
-| [Workflow.md](Workflow.md) | 六阶段工作流、启动规则及人工确认规则 |
+| [Workflow.md](Workflow.md) | 壁纸六阶段工作流、启动规则及人工确认规则 |
+| [素材预处理](preprocessing/README.md) | 独立入口、[处理流程](preprocessing/Workflow.md)及[质量标准](preprocessing/quality.md) |
 | [prompts/quality.md](prompts/quality.md) | 商业级视觉质量标准与检查工具 |
 | [prompts/wallpaper.md](prompts/wallpaper.md) | 中文壁纸生成提示词模板 |
 | [prompts/motion.md](prompts/motion.md) | 实况动效创作与验收 |

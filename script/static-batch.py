@@ -29,6 +29,7 @@ def invoke(script, *args):
     result = subprocess.run([sys.executable, '-E', '-s', '-B', '-X', 'utf8', script, *map(str, args)],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8')
     require(result.returncode == 0, f'{script.name} {args[0]}\n{result.stdout.strip()}')
+    return result.stdout
 
 
 def field(brief, title):
@@ -72,24 +73,44 @@ def exports(group, plan, sizes):
             yield index, path, w, h, coordinates(item[1], 2, w, h), coordinates(item[2], 4, w, h), direct
 
 
-def export_one(group, folder, job):
+def export_one(group, folder, job, hd='auto'):
     index, path, w, h, points, regions, direct = job
     target, tier = SPECS[w, h]
     device = 'mac' if target.startswith('macbook') else 'ipad' if target.startswith('ipad') else 'phone'
     dest = folder/f'{index:02}-{target}-{tier}'
     candidate = dest/f'{path.stem}-{w}x{h}.png'
+    note = ''
+    checks = [v for box in regions for v in ('--black', *box)]
     if direct:
         dest.mkdir()
         with path.open('rb') as src, candidate.open('xb') as dst:
             shutil.copyfileobj(src, dst)
     else:
-        invoke(SCRIPT/'export-wallpaper.py', path, '--target', target, '--delivery', tier, '--output-dir', dest)
-    invoke(SCRIPT/'check-color.py', candidate, *(v for box in regions for v in ('--black', *box)))
+        log = invoke(SCRIPT/'export-wallpaper.py', path, '--target', target, '--delivery', tier,
+                     '--output-dir', dest, '--hd', hd, *(v for p in points for v in ('--point', *p)))
+        print(log.strip(), flush=True)
+        for report in dest.glob('*/run.json'):
+            info = json.loads(report.read_text('utf-8'))
+            note = '，AI 未完成，需复核'
+            if info['status'] == 'review-required':
+                ai = report.parent/'ai.png'
+                try:
+                    invoke(SCRIPT/'check-color.py', ai, *checks)
+                except ValueError as exc:
+                    print(exc)
+                    note = '，AI 色检失败，禁用该候选'
+                    info['status'] = 'failed-color'
+                    report.write_text(json.dumps(info, ensure_ascii=False, indent=2), 'utf-8')
+                else:
+                    with redirect_stdout(io.StringIO()):
+                        review(ai, ws.output(report.parent/'review', [ai], required=True), device, points)
+                    note = f"，另有 {info['model']} {info['native']}× 待对比"
+    invoke(SCRIPT/'check-color.py', candidate, *checks)
     with redirect_stdout(io.StringIO()):
         review(candidate, ws.output(dest/'review', [candidate], required=True), device, points)
     method = '原尺寸复制' if direct else 'Lanczos'
     print(f'| {target} {tier} | {path.relative_to(group).as_posix()} | '
-          f'{candidate.relative_to(group).as_posix()} | {w} × {h} | {method}，色检通过，待视觉验收 |')
+          f'{candidate.relative_to(group).as_posix()} | {w} × {h} | {method}，色检通过{note}，待视觉验收 |')
 
 
 def role(target):
@@ -189,7 +210,7 @@ def compose_all(group, folder, jobs):
         strip.save(previews/f'compare-{n:02}.png')
 
 
-def run(action, group, plan):
+def run(action, group, plan, hd='auto'):
     require('..' not in Path(group).parts, '作品组路径不能含上级跳转')
     group = ws.absolute(group)
     require(ws.group_for(group) == group, '须指定当前作品组根目录')
@@ -213,7 +234,7 @@ def run(action, group, plan):
     print(f'临时候选 {folder}，以下为记录草稿', flush=True)
     if action == 'export-set':
         for job in jobs:
-            export_one(group, folder, job)
+            export_one(group, folder, job, hd)
     else:
         compose_all(group, folder, jobs)
     print(f'{len(jobs)} 件待视觉验收')
@@ -225,8 +246,9 @@ if __name__ == '__main__':
     parser.add_argument('action', choices=['export-set', 'compose-set'])
     parser.add_argument('group', type=Path)
     parser.add_argument('plan', type=json.loads)
+    parser.add_argument('--hd', choices=['auto','off','required'], default='auto')
     args = parser.parse_args()
     try:
-        run(args.action, args.group, args.plan)
+        run(args.action, args.group, args.plan, args.hd)
     except (ValueError, OSError, KeyError) as exc:
         parser.error(str(exc))

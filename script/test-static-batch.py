@@ -1,8 +1,10 @@
 """Integration test with synthetic images outside the project sets directory."""
 from pathlib import Path
 import filecmp
+import json
 import runpy
 import tempfile
+import sys
 
 from PIL import Image, ImageDraw
 import workspace as ws
@@ -46,22 +48,33 @@ def test(root):
         image = Image.new('RGB', (w//4,h//4))
         ImageDraw.Draw(image).ellipse((w//16,h//8,w//5,h//5), fill='white')
         image.save(walls/name)
-        plan[target+'/'+tier] = [name, [[w//2,h//2]], [[0,0,10,10]]]
+        plan[target+'/'+tier] = [name, [[w//2,h//2],[w//4,round(h*.65)]], [[0,0,10,10]]]
     reject(lambda: run('export-set',group,[{}]), '逐项指定')
     for bad, message in [('ipad-landscape 原图.png','比例不符'), ('../记录.md','路径错误')]:
         reject(lambda: run('export-set',group,[dict(plan, **{'standard/8k':[bad, [], []]})]),message)
     assert not (group/'.tmp').exists()
-    folder = run('export-set', group, [plan])
+    real_hd = '--real-hd' in sys.argv
+    folder = run('export-set', group, [plan], hd='required' if real_hd else 'off')
     refs = root/'reference'
     products = []
     for w,h in sizes:
         target,tier = batch['SPECS'][w,h]
         src = walls/plan[target+'/'+tier][0]
-        invoke(SCRIPT/'export-wallpaper.py', src, '--target',target,'--delivery',tier,'--output-dir',refs)
+        invoke(SCRIPT/'export-wallpaper.py', src, '--target',target,'--delivery',tier,'--output-dir',refs,'--hd','off')
         name = f'{src.stem}-{w}x{h}.png'
         candidate = folder/f'01-{target}-{tier}'/name
         assert filecmp.cmp(candidate, refs/name, shallow=False)
         assert (candidate.parent/'review/detail-1.png').exists()
+        if real_hd:
+            reports = list(candidate.parent.glob('*/run.json'))
+            assert len(reports) == 1
+            info = json.loads(reports[0].read_text('utf-8'))
+            assert info['native'] == (2 if (w,h)==(4096,3072) else 4)
+            assert info['status'] == 'review-required'
+            assert (reports[0].parent/'review/detail-1.png').exists()
+            assert (reports[0].parent/'compare-1.png').exists()
+            with Image.open(reports[0].parent/'compare-2.png') as edge:
+                assert edge.getextrema()[0] == (0,255)
         product = walls/f'{target}_{tier}.png'
         product.write_bytes(candidate.read_bytes())
         products.append(product)

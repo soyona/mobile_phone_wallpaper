@@ -2,6 +2,7 @@
 
 import argparse
 import workspace
+import static_hd
 import json
 from pathlib import Path
 
@@ -17,6 +18,8 @@ def main():
     parser.add_argument("--delivery", choices=("4k", "8k", "2x", "dual"))
     parser.add_argument("--target", choices=SIZES, default="standard")
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--hd", choices=("auto", "off", "required"), default="auto")
+    parser.add_argument("--point", type=int, nargs=2, action="append")
     parser.add_argument("--overwrite", action="store_true", help="Replace existing candidate files")
     args = parser.parse_args()
 
@@ -41,6 +44,9 @@ def main():
             parser.error("Output would overwrite the original image.")
         if path.exists() and not args.overwrite:
             parser.error(f"Candidate exists: {path}. Use --overwrite to replace it.")
+    for _, (width, height) in outputs:
+        if any(not (0 <= x < width and 0 <= y < height) for x,y in args.point or []):
+            parser.error(f"Inspection point outside {width} x {height}.")
 
     with Image.open(args.source) as original:
         with ImageOps.exif_transpose(original) as source:
@@ -56,6 +62,7 @@ def main():
                     if saved.format != "PNG" or saved.size != size:
                         raise RuntimeError(f"Unexpected output format or dimensions: {path}")
                 print(f"{path} | {size[0]} x {size[1]} PNG")
+                static_hd.build(source, path, size, args.hd, args.point)
 
 
 if __name__ == "__main__":

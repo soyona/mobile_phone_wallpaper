@@ -1,4 +1,5 @@
 /inbox/
+/preprocessing/
 /sets/*/.tmp/
 /.runtime/
 __pycache__/
