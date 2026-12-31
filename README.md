@@ -24,15 +24,7 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 
 ## 快速开始
 
-**[素材预处理入口](preprocessing/README.md)**（可选）。静态图片放在 [static/](preprocessing/input/static/)，视频和音频放在 [av/](preprocessing/input/av/)。独立启动时无需壁纸编号。制作壁纸可直接指定已验收的预处理成品，或照常使用根目录 `inbox/` 中的原件。
-
-符合条件的 SDR 视频短片可使用[本地 AI 视频超分与对照工具](script/super-resolution/README.md)，验收后再决定是否采用。
-
-```text
-启动素材预处理工作流。
-素材：preprocessing/input/av/smoke.mp4
-使用片段：00:03–00:07
-```
+**[素材预处理入口](preprocessing/README.md)**（可选）。如需先评估素材、截取片段或进行 AI 视频超分，请按入口说明独立启动。
 
 **制作壁纸**。首次使用先完成[环境配置](#环境配置)。展开对应场景，复制指令并修改示例值，发送到项目会话。新作默认遵循 [less 品牌视觉规范](Brand.md#视觉与命名)，无需重复填写风格和配色。可选填「创作要求」，只写本组特有的想法或限制。
 
