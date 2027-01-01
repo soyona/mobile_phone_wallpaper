@@ -1,6 +1,8 @@
 """Validate one release before removing its disposable media. Never enumerate sets."""
 import argparse
 import errno
+import hashlib
+import stat
 import re
 import subprocess
 from pathlib import Path
@@ -103,6 +105,23 @@ def validate_uploads(group, release, area, products, suffix, verify_number, expe
         verify_number(group, quiet=True)
 
 
+def identity(path):
+    # Reading a report or its PNG may update atime on Windows. Never use it
+    # as a change signal. Keep nanosecond timestamps and file identity.
+    s = path.stat()
+    return (s.st_dev, s.st_ino, s.st_mode, s.st_nlink, s.st_size, s.st_mtime_ns,
+            s.st_ctime_ns, getattr(s, 'st_file_attributes', None))
+
+
+def fingerprint(path):
+    before = identity(path)
+    require(stat.S_ISREG(before[2]), f'不是普通文件 {path}')
+    with path.open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').digest()
+    require(identity(path) == before, f'读取期间文件变化 {path}')
+    return before, digest
+
+
 def inventory(root, disposable=None):
     files, directories = [], []
     def visit(folder):
@@ -111,9 +130,11 @@ def inventory(root, disposable=None):
             if entry.is_dir():
                 visit(entry)
             else:
+                info = fingerprint(entry)
                 require(entry.is_file() and (entry.suffix.lower() in MEDIA or
                         (disposable and disposable(entry))), f'未知文件，保留临时目录 {entry}')
-                files.append((entry, entry.stat()))
+                require(identity(entry) == info[0], f'核验期间文件变化 {entry}')
+                files.append((entry, info))
         directories.append(folder)
     ws.no_links(ws.ROOT, root)
     if root.exists():
@@ -133,7 +154,7 @@ def finalize_release(group, kind, validate, *, disposable=None):
     require(files == before[0] and (directories == before[1] or not before[1] and directories == [root]),
             '核验期间临时目录有变化，请重试')
     for path, info in files:
-        require(ws.no_links(ws.ROOT, path).stat() == info, f'临时文件发生变化 {path}')
+        require(fingerprint(ws.no_links(ws.ROOT, path)) == info, f'临时文件发生变化 {path}')
         path.unlink()
     for folder in directories:
         ws.no_links(ws.ROOT, folder).rmdir()
@@ -144,7 +165,7 @@ def finalize_release(group, kind, validate, *, disposable=None):
         except OSError as exc:
             if exc.errno != errno.ENOTEMPTY:
                 raise
-    print(f'{number} {kind} 归档通过，清理 {len(files)} 个文件，{sum(i.st_size for _,i in files)/1048576:.1f} MiB')
+    print(f'{number} {kind} 归档通过，清理 {len(files)} 个文件，{sum(i[0][4] for _,i in files)/1048576:.1f} MiB')
 
 
 def run_cli(finalize, *, legacy=False):

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('install','check','export','export-set','render-static','check-color','compose','compose-set','review','verify-number','finalize','record-publication')]
+    [ValidateSet('install','check','export','adapt-set','export-set','render-static','check-color','compose','compose-set','review','verify-number','finalize','record-publication')]
     [string]$Action = 'check'
 )
 
@@ -40,6 +40,7 @@ if ($Action -in 'install','check') {
 }
 
 $entry = switch ($Action) {
+    'adapt-set' { Join-Path $scriptRoot 'static-batch.py' }
     'export-set' { Join-Path $scriptRoot 'static-batch.py' }
     'compose-set' { Join-Path $scriptRoot 'static-batch.py' }
     'finalize' { Join-Path $PSScriptRoot 'finalize.py' }
@@ -50,15 +51,13 @@ $entry = switch ($Action) {
     'export' { Join-Path $scriptRoot 'export-wallpaper.py' }
     'compose' { Join-Path $project 'library/devices/Generic/Studio-01/source/compose-publication.py' }
 }
-if ($Action -in 'export-set','compose-set') {
+if ($Action -in 'adapt-set','export-set','compose-set') {
     # Keep the JSON argument intact and stream each completed job during long batches.
     if ($PSVersionTable.PSVersion -ge [version]'7.3') {
         $PSNativeCommandArgumentPassing = 'Standard'
     }
     & $python -u -E -s -B -X utf8 $entry $Action.ToLowerInvariant() @args
     exit $LASTEXITCODE
-} elseif ($Action -notin 'verify-number','finalize') {
-    Write-Output "Runtime: $script:probeOutput"
 }
 & $python -E -s -B -X utf8 $entry @args
 exit $LASTEXITCODE

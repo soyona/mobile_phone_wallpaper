@@ -14,7 +14,8 @@ from PIL import Image
 import workspace as ws
 from release_archive import archive, require, rows, section
 import numpy as np
-from review import review
+from review import review, sheet
+from static_views import adapt_all, adapt_jobs, compare_points, prepare, device_for, publication_risks
 from work_number import read_set, SIZE
 
 SCRIPT = Path(__file__).resolve().parent
@@ -29,7 +30,10 @@ CLOCK = 'solid,0.55,font=classic'
 def invoke(script, *args):
     result = subprocess.run([sys.executable, '-E', '-s', '-B', '-X', 'utf8', script, *map(str, args)],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8')
-    require(result.returncode == 0, f'{script.name} {args[0]}\n{result.stdout.strip()}')
+    if result.returncode:
+        lines = list(dict.fromkeys(line.strip() for line in result.stdout.splitlines() if line.strip()))
+        message = '\n'.join(lines[-3:])[-800:]
+        raise ValueError(f'{script.name} {Path(args[0]).name}: {message}')
     return result.stdout
 
 
@@ -63,7 +67,9 @@ def exports(group, plan, sizes):
                 f'作品 {index} 需逐项指定 {list(keys)}')
         for key, (w, h) in keys.items():
             item = work[key]
-            require(isinstance(item, list) and len(item) == 3, f'{key} 需原图、检查点和黑区')
+            require(isinstance(item, list) and len(item) in (3,4), f'{key} 需原图、检查点和黑区')
+            options = item[3] if len(item)==4 else {}
+            require(isinstance(options,dict), '预处理选项须为对象')
             path = source(group, item[0])
             with Image.open(path) as image:
                 require(image.mode == 'RGB' and 'transparency' not in image.info
@@ -71,24 +77,7 @@ def exports(group, plan, sizes):
                         f'{path} 非正向单帧不透明 RGB，请走单件流程')
                 require(image.width*h == image.height*w, f'{path} 与 {key} 比例不符，请核对裁切')
                 direct = image.size == (w,h) and image.format == 'PNG'
-            yield index, path, w, h, coordinates(item[1], 2, w, h), coordinates(item[2], 4, w, h), direct
-
-
-def sheet(folder, points, size):
-    # One unscaled risk crop plus composition, UI footprint and actual thumbnail.
-    with Image.new('RGB', (1152, 576), '#262626') as canvas:
-        for name, x, y, width, height in [
-            ('full',0,0,552,576), ('zones',560,0,320,368),
-            ('thumb',560,376,320,192), ('detail-1',888,156,264,264)]:
-            with Image.open(folder/f'{name}.png') as part:
-                if name == 'detail-1':
-                    a,b = [max(0,min(p-132,d-264))-max(0,min(p-256,d-512))
-                           for p,d in zip(points[0],size)]
-                    part = part.crop((a,b,a+264,b+264))
-                else:
-                    part.thumbnail((width,height), Image.Resampling.LANCZOS)
-                canvas.paste(part,(x+(width-part.width)//2,y+(height-part.height)//2))
-        canvas.save(folder/'sheet.png')
+            yield index, path, w, h, coordinates(item[1], 2, w, h), coordinates(item[2], 4, w, h), direct, options
 
 
 def seam_checks(base, ai, source_size):
@@ -126,12 +115,20 @@ def seam_checks(base, ai, source_size):
     return ' '.join(summary)
 
 
-def export_one(group, folder, job, hd='auto', reviewed=False):
-    index, path, w, h, points, regions, direct = job
+def export_one(group, folder, job, hd='auto', reviewed=False, master=None):
+    index, path, w, h, points, regions, direct, options = job
+    original_path = path
     target, tier = SPECS[w, h]
-    device = 'mac' if target.startswith('macbook') else 'ipad' if target.startswith('ipad') else 'phone'
+    device = device_for(target)
     dest = folder/f'{index:02}-{target}-{tier}'
     candidate = dest/f'{path.stem}-{w}x{h}.png'
+    ai_choice = None
+    if options:
+        path = prepare(path, folder/'prepared'/dest.name/(path.stem+'.png'),options)
+        with Image.open(path) as normalized:
+            direct = normalized.size == (w,h)
+            original_points = [(int(x*normalized.width/w),int(y*normalized.height/h)) for x,y in points]
+        compare_points([original_path,path],original_points,path.parent/'before-after.png')
     note = ''
     checks = [v for box in regions for v in ('--black', *box)]
     if direct:
@@ -146,7 +143,7 @@ def export_one(group, folder, job, hd='auto', reviewed=False):
             if reviewed and hd != 'off':
                 hd = 'required'
         log = invoke(SCRIPT/'export-wallpaper.py', path, '--target', target, '--delivery', tier,
-                     '--output-dir', dest, '--hd', hd, *(v for p in points for v in ('--point', *p)))
+                     '--output-dir', dest, '--hd', 'off' if master else hd, *(v for p in points for v in ('--point', *p)))
         note = '，' + next(line for line in log.splitlines() if line.startswith('HD ')).replace(' | ', ' ')
         for report in dest.glob('*/run.json'):
             info = json.loads(report.read_text('utf-8'))
@@ -165,15 +162,33 @@ def export_one(group, folder, job, hd='auto', reviewed=False):
                 else:
                     with redirect_stdout(io.StringIO()):
                         review(ai, ws.output(report.parent/'review', [ai], required=True), device, points)
+                    ai_choice = ai
+                    compare_points([candidate,ai],points,dest/'points.png')
                     sheet(report.parent/'review', points, (w,h))
                     note += f"，{info['model']} {info['native']}× 待对比 " + seam_checks(candidate,ai,info['source_size'])
     invoke(SCRIPT/'check-color.py', candidate, *checks)
     with redirect_stdout(io.StringIO()):
         review(candidate, ws.output(dest/'review', [candidate], required=True), device, points)
     sheet(dest/'review', points, (w,h))
-    method = '原尺寸复制' if direct else 'Lanczos'
-    print(f'| {target} {tier} | {path.relative_to(group).as_posix()} | '
+    if master and not direct:
+        shared = dest/'shared.png'
+        with Image.open(master) as hi:
+            hi.resize((w,h),Image.Resampling.LANCZOS).save(shared,icc_profile=hi.info.get('icc_profile'))
+        try:
+            invoke(SCRIPT/'check-color.py',shared,*checks)
+        except ValueError as exc:
+            shared.unlink()
+            note += f'，母版降采样未通过色检 {exc}'
+        else:
+            with redirect_stdout(io.StringIO()):
+                review(shared,dest/'shared-review',device,points)
+            sheet(dest/'shared-review', points, (w,h))
+            compare_points([candidate,shared],points,dest/'points.png')
+            note += '，shared.png 为同源8K AI候选降采样，须两档分别验收'
+    method = ('灰阶校正后' if options else '') + ('原尺寸复制' if direct else 'Lanczos')
+    print(f'| {target} {tier} | {original_path.relative_to(group).as_posix()} | '
           f'{candidate.relative_to(group).as_posix()} | {w} × {h} | {method}，基准色检通过{note}，待视觉验收 |', flush=True)
+    return ai_choice
 
 
 def role(target):
@@ -250,6 +265,7 @@ def compose_all(group, folder, jobs):
                '--background', BACKGROUND, '--screen-mode', mode, *options, '--output', path)
         with Image.open(path) as image:
             require(image.size == SIZE and image.format == 'PNG', f'画布不符 {name}')
+            publication_risks(image,view,previews/f'risk-{i+1:02}.png')
             thumb = image.resize((360, 480), Image.Resampling.LANCZOS)
             thumb.save(previews/name)
             overview.paste(thumb, (360*(i%3), 480*(i//3)))
@@ -278,7 +294,7 @@ def compose_all(group, folder, jobs):
         compact.save(previews/f'strip-{n:02}.png')
 
 
-def run(action, group, plan, hd='auto', reviewed=False):
+def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False):
     require('..' not in Path(group).parts, '作品组路径不能含上级跳转')
     group = ws.absolute(group)
     require(ws.group_for(group) == group, '须指定当前作品组根目录')
@@ -291,7 +307,9 @@ def run(action, group, plan, hd='auto', reviewed=False):
             '按作品数量给出数组，主作品排第一')
     require(sizes and len(set(sizes)) == len(sizes) and all(s in SPECS for s in sizes)
             and field(brief, '壁纸成品') == f'{len(plan)*len(sizes)} 张 PNG', '静态规格不完整')
-    if action == 'export-set':
+    if action == 'adapt-set':
+        jobs = list(adapt_jobs(group,plan,sizes,SPECS,source))
+    elif action == 'export-set':
         jobs = list(exports(group, plan, sizes))
     else:
         require(field(brief, '发布平台') == '小红书', '仅支持小红书固定方案')
@@ -301,9 +319,19 @@ def run(action, group, plan, hd='auto', reviewed=False):
     root.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix=action+'-', dir=root))
     print(f'临时候选 {folder}，以下为记录草稿', flush=True)
-    if action == 'export-set':
+    if action == 'adapt-set':
+        adapt_all(folder,jobs)
+    elif action == 'export-set':
+        masters = {}
+        if share_ipad:
+            jobs.sort(key=lambda j: SPECS[j[2:4]] == ('ipad-landscape','4k'))
         for job in jobs:
-            export_one(group, folder, job, hd, reviewed)
+            key = job[0],job[1],json.dumps(job[-1],sort_keys=True)
+            kind = SPECS[job[2:4]]
+            master = masters.get(key) if kind == ('ipad-landscape','4k') else None
+            ai = export_one(group,folder,job,hd,reviewed,master)
+            if share_ipad and kind == ('ipad-landscape','8k') and ai:
+                masters[key] = ai
     else:
         compose_all(group, folder, jobs)
     print(f'{len(jobs)} 件待视觉验收')
@@ -312,17 +340,18 @@ def run(action, group, plan, hd='auto', reviewed=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['export-set', 'compose-set'])
+    parser.add_argument('action', choices=['adapt-set','export-set', 'compose-set'])
     parser.add_argument('group', type=Path)
     parser.add_argument('plan', type=json.loads)
     parser.add_argument('--hd', choices=['auto','off','required'], default='auto')
     parser.add_argument('--source-reviewed', action='store_true', help='Require comparison above 4x after source review')
+    parser.add_argument('--share-ipad',action='store_true')
     args = parser.parse_args()
-    if args.action == 'compose-set' and (args.source_reviewed or args.hd != 'auto'):
+    if args.action != 'export-set' and (args.share_ipad or args.source_reviewed or args.hd != 'auto'):
         parser.error('HD options require export-set')
     if args.source_reviewed and args.hd == 'off':
         parser.error('--source-reviewed conflicts with --hd off')
     try:
-        run(args.action, args.group, args.plan, args.hd, args.source_reviewed)
+        run(args.action, args.group, args.plan, args.hd, args.source_reviewed, args.share_ipad)
     except (ValueError, OSError, KeyError) as exc:
         parser.error(str(exc))

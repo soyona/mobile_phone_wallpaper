@@ -13,6 +13,10 @@ $lockName = $lockPath
 $probe = Join-Path $scriptRoot 'wallpaper-runtime-check.py'
 $installation = Join-Path $runtime 'python'
 $python = Join-Path $installation 'python.exe'
+if ($Action -eq 'register-publish') {
+    & $python -I -B -X utf8 (Join-Path $PSScriptRoot 'register_publish.py') @args
+    exit $LASTEXITCODE
+}
 $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json
 $archive = Join-Path $runtime 'python-win-x64.tar.gz'
 $checksum = "$archive.sha256"
@@ -29,7 +33,6 @@ if ($Action -eq 'install') {
 $entry = switch ($Action) {
     'check' { Join-Path $PSScriptRoot 'check.py' }
     'live' { Join-Path $scriptRoot 'motion/live.py' }
-    'register-publish' { Join-Path $PSScriptRoot 'register_publish.py' }
     'finalize' { Join-Path $PSScriptRoot 'finalize.py' }
     'verify-number' { Join-Path $PSScriptRoot 'verify_number.py' }
     'review' { Join-Path $scriptRoot 'review.py' }

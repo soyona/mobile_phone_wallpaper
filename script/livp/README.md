@@ -92,7 +92,7 @@ $out = 'sets/live/2026-12-20_弦影_L1220a/.tmp/live/check-live'
 
 ### 实际发布登记
 
-用户明确已经发布后用 `./script/live/runtime.ps1 register-publish $group --date $actualDate --link $url`。组路径须对应唯一的小红书实况记录且发布准备已完成。日期采用实际发布日 `YYYY-MM-DD`。未知参数可省略，空缺标待补充，已有值保留。冲突时不写入。仅更新该块的状态、日期和链接，不发布、不核验媒体、不清理。当前进度按工作流另行核对。
+用户确认“已发布”后运行 `./script/live/runtime.ps1 register-publish $group`。指定组须有唯一的小红书实况记录且发布准备已完成。可选 `--date "2027-01-01 19:30"` 和 `--link $url`。同步组内发布信息和根目录总表，时间、补录及修正规则见[统一发布记录](../../README.md#统一发布记录)。核对当前进度并保留领取闭环信息。登记不上传、不检查媒体、不清理。
 
 ### 预览与封装验证
 
