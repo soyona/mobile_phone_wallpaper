@@ -1,0 +1,44 @@
+{
+  "defaults": {
+    "lockSize": "856x1852",
+    "playback": "compat9"
+  },
+  "videoSizes": [
+    "856x1852",
+    "886x1920"
+  ],
+  "coordinateSize": "856x1852",
+  "stillSize": "2140x4630",
+  "timeline": {
+    "sourceFps": 60,
+    "frameCount": 159,
+    "markerFrame": 85
+  },
+  "template": {
+    "timeScale": 600,
+    "durationTicks": 1586,
+    "markerTicks": 852,
+    "infoSamples": 71,
+    "infoBytes": 144
+  },
+  "stabilizeRange": [
+    76,
+    112
+  ],
+  "encoding": {
+    "pixelFormat": "yuv420p",
+    "preset": "fast",
+    "crf": 16,
+    "keyInterval": 30,
+    "bFrames": 0,
+    "pools": 4
+  },
+  "quality": {
+    "maxError": 3,
+    "riskRatios": [
+      0.05,
+      0.1,
+      0.2
+    ]
+  }
+}

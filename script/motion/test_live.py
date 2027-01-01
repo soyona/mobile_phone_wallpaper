@@ -15,6 +15,42 @@ from timeline import action_filter, action_indices
 
 
 class PlaybackTests(unittest.TestCase):
+    def test_motion_styles(self):
+        from lock_settings import output_size, validate, SETTINGS, PROFILES
+        for name,n in [('calm',86),('natural',86),('power',50),('fast',36),('burst',24)]:
+            start = window(name).start
+            self.assertEqual(output_size(name),(180,1800))
+            picked = action_indices(240,None,start,name)
+            self.assertEqual((len(picked),picked[-1]),(n,239))
+            self.assertEqual(picked,sorted(set(picked)))
+            self.assertEqual(picked[0],103 if name=='calm' else 0)
+            self.assertEqual(action_indices(n,None,start,name),list(range(n)))
+            explicit = list(range(10,10+n))
+            self.assertEqual(action_indices(240,{'frames':explicit},start,name),explicit)
+            chosen = action_indices(240,{'start':0.5,'end':3},start,name)
+            self.assertEqual((chosen[0],chosen[-1]),(30,180))
+            with self.assertRaises(ValueError):
+                action_indices(n-1,None,start,name)
+        burst = action_indices(240,None,window('burst').start,'burst')
+        self.assertGreater(burst[20]-burst[14],burst[6]-burst[0])
+        for bad in ({'curve':[[0,0],[.4,.8],[.5,.6],[1,1]]},{'timelineFrom':'burst'},
+                    {'sourceStart':1}):
+            profiles = dict(PROFILES,burst={**PROFILES['burst'],**bad})
+            with self.assertRaises(ValueError):
+                validate(SETTINGS,profiles)
+
+    def test_rise86_timeline(self):
+        from lock_settings import boundaries, output_size
+        self.assertEqual(output_size('flow50'), (159, 1586))
+        self.assertEqual(output_size('rise86'), (180, 1800))
+        edges = boundaries(*output_size('rise86'))
+        self.assertEqual(edges[:86], boundaries()[:86])
+        self.assertEqual((len(edges), edges[85], edges[-1]), (181, 852, 1800))
+        report = live.describe('rise86')
+        self.assertEqual(report['count'], 86)
+        self.assertEqual(report['timing']['tailFrames'], 94)
+        self.assertIsNone(report['timing']['wakeSeconds'])
+
     def test_profiles_and_estimates(self):
         self.assertEqual(list(window('compat9')), list(range(77,86)))
         span = window('wake14')

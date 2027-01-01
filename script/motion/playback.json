@@ -1,10 +1,12 @@
 {
   "compat9": {
     "start": 77,
+    "status": "默认兼容编排，具体作品须实测",
     "description": "旧配置默认编排。沿用既有九帧取样，不代表设备只播放九帧。"
   },
   "wake14": {
     "start": 72,
+    "status": "有单机亮屏记录，不代表实际可见帧数",
     "description": "B1218 单机实测窗口，仅作编排参考，无法推断中间是否跳帧或实际播放时长。",
     "device": "iPhone 12 Pro Max",
     "system": "iOS 26.5.2",
@@ -13,5 +15,56 @@
       {"test": "A2", "marker": 97, "first": 84, "last": 97, "lowPower": null, "result": "未见月亮，仅供对照"},
       {"test": "云蚀三倍自转", "marker": 85, "lowPower": false, "result": "14 帧预排，真机验收通过"}
     ]
+  },
+  "calm": {
+    "start": 0,
+    "timelineFrom": "rise86",
+    "sourceStart": 0.43,
+    "curve": [[0, 0], [0.75, 0.78], [1, 1]],
+    "status": "自动取帧预设，真机效果逐件确认",
+    "description": "舒缓｜取母版后段，轻缓收束。"
+  },
+  "natural": {
+    "start": 0,
+    "timelineFrom": "rise86",
+    "sourceStart": 0,
+    "curve": [[0, 0], [1, 1]],
+    "status": "自动取帧预设，真机效果逐件确认",
+    "description": "自然｜保留完整过程，均匀取帧。"
+  },
+  "power": {
+    "start": 36,
+    "timelineFrom": "rise86",
+    "sourceStart": 0,
+    "curve": [[0, 0], [0.286, 0.188], [0.592, 0.502], [0.898, 0.941], [0.96, 0.987], [1, 1]],
+    "status": "自动取帧预设，真机效果逐件确认",
+    "description": "流畅、有力量｜渐进加速，末段减速。"
+  },
+  "fast": {
+    "start": 50,
+    "timelineFrom": "rise86",
+    "sourceStart": 0,
+    "curve": [[0, 0], [0.2, 0.16], [0.86, 0.91], [1, 1]],
+    "status": "自动取帧预设，真机效果逐件确认",
+    "description": "强烈、快速｜快速展开，短暂收束。"
+  },
+  "burst": {
+    "start": 62,
+    "timelineFrom": "rise86",
+    "sourceStart": 0,
+    "curve": [[0, 0], [0.35, 0.14], [0.57, 0.32], [0.87, 0.94], [1, 1]],
+    "status": "自动取帧预设，真机效果逐件确认",
+    "description": "爆发感｜短暂蓄势，集中释放。"
+  },
+  "rise86": {
+    "start": 0,
+    "extension": {"frameCount": 180, "durationTicks": 1800},
+    "status": "实际亮屏已验证",
+    "description": "《烟升》C，886x1920，手选 86 张。舒缓流畅、定格自然，无突然缩放或闪烁。相对 A 无明显延长，实际可见范围未知。"
+  },
+  "flow50": {
+    "start": 36,
+    "status": "实际亮屏已验证",
+    "description": "《烟升》A，886x1920，手选 50 张。亮屏正常，较 B 舒缓，实际可见范围未知。"
   }
 }

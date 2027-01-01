@@ -1,15 +1,13 @@
 """Lock-window planning and endpoint checks, independent of promotional timing."""
-import json
 import math
 import subprocess
-from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFilter, ImageStat
 from livp import require
-from timeline import FF, GRID, LOCK_MARKER, action_indices, grid_count
+from lock_settings import DEFAULT_PLAYBACK, COORD_SIZE, LOCK_MARKER, PROFILES, QUALITY, timing
+from timeline import FF, GRID, action_indices, grid_count
 
-PROFILES = json.loads(Path(__file__).with_name('playback.json').read_text(encoding='utf-8'))
-SIZE = (856, 1852)
+SIZE = COORD_SIZE  # Stable input coordinates for protection boxes.
 
 
 def window(name):
@@ -21,7 +19,7 @@ def window(name):
 
 def describe(name):
     span = window(name)
-    return dict(playback=name, count=len(span), marker=LOCK_MARKER, **PROFILES[name])
+    return dict(playback=name, count=len(span), marker=LOCK_MARKER, timing=timing(span.start, name), **PROFILES[name])
 
 
 def finite(x):
@@ -52,9 +50,10 @@ def estimate(plan, span):
         require(finite(distance) and distance >= 0, 'Expected non-negative path length')
     mean = distance / (len(span)-1)
     ratio = result.get('maxStep', mean) / size
+    low, preferred, warning = QUALITY['riskRatios']
     result.update(distance=distance, meanStep=mean, meanRatio=mean/size, riskRatio=ratio,
-                  advisory=('低' if ratio <= .05 else '优先考虑' if ratio <= .10 else
-                            '留意跳动' if ratio <= .20 else '高速跳动风险较高'))
+                  advisory=('低' if ratio <= low else '优先考虑' if ratio <= preferred else
+                            '留意跳动' if ratio <= warning else '高速跳动风险较高'))
     return result
 
 
@@ -64,7 +63,7 @@ def regions(settings):
     for box in settings.values():
         require(isinstance(box, list) and len(box) == 4 and all(type(x) is int for x in box)
                 and 0 <= box[0] < box[2] <= SIZE[0] and 0 <= box[1] < box[3] <= SIZE[1],
-                'Expected [left,top,right,bottom] within 856 x 1852')
+                f'Expected [left,top,right,bottom] within {SIZE}')
     return settings
 
 
@@ -85,21 +84,21 @@ def check_endpoint(frame, still, boxes):
         a,b = frame.crop(box), still.crop(box)
         errors[name] = {'raw': error(a,b), 'structure': structure_error(a,b)}
         limits.append(errors[name]['structure'])
-    require(max(limits) < 3, f'Endpoint mismatch: {errors}')
+    require(max(limits) < QUALITY['maxError'], f'Endpoint mismatch: {errors}')
     return errors
 
 
-def read_frames(source, indices):
+def read_frames(source, indices, size=SIZE):
     # One decode pass; do not retain the entire full-resolution movie.
     select = '+'.join(rf'eq(n\,{i})' for i in indices)
-    vf = f'{GRID},select={select},scale=856:1852:force_original_aspect_ratio=increase,crop=856:1852'
+    vf = f'{GRID},select={select},scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]}'
     cmd = FF + ['-protocol_whitelist','file,pipe','-i',str(source.resolve()),'-map','0:v:0',
                 '-vf',vf,'-fps_mode','passthrough','-pix_fmt','rgb24','-f','rawvideo','-']
     data = subprocess.check_output(cmd)
-    stride = SIZE[0] * SIZE[1] * 3
+    stride = size[0] * size[1] * 3
     require(len(data) == stride*len(indices), 'Missing selected frames')
     for i in range(len(indices)):
-        yield Image.frombytes('RGB', SIZE, data[i*stride:(i+1)*stride])
+        yield Image.frombytes('RGB', size, data[i*stride:(i+1)*stride])
 
 
 def inspect_motion(frames, still, boxes):
@@ -124,23 +123,23 @@ def inspect_motion(frames, still, boxes):
               'lastChanges': changes[-3:], 'peakChange': max(changes, default=0)}
     if 'fixed' in boxes:
         result['fixedPeak'] = fixed
-        require(fixed < 3, f'Fixed region changed: {fixed}')
+        require(fixed < QUALITY['maxError'], f'Fixed region changed: {fixed}')
     return result
 
 
-def preflight(master, still, preset, action, span, boxes):
+def preflight(master, still, preset, action, span, boxes, size=SIZE, playback=DEFAULT_PLAYBACK):
     with Image.open(still) as photo:
-        target = photo.resize(SIZE)
+        target = photo.resize(size)
     count = grid_count(master)
     require(count > 0, 'Empty master')
     if preset:
         indices = list(span)
         source = preset
     else:
-        indices = action_indices(count, action, span.start)
+        indices = action_indices(count, action, span.start, playback)
         source = master
     # The master is independently checked even if the lock uses a hand-arranged clip.
-    master_end = next(read_frames(master, [count-1]))
+    master_end = next(read_frames(master, [count-1], size))
     return {'masterCount': count, 'masterEnd': check_endpoint(master_end, target, boxes),
             'lockSource': str(source), 'sourceFrames': indices,
-            'lock': inspect_motion(read_frames(source, indices), target, boxes)}
+            'lock': inspect_motion(read_frames(source, indices, size), target, boxes)}

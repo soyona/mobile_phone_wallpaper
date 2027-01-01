@@ -7,31 +7,32 @@ from pathlib import Path
 
 from livp import get, inspect, number, package, read, tracks
 from render import cover, require
+from lock_settings import DEFAULT_LOCK_SIZE, MARKER_TICKS, STILL_SIZE, QUALITY
 from timeline import FF, build
 import pillow_heif
 from PIL import Image, ImageChops, ImageStat
 
 
-def with_master(source,path,*,key=False):
+def with_master(source,path,*,key=False,compact_size=DEFAULT_LOCK_SIZE):
     with Image.open(path,formats=['PNG']) as im:
-        require(im.size==(2140,4630) and im.mode=='RGB' and not im.is_animated
-                and 'transparency' not in im.info,'Expected an opaque 2140 x 4630 RGB PNG')
+        require(im.size==STILL_SIZE and im.mode=='RGB' and not im.is_animated
+                and 'transparency' not in im.info,f'Expected an opaque {STILL_SIZE} RGB PNG')
         if source.suffix.lower()=='.livp':
             raw=source.read_bytes()
         else:
-            raw=build(source,compact=True,dense=key,retime=key)
-        return larger_still(raw,im)
+            raw=build(source,compact=True,dense=key,retime=key,compact_size=compact_size)
+        return larger_still(raw,im,compact_size=compact_size)
 
 
-def larger_still(raw,master=None):
+def larger_still(raw,master=None,*,compact_size=DEFAULT_LOCK_SIZE):
     pillow_heif.register_heif_opener()
     (pi, photo), (vi, movie) = read(raw)
     original = Image.open(io.BytesIO(photo))
     old = original.getexif().get_ifd(34665)[37500][32:-1]
-    require(original.size == (856,1852) and len(old)==36 and movie.count(old)==1,
+    require(original.size == compact_size and len(old)==36 and movie.count(old)==1,
             'Expected the M pair')
     marker = number(get(tracks(movie)[-1],b'edts elst'),16)
-    require(marker==852, 'Unexpected marker')
+    require(marker==MARKER_TICKS, 'Unexpected marker')
     uid = str(uuid.uuid4()).upper().encode()
     if master is None:
         with tempfile.TemporaryDirectory() as folder:
@@ -41,7 +42,7 @@ def larger_still(raw,master=None):
                 '-vf',r'select=eq(n\,39),scale=2778:1284:flags=lanczos',
                 '-frames:v','1','-f','image2pipe','-c:v','png','-'])
     else:
-        require(master.size==(2140,4630),'Expected 2140 x 4630 master')
+        require(master.size==STILL_SIZE,f'Expected {STILL_SIZE} master')
         buf=io.BytesIO()
         master.transpose(Image.Transpose.ROTATE_90).save(buf,format='PNG')
         png=buf.getvalue()
@@ -53,7 +54,7 @@ def larger_still(raw,master=None):
     require(check.getexif().get_ifd(34665)[37500][32:-1]==uid,'Invalid still ID')
     error = ImageStat.Stat(ImageChops.difference(original,check.resize(original.size))).mean
     print('Mean RGB error at M size:',error)
-    require(max(error)<3,'Cover alignment failed')
+    require(max(error)<QUALITY['maxError'],'Cover alignment failed')
     name = 'LIVE_'+uid[:8].decode()+'.HEIC'
     pi.filename,vi.filename = name+'.heic',name+'.mov'
     out = package([(pi,still),(vi,movie.replace(old,uid))])
