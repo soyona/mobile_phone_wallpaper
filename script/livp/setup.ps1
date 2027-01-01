@@ -2,8 +2,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path "$PSScriptRoot/../.."
 $runtime = Join-Path $root '.runtime/livp'
-$python = Join-Path $root '.runtime/python/python.exe'
-if (!(Test-Path $python)) { throw 'Run script/wallpaper-runtime.ps1 install first.' }
+$python = Join-Path $root '.runtime/live/python/python.exe'
+if (!(Test-Path $python)) { throw 'Run script/live/runtime.ps1 install first.' }
 New-Item -ItemType Directory -Force $runtime | Out-Null
 foreach ($spec in @('pillow-heif/1.1.1','imageio-ffmpeg/0.6.0')) {
     $pkg = Invoke-RestMethod "https://pypi.org/pypi/$spec/json"

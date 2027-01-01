@@ -30,7 +30,7 @@ class NumberTests(unittest.TestCase):
 
     def test_pixels(self):
         for number, color in [('A1227', '#d4d4d4'), ('M1227', 'white'), ('W1227', 'black'),
-                              ('A1111', '#323232'), ('B0630', '#c4c6cb')]:
+                              ('A1111', '#323232'), ('B0630', '#c4c6cb'), ('S1227a', 'white'), ('L1227a', 'black')]:
             base = Image.new('RGB', wn.SIZE, color)
             image = base.copy()
             wn.draw(image, number)
@@ -55,6 +55,12 @@ class NumberTests(unittest.TestCase):
             checks['check_copy'](text, 'A1227')
         fields = ['标题', '作品 A1227', 'A1227｜商品', '介绍']
         check(fields*2)
+        for number in ('S1227a', 'L1227a'):
+            updated = [block.replace('A1227', number) for block in fields]
+            copy = ''.join('```text\n'+value+'\n```\n' for value in updated)
+            checks['check_copy'](copy, number)
+            with self.assertRaises(ValueError):
+                checks['check_copy'](copy.replace(number, number[:-1]+'b'), number)
         with self.assertRaises(ValueError):
             check(fields[:2]+['商品｜A1227', '介绍'])
         for i, wrong in enumerate(['A1227', 'B1227', 'A1227', '介绍 A1227']):

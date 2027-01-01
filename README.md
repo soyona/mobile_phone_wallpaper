@@ -1,8 +1,8 @@
-﻿# 手机壁纸创作与发布
+# 手机壁纸创作与发布
 
-less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰阶呈现多样的留白与光影。生成提示词按[品牌方向](Brand.md#视觉与命名)写明黑白灰阶与构图要求。
+less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰阶呈现多样的留白与光影。生成提示词按[品牌方向](workflows/common/Brand.md#视觉与命名)写明黑白灰阶与构图要求。
 
-从参考素材或一句创作意向开始，制作壁纸、设备样机宣传图和小红书发布文案。每次选择一种交付类型，同一作品组可以分别制作和发布静态版与实况版。
+从参考素材或一句创作意向开始，制作壁纸、设备样机宣传图和小红书发布文案。静态创作与实况制作各自启动、建组、验收和归档。
 
 **[快速开始](#快速开始) · [交付内容](#交付内容) · [制作流程](#制作流程) · [样机展示](#样机展示) · [环境配置](#环境配置) · [项目结构](#项目结构) · [文档导航](#文档导航)**
 
@@ -18,7 +18,7 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 - **原创设计**。从参考图或意向提炼主题，支持系列创作、独立构图与多设备适配。
 - **[静态高清处理](#静态高清处理)**。支持目标尺寸程序化绘制、按需调用 Blender Cycles，以及单件和批量导出的 AI 超分与 Lanczos 原像素对照。
 - **实况制作**。设计亮屏动作、预览母版并封装 LIVP，也支持[手动取帧、替换高清封面和检测文件](script/livp/README.md)。
-- **宣传与发布准备**。使用已验收的样机合成展示图。静态和实况宣传图自动使用锁屏日期署名或按固定配置添加[微型版权水印](prompts/cover.md#宣传图水印)，小红书样机右下角自动显示[作品编号](prompts/cover.md#作品编号)，付费成品保持纯净。整理上传顺序、标题、文案和来源记录。
+- **宣传与发布准备**。使用已验收的样机合成展示图。静态和实况宣传图自动使用锁屏日期署名或按固定配置添加[微型版权水印](workflows/static/cover.md#宣传图水印)，小红书样机右下角自动显示[作品编号](workflows/static/cover.md#作品编号)，付费成品保持纯净。整理上传顺序、标题、文案和来源记录。
 
 <a name="1-快速开始"></a>
 
@@ -26,46 +26,27 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 
 **[素材预处理入口](preprocessing/README.md)**（可选）。默认追求商业级、旗舰级视觉品质，可评估、增强、重构或独立创作。P01 至 P05 逐阶段确认，按实际效果验收。
 
-**制作壁纸**。首次使用先完成[环境配置](#环境配置)。展开对应场景，复制指令并修改示例值，发送到项目会话。新作默认遵循 [less 品牌视觉规范](Brand.md#视觉与命名)，无需重复填写风格和配色。可选填「创作要求」，只写本组特有的想法或限制。
+**制作壁纸**。首次使用先完成[环境配置](#环境配置)。展开对应场景，复制指令并修改示例值，发送到项目会话。新作默认遵循 [less 品牌视觉规范](workflows/common/Brand.md#视觉与命名)，无需重复填写风格和配色。可选填「创作要求」，只写本组特有的想法或限制。
 
-新组编号由大写字母和创作日期 MMDD 组成，例如 12 月 21 日第一组用 `A1221`，第二组用 `B1221`。已有作品沿用原编号。
+新组编号见 [作品组管理](AGENTS.md#作品组管理)。例如 12 月 21 日静态首组为 `S1221a`，实况首组为 `L1221a`。恢复时沿用原路径和编号。
 
 ### 实况壁纸
 
-<a name="已有静态作品转实况"></a>
-
-<details open>
-<summary><strong>已有静态作品转实况</strong></summary>
-
-只改作品组路径。沿用原编号，保留静态成品和发布记录。
-
-```text
-启动壁纸制作工作流。
-交付类型：实况
-作品组：sets/2026-12-20_弦影_B1220
-
-基于已验收的 iPhone 静态壁纸设计动效，保留原构图、色彩和风格。
-先提交动效方案供我确认，按 Workflow.md 执行。
-```
-
-</details>
-
 <a name="用参考素材新建"></a>
 
-<details>
+<details open>
 <summary><strong>用参考素材新建</strong></summary>
 
 修改编号、数量和素材路径。
 
 ```text
-启动壁纸制作工作流。
-交付类型：实况
-作品编号：A1221
+启动实况壁纸制作流程。
+作品编号：L1221a
 数量：1
 参考素材：inbox/参考图.jpg
 
 根据素材提炼主题，设计原创壁纸和亮屏动效。
-按 Workflow.md 执行。
+按 workflows/live/Workflow.md 执行。
 ```
 
 <a name="实况视频参考素材"></a>
@@ -77,15 +58,14 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 - 优先写出想用的约 3 秒的**起止时间**，例如 `00:06–00:09`。保留完整原片即可。明确时间段能减少无关画面的读取与分析，通常比让我从全片挑选一段消耗更少的上下文。
 
 ```text
-启动壁纸制作工作流。
-交付类型：实况
-作品编号：A1221
+启动实况壁纸制作流程。
+作品编号：L1221a
 数量：1
 参考素材：inbox/参考视频.mp4
 使用片段：00:06–00:09（3 秒）
 
 保留指定片段的动作，根据素材设计符合品牌风格的壁纸和亮屏动效。
-按 Workflow.md 执行。
+按 workflows/live/Workflow.md 执行。
 ```
 
 </details>
@@ -98,13 +78,12 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 修改编号、数量和创作意向，无需准备参考图。
 
 ```text
-启动壁纸制作工作流。
-交付类型：实况
-作品编号：A1221
+启动实况壁纸制作流程。
+作品编号：L1221a
 数量：1
 创作意向：一道白色折射光掠过黑色玻璃，最后停在玻璃边缘。
 
-根据创作意向设计壁纸和亮屏动效，按 Workflow.md 执行。
+根据创作意向设计壁纸和亮屏动效，按 workflows/live/Workflow.md 执行。
 ```
 
 </details>
@@ -117,11 +96,10 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 已有实况制作记录时，只改作品组路径。
 
 ```text
-继续壁纸制作工作流。
-交付类型：实况
-作品组：sets/2026-12-20_弦影_B1220
+恢复实况壁纸制作流程。
+作品组：sets/live/2026-12-20_弦影_L1220a
 
-读取作品记录，按 Workflow.md 从上次未完成的阶段继续。
+读取作品记录，按 workflows/live/Workflow.md 从上次未完成的阶段继续。
 ```
 
 </details>
@@ -134,9 +112,8 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 修改编号、数量和素材路径。
 
 ```text
-启动壁纸制作工作流。
-交付类型：静态
-作品编号：A1221
+启动静态壁纸创作流程。
+作品编号：S1221a
 数量：1
 目标设备：默认
 交付规格：默认
@@ -144,7 +121,7 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 发布平台：小红书
 
 根据素材提炼主题，设计原创壁纸。
-按 Workflow.md 执行。
+按 workflows/static/Workflow.md 执行。
 ```
 
 </details>
@@ -155,16 +132,15 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 修改编号、数量和创作意向，无需准备参考图。
 
 ```text
-启动壁纸制作工作流。
-交付类型：静态
-作品编号：A1221
+启动静态壁纸创作流程。
+作品编号：S1221a
 数量：1
 目标设备：默认
 交付规格：默认
 创作意向：一道白色折射光掠过黑色玻璃，最后停在玻璃边缘。
 发布平台：小红书
 
-根据创作意向设计原创壁纸，按 Workflow.md 执行。
+根据创作意向设计原创壁纸，按 workflows/static/Workflow.md 执行。
 ```
 
 </details>
@@ -175,9 +151,8 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 示例仅制作全面屏 iPhone 和 MacBook。按需修改设备、规格和素材。
 
 ```text
-启动壁纸制作工作流。
-交付类型：静态
-作品编号：A1221
+启动静态壁纸创作流程。
+作品编号：S1221a
 数量：1
 目标设备：iPhone 通用版、MacBook 通用横版
 交付规格：iPhone 通用版 8K 全面屏版、MacBook 通用横版 3840 × 2400
@@ -185,7 +160,7 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 发布平台：小红书
 
 根据素材提炼主题，设计原创壁纸。
-按 Workflow.md 执行。
+按 workflows/static/Workflow.md 执行。
 ```
 
 自选设备后，规格仍填「默认」时，手机和 iPad 各取 4K，MacBook 按型号取固定尺寸。手机和 iPad 也可选 8K 或双规格。详见[交付规格](#交付规格)。
@@ -198,11 +173,10 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 只改作品组路径。
 
 ```text
-继续壁纸制作工作流。
-交付类型：静态
-作品组：sets/2026-12-20_弦影_B1220
+恢复静态壁纸创作流程。
+作品组：sets/static/2026-12-20_弦影_S1220a
 
-读取作品记录，按 Workflow.md 从上次未完成的阶段继续。
+读取作品记录，按 workflows/static/Workflow.md 从上次未完成的阶段继续。
 ```
 
 </details>
@@ -219,13 +193,13 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 
 实况支持[五种自动动作预设](script/motion/锁屏参数.md#按观感选择自动取帧)，可按作品选择舒缓、自然、流畅有力量、强烈快速或爆发感。用 `playback` 指定节奏，仍支持手选帧和预排视频。
 
-实况固定为 iPhone 通用竖屏。高清静帧为 2140 × 4630，锁屏动画默认 856 × 1852。在 `motion.json` 增加 `"lockSize": "886x1920"` 可选 886 × 1920。默认使用 159 帧兼容时间轴，还可选择 14、50 帧动作窗口。搭配 `"playback": "rise86"` 可用《烟升》C 的 180 帧、3 秒时间轴及 86 帧动作窗口。该组合已在 886 × 1920 真机亮屏验证，实际可见时长仍须逐件确认。用 `./script/wallpaper-runtime.ps1 live settings` 查看当前参数与计算时长。配置入口、字段含义、验证范围和待研究项见[锁屏参数](script/motion/锁屏参数.md)。母版、锁屏和宣传分别控制节奏。制作、取帧和封装见[实况工具说明](script/livp/README.md)。
+实况固定为 iPhone 通用竖屏。高清静帧为 2140 × 4630，锁屏动画默认 856 × 1852。在 `motion.json` 增加 `"lockSize": "886x1920"` 可选 886 × 1920。默认使用 159 帧兼容时间轴，还可选择 14、50 帧动作窗口。搭配 `"playback": "rise86"` 可用《烟升》C 的 180 帧、3 秒时间轴及 86 帧动作窗口。该组合已在 886 × 1920 真机亮屏验证，实际可见时长仍须逐件确认。用 `./script/live/runtime.ps1 live settings` 查看当前参数与计算时长。配置入口、字段含义、验证范围和待研究项见[锁屏参数](script/motion/锁屏参数.md)。母版、锁屏和宣传分别控制节奏。制作、取帧和封装见[实况工具说明](script/livp/README.md)。
 
 ### 静态壁纸成品
 
 目标设备和交付规格均为「默认」时，每件交付 **5 张 PNG**，包括 iPhone 通用版 8K、iPhone Duo 闭合外屏 4K、iPad 横版 4K 和 8K、MacBook 通用横版。单件作品默认另做 6 张宣传图。
 
-静态尺寸按宽 × 高列出，双规格同时交付 4K 和 8K。默认成品文件名见 [Workflow.md 阶段 04](Workflow.md#04制作与验收壁纸成品)。
+静态尺寸按宽 × 高列出，双规格同时交付 4K 和 8K。默认成品文件名见 [Workflow.md 阶段 04](workflows/static/Workflow.md#04制作与验收壁纸成品)。
 
 | 静态目标 | 4K | 8K |
 | --- | --- | --- |
@@ -263,7 +237,7 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 发布时打开对应宣传图目录里的 `发布文案.md`，从「发布笔记」复制标题和正文，粘贴后在小红书手动添加与作品相关的实时热门话题。付费作品从「个人售卖」复制商品标题和商品介绍，免费作品从「免费领取」复制领取标题和领取详情。只上传按序编号的宣传图。旧作品未单独保存文案时，查看本组 `记录.md` 的平台发布章节。
 
-根目录 `inbox/` 只放用户素材。组内 `.tmp/static/` 和 `.tmp/live/` 按需创建，暂停时保留。临时目录中的 PNG、JPG、JPEG、WebP、HEIC、MOV、MP4、LIVP 均按可删除文件处理，需要保留的候选须先归档。阶段 06 的 `finalize` 复用只读的 `verify-number` 核验小红书编号，归档通过后仅清理当前类型的临时媒体。遇到未知文件类型、链接或核验失败会停止，修正后可重试。详见[发布归档](Workflow.md#发布归档)。
+根目录 `inbox/` 只放用户素材。组内 `.tmp/static/` 和 `.tmp/live/` 按需创建，暂停时保留。临时目录中的 PNG、JPG、JPEG、WebP、HEIC、MOV、MP4、LIVP 均按可删除文件处理，需要保留的候选须先归档。阶段 06 的 `finalize` 复用只读的 `verify-number` 核验小红书编号，归档通过后仅清理当前类型的临时媒体。遇到未知文件类型、链接或核验失败会停止，修正后可重试。详见[发布归档](workflows/static/Workflow.md#发布归档)。
 
 <details>
 <summary>手动导出静态候选图（按需选用单条命令）</summary>
@@ -271,11 +245,11 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 在项目根目录执行，替换作品组目录和原图名。默认输出至组内 `.tmp/static/`。
 
 ```powershell
-./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/横版原图.png" --target macbook-landscape
-./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/横版原图.png" --target macbook-pro-16
-./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/横屏原图.png" --target ipad-landscape --delivery dual
-./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/外屏原图.png" --target iphone-duo-outer --delivery dual
-./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/内屏原图.png" --target iphone-duo-inner --delivery dual
+./script/static/runtime.ps1 export "sets/static/[作品组]/wallpapers/横版原图.png" --target macbook-landscape
+./script/static/runtime.ps1 export "sets/static/[作品组]/wallpapers/横版原图.png" --target macbook-pro-16
+./script/static/runtime.ps1 export "sets/static/[作品组]/wallpapers/横屏原图.png" --target ipad-landscape --delivery dual
+./script/static/runtime.ps1 export "sets/static/[作品组]/wallpapers/外屏原图.png" --target iphone-duo-outer --delivery dual
+./script/static/runtime.ps1 export "sets/static/[作品组]/wallpapers/内屏原图.png" --target iphone-duo-inner --delivery dual
 ```
 
 导出遇到同名候选文件会停止。确认要替换时，在命令末尾加 `--overwrite`。
@@ -286,7 +260,7 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 ## 制作流程
 
-静态和实况共用[商业级视觉质量标准](prompts/quality.md)。创作前明确视觉取舍与风险，提交前检查实际画面。用 `review` 生成[四种临时检查视图](prompts/quality.md#四种视图)，实况另查帧间变化与静帧衔接。主壁纸、实况动效和宣传封面须通过[独立评审关卡](Workflow.md#独立评审关卡)。评审先看画面，再核对已确认目标。自检与独立评审均达到商业级后才提交，原有人工确认节点保持不变。
+按各自的商业级视觉质量标准执行（[静态](workflows/static/quality.md)／[实况](workflows/live/quality.md)）。创作前明确视觉取舍与风险，提交前检查实际画面。用 `review` 生成[四种临时检查视图](workflows/static/quality.md#四种视图)，实况另查帧间变化与静帧衔接。主壁纸、实况动效和宣传封面须通过独立评审关卡（[静态](workflows/static/Workflow.md#独立评审关卡)／[实况](workflows/live/Workflow.md#独立评审关卡)）。评审先看画面，再核对已确认目标。自检与独立评审均达到商业级后才提交，原有人工确认节点保持不变。
 
 | 阶段 | 主要产出 | 确认方式 |
 | --- | --- | --- |
@@ -299,15 +273,15 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 静态简报包含作品与素材、原创方向、验收重点、交付摘要。默认交付在简报中只报总数，完整规格见工作流。
 
-实况成品需在 iPhone 上确认相册播放、墙纸编辑器预览、实际亮屏及静帧衔接。宣传图确认后自动整理发布素材，由你完成外部发布。各阶段的确认与恢复方式见 [Workflow.md](Workflow.md)。
+实况成品需在 iPhone 上确认相册播放、墙纸编辑器预览、实际亮屏及静帧衔接。宣传图确认后自动整理发布素材，由你完成外部发布。各阶段的确认与恢复方式见[静态工作流](workflows/static/Workflow.md)和[实况工作流](workflows/live/Workflow.md)。
 
 <a name="4-设备样机宣传图"></a>
 
 ### 静态批量制作
 
-阶段 04 的 `export-set` 和阶段 05 的 [`compose-set`](prompts/cover.md#阶段-05-静态固定设计) 由制作端按已确认内容调用，用户无需另填清单。每次在本组 `.tmp/static/` 新建独立目录，只输出候选、检查图和控制台记录草稿。失败时按报错核对该项，已生成的候选仍待验收。单件补做用原有 `export` 或 `compose`。
+阶段 04 的 `export-set` 和阶段 05 的 [`compose-set`](workflows/static/cover.md#阶段-05-静态固定设计) 由制作端按已确认内容调用，用户无需另填清单。每次在本组 `.tmp/static/` 新建独立目录，只输出候选、检查图和控制台记录草稿。失败时按报错核对该项，已生成的候选仍待验收。单件补做用原有 `export` 或 `compose`。
 
-新作导出示例（PowerShell 7）。按作品顺序传 JSON 数组，每件按 `目标/档位` 指定 `[已验收原图, 检查点列表, 纯黑矩形列表]`。原图相对 `wallpapers/`，坐标按**该档成品像素**填写。示例位置仅演示格式，务必按实际焦点、风险区和纯背景替换，见[检查方法](prompts/quality.md#静态色彩检测)。
+新作导出示例（PowerShell 7）。按作品顺序传 JSON 数组，每件按 `目标/档位` 指定 `[已验收原图, 检查点列表, 纯黑矩形列表]`。原图相对 `wallpapers/`，坐标按**该档成品像素**填写。示例位置仅演示格式，务必按实际焦点、风险区和纯背景替换，见[检查方法](workflows/static/quality.md#静态色彩检测)。
 
 ```powershell
 $plan = @'
@@ -319,18 +293,18 @@ $plan = @'
   "macbook-landscape/4k": ["桌面.png", [[1920,1400]], [[20,20,120,120]]]
 }]
 '@
-./script/wallpaper-runtime.ps1 export-set "sets/[作品组]" $plan
+./script/static/runtime.ps1 export-set "sets/static/[作品组]" $plan
 ```
 
-批量入口比对简报中的数量与规格，逐项调用原导出、色检和四视图工具，检查图在各候选旁的 `review/`。仅适用于同画幅、正向单帧不透明 RGB 新作。尺寸已符合交付条件的原图按工作流直接保存。需调整画幅、旧作忠实适配、特殊格式或记录缺少规格时走原单件流程。视觉检查、必要的超分比较、独评和人工确认仍按 [Workflow.md](Workflow.md) 执行。验收后按实际归档路径和结论更新草稿，再写入 `记录.md`。
+批量入口比对简报中的数量与规格，逐项调用原导出、色检和四视图工具，检查图在各候选旁的 `review/`。仅适用于同画幅、正向单帧不透明 RGB 新作。尺寸已符合交付条件的原图按工作流直接保存。需调整画幅、旧作忠实适配、特殊格式或记录缺少规格时走原单件流程。视觉检查、必要的超分比较、独评和人工确认仍按[静态工作流](workflows/static/Workflow.md)执行。验收后按实际归档路径和结论更新草稿，再写入 `记录.md`。
 
 ## 样机展示
 
 <a name="43-展示方式"></a>
 
-[静态样机与参数](prompts/cover.md) · [实况宣传图](prompts/cover.md#实况宣传图) · [Studio-01 设备说明](library/devices/Generic/Studio-01/README.md)
+[静态样机与参数](workflows/static/cover.md) · [实况宣传图](workflows/live/cover.md#实况宣传图) · [Studio-01 设备说明](library/devices/Generic/Studio-01/README.md)
 
-正面单机与无框单张共用屏幕坐标。配对输出时请指定相同的适配方式，详见[壁纸嵌入](prompts/cover.md#3-壁纸嵌入)。下方样图用于展示视角，原有样图未重新生成。
+正面单机与无框单张共用屏幕坐标。配对输出时请指定相同的适配方式，详见[壁纸嵌入](workflows/static/cover.md#3-壁纸嵌入)。下方样图用于展示视角，原有样图未重新生成。
 
 | 正面单机 | 无框单张正面 |
 | :---: | :---: |
@@ -364,7 +338,7 @@ $plan = @'
 <details>
 <summary><strong>iPhone Duo · 闭合外屏</strong></summary>
 
-[iPhone Duo 样机](prompts/cover.md)支持闭合外屏、展开内屏及横竖展示，机身为 Star White（星白色）。
+[iPhone Duo 样机](workflows/static/cover.md)支持闭合外屏、展开内屏及横竖展示，机身为 Star White（星白色）。
 
 ![iPhone Duo 星白色闭合外屏竖向宣传图](library/devices/Generic/Studio-01/previews/xhs-iphone-duo-outer-closed-portrait.png)
 
@@ -425,7 +399,7 @@ $plan = @'
 
 合成默认使用纯壁纸模式。
 
-阶段 05 的静态锁屏样机固定使用 Solid（实色）和 Classic（经典衬线），仅按可读性微调时钟不透明度。独立合成支持 **2 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](prompts/cover.md#锁屏显示studio-01)。
+阶段 05 的静态锁屏样机固定使用 Solid（实色）和 Classic（经典衬线），仅按可读性微调时钟不透明度。独立合成支持 **2 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](workflows/static/cover.md#锁屏显示studio-01)。
 
 ![两种锁屏时钟字体的 Solid 与 Glass 效果对照](library/devices/Generic/Studio-01/previews/lockscreen-clock-fonts.png)
 
@@ -441,7 +415,7 @@ $plan = @'
 单独制作宣传图时，替换作品组路径并发送以下指令。
 
 ```text
-按照 prompts/cover.md，为 sets/2026-12-20_弦影_B1220 制作小红书静态宣传图，确认后归档。
+按照 workflows/static/cover.md，为 sets/2026-12-20_弦影_B1220 制作小红书静态宣传图，确认后归档。
 ```
 
 </details>
@@ -450,42 +424,43 @@ $plan = @'
 
 ## 环境配置
 
-项目提供 `check-color` 命令，检查新作静态 PNG 的全图灰阶和指定区域黑位。用法见[静态色彩检测](prompts/quality.md#静态色彩检测)。
+项目提供 `check-color` 命令，检查新作静态 PNG 的全图灰阶和指定区域黑位。用法见[静态色彩检测](workflows/static/quality.md#静态色彩检测)。
 
-### 基础环境
+### 静态环境
 
 首次在 Windows x64 上使用时，在项目根目录打开 PowerShell 7，安装并检查基础运行环境。
 
 ```powershell
-./script/wallpaper-runtime.ps1 install
-./script/wallpaper-runtime.ps1 check
+./script/static/runtime.ps1 install
+./script/static/runtime.ps1 check
 ```
 
 ### 实况环境
 
-首次制作实况时，另运行以下命令，并按[实况工具说明](script/livp/README.md#工作流入口)准备本机时间轴缓存。
+首次制作实况时，运行以下命令，并按[实况工具说明](script/livp/README.md#工作流入口)准备本机时间轴缓存。
 
 ```powershell
+./script/live/runtime.ps1 install
 ./script/livp/setup.ps1
 ```
 
-准备完成后运行 `./script/wallpaper-runtime.ps1 live check` 验证实况环境。
+准备完成后运行 `./script/live/runtime.ps1 check` 验证实况环境。
 
 ### 静态高清处理
 
-阶段 03 可按作品选择 AI 原图、程序化轮廓、Blender Cycles 场景或分层混合。阶段 04 的 `export` 和 `export-set` 默认保留原基准文件，另做[工作流规定的高清对照](Workflow.md#静态成品)。已有单独的 Upscayl 命令仍可使用。
+阶段 03 可按作品选择 AI 原图、程序化轮廓、Blender Cycles 场景或分层混合。阶段 04 的 `export` 和 `export-set` 默认保留原基准文件，另做[工作流规定的高清对照](workflows/static/Workflow.md#静态成品)。已有单独的 Upscayl 命令仍可使用。
 
 ```powershell
-./script/wallpaper-runtime.ps1 render-static contour --target ipad-landscape --delivery 8k --radius 0.43 --band 0.08 --tilt -28 --output "sets/[作品组]/.tmp/static/轮廓.png"
-./script/wallpaper-runtime.ps1 render-static cycles --scene "sets/[作品组]/sources/场景.blend" --samples 32 --target standard --delivery 8k --output "sets/[作品组]/.tmp/static/场景.png"
-./script/wallpaper-runtime.ps1 export "sets/[作品组]/wallpapers/原图.png" --target standard --delivery 8k --point 2160 4680 --hd auto
+./script/static/runtime.ps1 render-static contour --target ipad-landscape --delivery 8k --radius 0.43 --band 0.08 --tilt -28 --output "sets/static/[作品组]/.tmp/static/轮廓.png"
+./script/static/runtime.ps1 render-static cycles --scene "sets/static/[作品组]/sources/场景.blend" --samples 32 --target standard --delivery 8k --output "sets/static/[作品组]/.tmp/static/场景.png"
+./script/static/runtime.ps1 export "sets/static/[作品组]/wallpapers/原图.png" --target standard --delivery 8k --point 2160 4680 --hd auto
 ```
 
 `contour` 逐行分块计算椭圆轮廓，半径按短边比例、衰减宽度按半径比例、角度按度数指定。`cycles` 使用项目本地 `.runtime/blender-4.5.3-windows-x64/blender.exe`、PATH 中的 Blender 或显式 `--blender`。仅加载可信场景，沿用活动相机与当前帧，关闭自动脚本、合成器、序列编辑器和降噪，以 CPU 渲染单幅灰阶图并输出不透明 RGB PNG。省略场景只生成环体测试图。采样数依噪点复核，低采样测试图不能当成验收稿。两种输出仍须经过色检和视觉验收。
 
 超分引擎配置见下方。原生 2× 复用[本地模型准备](script/super-resolution/README.md#原生-2-一次性准备)。2× 模型缺失且中间图在安全尺寸内时尝试原生 4× 后缩小，记录真实倍率。仅自动处理不透明中性 RGB 或灰度图，奇数边缘先补齐再精确裁回。AI 推理后统一中性灰阶。旧作忠实适配、特殊格式及已有超分母版用 `--hd off` 沿用原流程。`--hd required` 对需放大的图强制尝试对照，推理不可用时返回失败。自动模式失败保留基准并提示复核，不能据此判定通过。
 
-单件 `--point X Y` 使用目标像素坐标，可重复，未传时取中心和两个对角三分点。批量复用计划内的检查点与黑区。每次推理在基准旁创建独立的 `*-hd-*` 目录，含 `run.json`、成功时的 `ai.png` 及 `compare-*.png`（左基准，右 AI，均为原像素）。批量另做色检及四视图。单件按[静态色彩检测](prompts/quality.md#静态色彩检测)和原有四视图分别检查。仅对比同一次输出，覆盖基准后旧对照失效。记录选片依据后按原流程归档。
+单件 `--point X Y` 使用目标像素坐标，可重复，未传时取中心和两个对角三分点。批量复用计划内的检查点与黑区。每次推理在基准旁创建独立的 `*-hd-*` 目录，含 `run.json`、成功时的 `ai.png` 及 `compare-*.png`（左基准，右 AI，均为原像素）。批量另做色检及四视图。单件按[静态色彩检测](workflows/static/quality.md#静态色彩检测)和原有四视图分别检查。仅对比同一次输出，覆盖基准后旧对照失效。记录选片依据后按原流程归档。
 
 回归使用 `.runtime/python/python.exe -B -X utf8 script/test-static-batch.py`，追加 `--real-hd` 可用本机模型实测五档，耗时较长。
 
@@ -496,7 +471,7 @@ $plan = @'
 
 ```powershell
 ./script/upscayl.ps1 check
-./script/upscayl.ps1 upscale "sets/[作品组]/wallpapers/原图.png" "原图-超分候选.png"
+./script/upscayl.ps1 upscale "sets/static/[作品组]/wallpapers/原图.png" "原图-超分候选.png"
 ```
 
 `upscale` 会先用 64 × 64 小图确认引擎、模型及输出可用，然后输出独立的 4× PNG。用项目的 `export` 入口将候选导出为目标规格后比较画质。配置或执行失败时，入口返回退出码 2，可以继续验收已有的 Lanczos 候选。
@@ -506,7 +481,7 @@ $plan = @'
 <details>
 <summary>安装来源与离线迁移</summary>
 
-运行时位于 `.runtime/python/`，版本与依赖由 [wallpaper-runtime.json](script/wallpaper-runtime.json) 锁定。首次安装使用本机 Codex Python 缓存，也可在 `install` 后传入符合配置的 Python 目录。迁移时将 `.runtime/python-win-x64.tar.gz` 和同名 `.sha256` 文件复制到新工作区的 `.runtime/`，再运行基础检查恢复环境。
+静态运行时位于 `.runtime/python/`，版本与依赖由 [静态依赖锁](script/static/runtime.json) 锁定。首次安装使用本机 Codex Python 缓存，也可在 `install` 后传入符合配置的 Python 目录。迁移时将 `.runtime/python-win-x64.tar.gz` 和同名 `.sha256` 文件复制到新工作区的 `.runtime/`，再运行静态检查恢复环境。实况 Python、离线包和校验文件独立位于 `.runtime/live/`，由 [实况依赖锁](script/live/runtime.json) 锁定；实况媒体依赖位于 `.runtime/livp/`。
 
 </details>
 
@@ -517,22 +492,19 @@ $plan = @'
 ```text
 mobile_phone_wallpaper/
 ├── AGENTS.md
-├── Brand.md
 ├── README.md
-├── Workflow.md
+├── workflows/
+│   ├── common/                 # 共用品牌规范
+│   ├── static/                 # 静态流程、提示词、质量、宣传图和文案
+│   └── live/                   # 实况流程、提示词、质量、宣传图、动效和文案
 ├── preprocessing/       # 独立素材预处理
 │   ├── input/
 │   │   ├── static/      # 静态图片原件
 │   │   └── av/          # 视频、音频原件
 │   └── output/          # 已验收素材
-├── prompts/
-│   ├── quality.md
-│   ├── wallpaper.md
-│   ├── motion.md
-│   └── cover.md
 ├── script/
-│   ├── initialize-set.ps1
-│   ├── wallpaper-runtime.ps1
+│   ├── static/                 # 静态建组、运行检查、编号核验与归档
+│   ├── live/                   # 实况建组、运行检查、编号核验与归档
 │   ├── super-resolution/
 │   └── livp/
 ├── library/
@@ -541,18 +513,13 @@ mobile_phone_wallpaper/
 │       └── Generic/
 │           └── Studio-01/
 └── sets/
-    ├── _template/
-    └── YYYY-MM-DD_主题_编号/
-        ├── 记录.md              # 进度、简报、素材、验收与发布状态
-        ├── 生成提示词.md         # 实际生成提示词及参数
-        ├── sources/
-        ├── motion/              # 实况母版、静帧、配置及源文件
-        ├── wallpapers/
-        └── publish/
-            └── xhs/
-                ├── 发布文案.md   # 静态
-                └── live/        # 实况宣传图
-                    └── 发布文案.md
+    ├── static/
+    │   ├── _template/
+    │   └── YYYY-MM-DD_主题_SMMDDa/
+    ├── live/
+    │   ├── _template/
+    │   └── YYYY-MM-DD_主题_LMMDDa/
+    └── YYYY-MM-DD_主题_旧编号/
 ```
 
 每组作品保留专用参考素材、实际提示词、原始壁纸、壁纸成品及平台发布素材。完整目录与命名规则见 [AGENTS.md](AGENTS.md)。
@@ -564,14 +531,14 @@ mobile_phone_wallpaper/
 | 文档 | 用途 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 项目协作、目录命名、通用验收及文档维护规则 |
-| [Brand.md](Brand.md) | less 品牌定位、创作方向、小红书简介与关键词策略 |
-| [Workflow.md](Workflow.md) | 壁纸六阶段工作流、启动规则及人工确认规则 |
+| [Brand.md](workflows/common/Brand.md) | less 品牌定位、创作方向、小红书简介与关键词策略 |
+| [静态工作流](workflows/static/Workflow.md)／[实况工作流](workflows/live/Workflow.md) | 各自的启动、阶段确认与恢复 |
 | [素材预处理](preprocessing/README.md) | 独立入口、[处理流程](preprocessing/Workflow.md)及[质量标准](preprocessing/quality.md) |
-| [prompts/quality.md](prompts/quality.md) | 商业级视觉质量标准与检查工具 |
-| [prompts/wallpaper.md](prompts/wallpaper.md) | 中文壁纸生成提示词模板 |
-| [prompts/motion.md](prompts/motion.md) | 实况动效创作与验收 |
-| [prompts/cover.md](prompts/cover.md) | 宣传图参数、调用方式及平台交付规范 |
-| [prompts/publish.md](prompts/publish.md) | 小红书笔记、商品与免费领取文案模板 |
+| [静态质量](workflows/static/quality.md)／[实况质量](workflows/live/quality.md) | 商业级视觉质量标准与检查工具 |
+| [静态提示词](workflows/static/wallpaper.md)／[实况提示词](workflows/live/wallpaper.md) | 中文壁纸生成提示词模板 |
+| [workflows/live/motion.md](workflows/live/motion.md) | 实况动效创作与验收 |
+| [静态宣传图](workflows/static/cover.md)／[实况宣传图](workflows/live/cover.md) | 宣传图参数、调用方式及平台交付规范 |
+| [静态文案](workflows/static/publish.md)／[实况文案](workflows/live/publish.md) | 各自的小红书笔记、商品与免费领取模板 |
 | [Studio-01 README](library/devices/Generic/Studio-01/README.md) | 原创样机资产、技术设计及验证说明 |
 | [Windows 实况工具](script/livp/README.md) | 实况环境、取帧、封装及检测 |
 | [作品组目录](sets/) | 已有作品及各组创作记录 |

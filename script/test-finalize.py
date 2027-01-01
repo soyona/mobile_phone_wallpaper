@@ -83,6 +83,38 @@ class Cleanup(unittest.TestCase):
         for file in (self.ref, self.other, self.live, self.record, pub/'01-a.png'):
             self.assertTrue(file.exists())
 
+    def test_typed_groups_refuse_cross_workflow_and_clean_independently(self):
+        static = self.root/'sets/static/2026-12-21_测试_S1221a'
+        live = self.root/'sets/live/2026-12-21_测试_L1221a'
+        static.parent.mkdir()
+        self.g.rename(static)
+        (static/'记录.md').write_text(RECORD.replace('A1221', 'S1221a'), 'utf8')
+        (live/'.tmp/live').mkdir(parents=True)
+        (live/'记录.md').write_text(RECORD.replace('A1221', 'L1221a'), 'utf8')
+        static_temp = static/'.tmp/static/round/1.png'
+        live_temp = live/'.tmp/live/clip.mp4'
+        live_temp.write_bytes(b'clip')
+        for group, is_live in [(static, True), (live, False)]:
+            with self.assertRaisesRegex(ValueError, '流程不匹配'):
+                f.finalize(group, is_live)
+        with self.assertRaisesRegex(ValueError, '流程不匹配'):
+            ws.output(None, [live/'wallpapers/a.png'], 'static', folder=True)
+        self.assertTrue(static_temp.exists())
+        self.assertTrue(live_temp.exists())
+        self.verify.assert_not_called()
+        self.assertEqual(wn.resolve([static_temp]), 'S1221a')
+        self.assertEqual(wn.resolve([live_temp]), 'L1221a')
+        self.mock.stop()
+        cover = Image.new('RGB', wn.SIZE, 'white')
+        wn.draw(cover, 'S1221a')
+        pub = static/'publish/xhs'
+        cover.save(pub/'01-a.png')
+        (pub/'发布文案.md').write_text(''.join('```text\n'+value+'\n```\n' for value in
+                                             ['标题', 'S1221a', 'S1221a｜示例｜4K壁纸', '介绍']), 'utf8')
+        f.finalize(static)
+        self.assertFalse(static_temp.exists())
+        self.assertEqual(live_temp.read_bytes(), b'clip')
+
     def prepare_live(self):
         pub = self.g/'publish/xhs/live'
         pub.mkdir()

@@ -1,0 +1,20 @@
+{
+  "python": "3.12.14",
+  "architecture": "AMD64",
+  "pythonFiles": {
+    "python.exe": "6978056B764C5764C079555BFED352141C49AF6273BC879165040019F12C6841",
+    "python312.dll": "43F622263B40E4894D06FDC34912BEBE796ECBCA2C395D09C5B2D0B84845F54B"
+  },
+  "packages": {
+    "pillow": {
+      "version": "13.0.0",
+      "directories": ["PIL"],
+      "treeSha256": "CFA601F4798B5C0D0F5FF6AFADEED1C127A026460A74C7050AB2390152362662"
+    },
+    "numpy": {
+      "version": "2.3.5",
+      "directories": ["numpy", "numpy.libs"],
+      "treeSha256": "39329810F98FB4B1B9FD216A65DD356AFA50D837472C6AB1E9373470D24A95AF"
+    }
+  }
+}

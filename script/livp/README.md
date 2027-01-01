@@ -4,7 +4,7 @@
 
 ## 工作流入口
 
-根目录 PowerShell 7 先安装项目运行时，首次执行 `./script/livp/setup.ps1`。按下方说明准备本机时间轴缓存。运行 `./script/wallpaper-runtime.ps1 live check` 校验时间轴哈希、宣传元数据、HEIC/HEVC 编码与样机依赖。实况依赖缺失不影响普通静态工作流。
+根目录 PowerShell 7 先运行 `./script/live/runtime.ps1 install`，首次执行 `./script/livp/setup.ps1`。按下方说明准备本机时间轴缓存。运行 `./script/live/runtime.ps1 check` 校验时间轴哈希、宣传元数据、HEIC/HEVC 编码与样机依赖。实况依赖缺失不影响普通静态工作流。
 
 用相对于配置文件的路径编写 `motion/motion.json`。示例假定 2 秒母版，有效动作从 0.25 秒至 1.65 秒。
 
@@ -25,11 +25,11 @@
 - `master` 用本地 SDR MP4/MOV，建议按目标画幅制作。宣传入口接受 60 fps 网格上 9 至 600 帧。两张样机先适配到 856 × 1852，全屏实况直接适配到 1284 × 2778，比例不同时均等比缩放后居中裁切。静帧 `still` 是动作终点的 2140 × 4630 不透明 RGB PNG。两者必须对齐。
 - `action` 只控制锁屏。秒数按 60 fps 就近取帧，首尾均包含，终点不能超出最后一帧。省略时使用所选预设的源区间，普通窗口取整段。可换成 `"action":{"frames":[15,24,33,45,60,72,82,91,99]}`，从 0 开始，严格递增。手选帧数量须匹配播放配置。总帧数、时长与标记时刻见 `live settings`。实机表现需逐件确认。
 - 已手工编排的作品用 `"prearranged":"key.mp4"` **替换** `action`，直接编码与配置帧数相符的预排视频，不二次抽样。宣传仍从 `master` 取材。
-- `display` 只控制宣传。可选 `range` 使用同一 60 fps 网格的闭区间，省略时使用整段。可在 `display.watermark` 传入[宣传图水印](../../prompts/cover.md#宣传图水印)参数对象。无框与全屏直接使用固定配置，静帧和动作帧共用同一组参数。三个宣传命令共用该区间，`fullscreen` 忽略机身、背景和时钟设置，无需修改已有配置。样机外观与验收见[宣传图规范](../../prompts/cover.md#实况宣传图)。
+- `display` 只控制宣传。可选 `range` 使用同一 60 fps 网格的闭区间，省略时使用整段。可在 `display.watermark` 传入[宣传图水印](../../workflows/live/cover.md#宣传图水印)参数对象。无框与全屏直接使用固定配置，静帧和动作帧共用同一组参数。三个宣传命令共用该区间，`fullscreen` 忽略机身、背景和时钟设置，无需修改已有配置。样机外观与验收见[宣传图规范](../../workflows/live/cover.md#实况宣传图)。
 
 ### 锁屏参数入口
 
-公共设置见 [lock.json](../motion/lock.json)，动作窗口及设备证据见 [playback.json](../motion/playback.json)。[参数字典](../motion/锁屏参数.md)区分已验证组合、模板约束和可继续探索的参数。运行 `./script/wallpaper-runtime.ps1 live settings` 核对配置、模板和各窗口时长。编码时长和实际亮屏时长分开报告。
+公共设置见 [lock.json](../motion/lock.json)，动作窗口及设备证据见 [playback.json](../motion/playback.json)。[参数字典](../motion/锁屏参数.md)区分已验证组合、模板约束和可继续探索的参数。运行 `./script/live/runtime.ps1 live settings` 核对配置、模板和各窗口时长。编码时长和实际亮屏时长分开报告。
 
 ### 锁屏尺寸与兼容性
 
@@ -46,7 +46,7 @@
 
 1920 像素是当前项目选型参考。样本不足以证明系统的绝对上限。提高画布宽度时应按全屏实际保留的区域计算有效像素。更换色深、改用同尺寸封面、把整条逐帧记录固定为一份，均未恢复对应失败样本的动效资格。
 
-**回归检查**。复用同一母版、静帧、播放配置和选帧。比较实际 MOV 的视频与信息轨时间表、标记时刻和 `live-photo-info` 内容。仅修改尺寸时，保留 HEVC Main 8 bit 和[既有防缩放处理](#锁屏唤醒缩放兼容性)。基础时间轴有 159 条记录，`rise86` 有 180 条，两者均有 71 种不同内容。复现同一规格时，新配对 UUID 和打包时间可不同，分别比较视频流和封面画面。真机各项按[阶段 04](../../Workflow.md#04制作与验收壁纸成品)登记。
+**回归检查**。复用同一母版、静帧、播放配置和选帧。比较实际 MOV 的视频与信息轨时间表、标记时刻和 `live-photo-info` 内容。仅修改尺寸时，保留 HEVC Main 8 bit 和[既有防缩放处理](#锁屏唤醒缩放兼容性)。基础时间轴有 159 条记录，`rise86` 有 180 条，两者均有 71 种不同内容。复现同一规格时，新配对 UUID 和打包时间可不同，分别比较视频流和封面画面。真机各项按[阶段 04](../../workflows/live/Workflow.md#04制作与验收壁纸成品)登记。
 
 ### 播放配置与预检
 
@@ -54,33 +54,33 @@
 
 `live profiles` 列出[配置及实测依据](../motion/playback.json)。省略 `playback` 沿用 `compat9`（77–85）。`wake14`（72–85）依据 iPhone 12 Pro Max、iOS 26.5.2 的亮屏观察，仅代表候选窗口，不能推断实际时长或中间每帧均可见。自动编排在窗口前后保持首尾画面。《烟升》手选帧的 `flow50` 和 `rise86` 均已验证亮屏。选用 `"playback": "rise86", "lockSize": "886x1920"` 可复用 C 版 3 秒时间轴，输出 0–85 为动作，86–179 保持终点。不能推断真机播放了全部画面。预排文件仅按配置选择预览和检查窗口，切换配置不会重排画面。
 
-阶段 01 可用以下独立 JSON 运行 `./script/wallpaper-runtime.ps1 live plan $cfg`。制作时把字段并入完整配置。两档的输入坐标统一按 856 × 1852 像素计。
+阶段 01 可用以下独立 JSON 运行 `./script/live/runtime.ps1 live plan $cfg`。制作时把字段并入完整配置。两档的输入坐标统一按 856 × 1852 像素计。
 
 ```json
 {"playback":"wake14","plan":{"size":162,"distance":170}}
 ```
 
-`size` 为主体特征尺寸，`distance` 为路径总长。也可将 `distance` 换成 `positions`，按窗口顺序给出 9 或 14 个 `[x,y]`，得到最大步长、末三步和方向反转提示。只有总长时按平均步长估算。风险建议见[动效规范](../../prompts/motion.md#亮屏可行性)。
+`size` 为主体特征尺寸，`distance` 为路径总长。也可将 `distance` 换成 `positions`，按窗口顺序给出 9 或 14 个 `[x,y]`，得到最大步长、末三步和方向反转提示。只有总长时按平均步长估算。风险建议见[动效规范](../../workflows/live/motion.md#亮屏可行性)。
 
 可选 `"protection":{"subject":[461,698,623,860],"fixed":[0,1700,300,1800]}`，两框可单独提供，按左、上、右、下填写，右下不含。`live preflight` 比对母版末帧和锁屏终点与高清静帧，报告锁屏相邻画面变化峰值和末三步变化、宣传取样范围。固定框逐个锁屏样本核对。整图取 RGB 各通道平均绝对差的最大值，局部保留原始终点误差并用半径 1 像素高斯模糊后的误差判定，均须小于 3。配置保护框后 `live lock` 自动复查并检查成包终点。宣传仍须单独预览衔接。
 
 按阶段选择命令。以下用已归档的 B1220 演示，输出为独立临时路径，工具拒绝覆盖。模型或操作者从项目根目录运行，领取用户无需安装工具。
 
 ```powershell
-$cfg = 'sets/2026-12-20_弦影_B1220/motion/motion.json'
-$out = 'sets/2026-12-20_弦影_B1220/.tmp/live/check-live'
+$cfg = 'sets/live/2026-12-20_弦影_L1220a/motion/motion.json'
+$out = 'sets/live/2026-12-20_弦影_L1220a/.tmp/live/check-live'
 # 03C 同时查看正常速度母版和所选配置的锁屏序列
-./script/wallpaper-runtime.ps1 live preflight $cfg
-./script/wallpaper-runtime.ps1 live keys $cfg "$out/keys.png"
+./script/live/runtime.ps1 live preflight $cfg
+./script/live/runtime.ps1 live keys $cfg "$out/keys.png"
 # 动效确认后进入 04
-./script/wallpaper-runtime.ps1 live lock $cfg "$out/iPhone_Live.livp"
+./script/live/runtime.ps1 live lock $cfg "$out/iPhone_Live.livp"
 # 真机确认后才进入宣传制作
-./script/wallpaper-runtime.ps1 live front $cfg "$out/01-封面.livp"
-./script/wallpaper-runtime.ps1 live borderless $cfg "$out/02-弦影-无边框.livp"
-./script/wallpaper-runtime.ps1 live fullscreen $cfg "$out/03-弦影-全屏.livp"
-./script/wallpaper-runtime.ps1 live preview "$out/01-封面.livp" "$out/front"
-./script/wallpaper-runtime.ps1 live preview "$out/02-弦影-无边框.livp" "$out/borderless"
-./script/wallpaper-runtime.ps1 live preview "$out/03-弦影-全屏.livp" "$out/fullscreen"
+./script/live/runtime.ps1 live front $cfg "$out/01-封面.livp"
+./script/live/runtime.ps1 live borderless $cfg "$out/02-弦影-无边框.livp"
+./script/live/runtime.ps1 live fullscreen $cfg "$out/03-弦影-全屏.livp"
+./script/live/runtime.ps1 live preview "$out/01-封面.livp" "$out/front"
+./script/live/runtime.ps1 live preview "$out/02-弦影-无边框.livp" "$out/borderless"
+./script/live/runtime.ps1 live preview "$out/03-弦影-全屏.livp" "$out/fullscreen"
 ```
 
 `live preview` 在新目录生成宣传视频 `preview.mp4` 和检查图 `review.png`，仅供审阅。锁屏效果以真机为准。
@@ -124,7 +124,7 @@ $out = 'sets/2026-12-20_弦影_B1220/.tmp/live/check-live'
 ```powershell
 $py = '.runtime/python/python.exe'
 $tool = 'script/livp/livp.py'
-$out = 'sets/[作品组]/.tmp/live'
+$out = 'sets/live/[作品组]/.tmp/live'
 & $py $tool inspect inbox/success.livp
 & $py $tool unpack inbox/success.livp "$out/resources"
 & $py $tool repack inbox/success.livp "$out/control.livp"

@@ -11,3 +11,16 @@ __pycache__/
 /运营
 /library/devices/Apple/iPhone-Duo/official/outer-closed-portrait-star-white.png
 /library/devices/Apple/iPhone-Duo/Apple Design Resources License.rtf
+
+# Type-specific wallpaper sets
+/sets/static/*/.tmp/
+/sets/live/*/.tmp/
+/sets/static/*/wallpapers/*
+/sets/live/*/wallpapers/*
+/sets/static/*/sources/*
+/sets/live/*/sources/*
+/sets/live/*/motion/*
+!/sets/static/_template/wallpapers/.gitkeep
+!/sets/static/_template/sources/.gitkeep
+!/sets/live/_template/wallpapers/.gitkeep
+!/sets/live/_template/sources/.gitkeep

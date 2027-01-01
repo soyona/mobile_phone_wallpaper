@@ -214,6 +214,7 @@ def run(action, group, plan, hd='auto'):
     require('..' not in Path(group).parts, '作品组路径不能含上级跳转')
     group = ws.absolute(group)
     require(ws.group_for(group) == group, '须指定当前作品组根目录')
+    ws.require_kind(group, 'static')
     read_set(group)
     record = (group/'记录.md').read_text('utf-8-sig')
     brief = section(record, '创作简报')[0]

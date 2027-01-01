@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageColor, ImageStat
+import workspace
 
 SCRIPT = Path(__file__).resolve().parent
 CONFIG = json.loads((SCRIPT.parent / 'library/brand/work-number.json').read_text('utf-8'))
@@ -17,9 +18,9 @@ SIZE = (1080, 1440)
 
 
 def validate(number):
-    if not re.fullmatch(r'[A-Z][0-9]{4}', number):
+    if not re.fullmatch(workspace.WORK_NUMBER, number):
         raise ValueError(f'Invalid setId: {number}')
-    datetime.date(2000, int(number[1:3]), int(number[3:]))
+    datetime.date(2000, int(number[1:3]), int(number[3:5]))
     return number
 
 
@@ -29,7 +30,7 @@ def read_set(folder):
     day = datetime.date.fromisoformat(date)
     record = (folder / '记录.md').read_text('utf-8-sig')
     ids = re.findall(r'(?m)^- 编号：[ \t]*(\S+)[ \t]*$', record)
-    if validate(number)[1:] != day.strftime('%m%d') or ids != [number]:
+    if validate(number)[1:5] != day.strftime('%m%d') or ids != [number]:
         raise ValueError(f'Inconsistent date or setId in {folder}')
     return number
 
@@ -37,10 +38,18 @@ def read_set(folder):
 def resolve(paths, explicit=None):
     groups = set()
     for path in paths:
-        for parent in Path(path).resolve().parents:
-            if parent.parent.name.lower() == 'sets':
-                groups.add(parent)
-                break
+        group = workspace.group_for(path)
+        if group is None:
+            for parent in Path(path).resolve().parents:
+                container = parent.parent
+                if container.name in workspace.PREFIX and container.parent.name.lower() == 'sets':
+                    groups.add(parent)
+                    break
+                if container.name.lower() == 'sets':
+                    groups.add(parent)
+                    break
+        else:
+            groups.add(group)
     if len(groups) > 1:
         raise ValueError('Mixed publication sets')
     if groups:

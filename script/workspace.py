@@ -5,6 +5,9 @@ import stat
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+LEGACY_NUMBER = r'[A-Z][0-9]{4}'
+WORK_NUMBER = rf'(?:{LEGACY_NUMBER}|[SL][0-9]{{4}}[a-z])'
+PREFIX = {'static': 'S', 'live': 'L'}
 
 
 def absolute(path):
@@ -29,12 +32,30 @@ def group_for(path):
     path = absolute(path)
     sets = ROOT/'sets'
     if path.is_relative_to(sets) and path != sets:
-        group = sets/path.relative_to(sets).parts[0]
-        if not re.fullmatch(r'\d{4}-\d\d-\d\d_.+_[A-Z]\d{4}', group.name):
+        parts = path.relative_to(sets).parts
+        kind = parts[0]
+        depth = 2 if kind in PREFIX else 1
+        if len(parts) < depth:
+            raise ValueError(f'请指定具体作品组 {path}')
+        group = sets.joinpath(*parts[:depth])
+        number = rf'{PREFIX[kind]}[0-9]{{4}}[a-z]' if depth == 2 else LEGACY_NUMBER
+        if not re.fullmatch(rf'\d{{4}}-\d\d-\d\d_.+_{number}', group.name):
             raise ValueError(f'无效作品组 {group}')
         if not no_links(ROOT, group/'记录.md').is_file():
             raise ValueError(f'缺少作品记录 {group}')
         return group
+
+
+def require_kind(group, kind):
+    sets = ROOT/'sets'
+    location = group.relative_to(sets).parts
+    if len(location) == 2:
+        types = {location[0]}
+    else:
+        record = (group/'记录.md').read_text('utf-8-sig')
+        types = set(re.findall(r'(?m)^(?:### |交付类型：[ \t]*)(static|live)[ \t]*$', record))
+    if types and kind not in types:
+        raise ValueError(f'作品组与当前 {kind} 流程不匹配：{group}')
 
 
 def protect(path):
@@ -65,6 +86,7 @@ def output(path, sources=(), kind='static', *, folder=False, required=False):
             raise ValueError('请指定作品组内的输入或临时输出路径')
         return protect(path)
     group = groups.pop()
+    require_kind(group, kind)
     root = group/'.tmp'/kind
     if path is None:
         path = root

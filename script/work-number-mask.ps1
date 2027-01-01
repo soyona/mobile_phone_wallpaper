@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][ValidatePattern('^[A-Z][0-9]{4}$')][string]$Number)
+param([Parameter(Mandatory)][ValidatePattern('^(?-i:[A-Z][0-9]{4}|[SL][0-9]{4}[a-z])$')][string]$Number)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $config = Get-Content (Join-Path $PSScriptRoot '../library/brand/work-number.json') -Raw | ConvertFrom-Json
