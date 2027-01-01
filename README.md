@@ -18,7 +18,7 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 - **原创设计**。从参考图或意向提炼主题，支持系列创作、独立构图与多设备适配。
 - **[静态高清处理](#静态高清处理)**。支持目标尺寸程序化绘制、按需调用 Blender Cycles，以及单件和批量导出的 AI 超分与 Lanczos 原像素对照。
 - **实况制作**。设计亮屏动作、预览母版并封装 LIVP，也支持[手动取帧、替换高清封面和检测文件](script/livp/README.md)。
-- **宣传与发布准备**。使用已验收的样机合成展示图。静态和实况宣传图自动使用锁屏日期署名或按固定配置添加[微型版权水印](workflows/static/cover.md#宣传图水印)，小红书样机右下角自动显示[作品编号](workflows/static/cover.md#作品编号)，付费成品保持纯净。整理上传顺序、标题、文案和来源记录。
+- **宣传与发布准备**。使用已验收的样机合成展示图。静态和实况宣传图自动使用锁屏日期署名或按固定配置添加微型版权水印（[静态](workflows/static/cover.md#宣传图水印)／[实况](workflows/live/cover.md#宣传图水印)），小红书样机右下角自动显示作品编号（[静态](workflows/static/cover.md#作品编号)／[实况](workflows/live/cover.md#作品编号)），付费成品保持纯净。整理上传顺序、标题、文案和来源记录。
 
 <a name="1-快速开始"></a>
 
@@ -237,7 +237,7 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 发布时打开对应宣传图目录里的 `发布文案.md`，从「发布笔记」复制标题和正文，粘贴后在小红书手动添加与作品相关的实时热门话题。付费作品从「个人售卖」复制商品标题和商品介绍，免费作品从「免费领取」复制领取标题和领取详情。只上传按序编号的宣传图。旧作品未单独保存文案时，查看本组 `记录.md` 的平台发布章节。
 
-根目录 `inbox/` 只放用户素材。组内 `.tmp/static/` 和 `.tmp/live/` 按需创建，暂停时保留。临时目录中的 PNG、JPG、JPEG、WebP、HEIC、MOV、MP4、LIVP 均按可删除文件处理，需要保留的候选须先归档。阶段 06 的 `finalize` 复用只读的 `verify-number` 核验小红书编号，归档通过后仅清理当前类型的临时媒体。遇到未知文件类型、链接或核验失败会停止，修正后可重试。详见[发布归档](workflows/static/Workflow.md#发布归档)。
+根目录 `inbox/` 只放用户素材。组内 `.tmp/static/` 和 `.tmp/live/` 按需创建，暂停时保留。临时目录中的 PNG、JPG、JPEG、WebP、HEIC、MOV、MP4、LIVP 均按可删除文件处理，需要保留的候选须先归档。阶段 06 的 `finalize` 复用只读的 `verify-number` 核验小红书编号，归档通过后仅清理当前类型的临时媒体。遇到未知文件类型、链接或核验失败会停止，修正后可重试。详见发布归档（[静态](workflows/static/Workflow.md#发布归档)／[实况](workflows/live/Workflow.md#发布归档)）。
 
 <details>
 <summary>手动导出静态候选图（按需选用单条命令）</summary>
@@ -260,7 +260,7 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 ## 制作流程
 
-按各自的商业级视觉质量标准执行（[静态](workflows/static/quality.md)／[实况](workflows/live/quality.md)）。创作前明确视觉取舍与风险，提交前检查实际画面。用 `review` 生成[四种临时检查视图](workflows/static/quality.md#四种视图)，实况另查帧间变化与静帧衔接。主壁纸、实况动效和宣传封面须通过独立评审关卡（[静态](workflows/static/Workflow.md#独立评审关卡)／[实况](workflows/live/Workflow.md#独立评审关卡)）。评审先看画面，再核对已确认目标。自检与独立评审均达到商业级后才提交，原有人工确认节点保持不变。
+按各自的商业级视觉质量标准执行（[静态](workflows/static/quality.md)／[实况](workflows/live/quality.md)）。创作前明确视觉取舍与风险，提交前检查实际画面。用 `review` 生成四种临时检查视图（[静态](workflows/static/quality.md#四种视图)／[实况](workflows/live/quality.md#四种视图)），实况另查帧间变化与静帧衔接。主壁纸、实况动效和宣传封面须通过独立评审关卡（[静态](workflows/static/Workflow.md#独立评审关卡)／[实况](workflows/live/Workflow.md#独立评审关卡)）。评审先看画面，再核对已确认目标。自检与独立评审均达到商业级后才提交，原有人工确认节点保持不变。
 
 | 阶段 | 主要产出 | 确认方式 |
 | --- | --- | --- |

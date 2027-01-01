@@ -4,6 +4,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Action -in 'review','verify-number','finalize' -and $args -contains '--live') {
+    throw 'Use script/live/runtime.ps1 for live work.'
+}
 $PSNativeCommandUseErrorActionPreference = $false
 $scriptRoot = Split-Path -Parent $PSScriptRoot
 $project = Split-Path -Parent $scriptRoot
