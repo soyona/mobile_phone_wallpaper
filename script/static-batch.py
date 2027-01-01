@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from static_records import register_products, register_publications, draft_copy
 
 from PIL import Image
 import workspace as ws
@@ -253,6 +255,14 @@ def publication_name(index, label):
     return '01-封面.png' if index == 0 else f'{index+1:02}-{label}.png'
 
 
+def publication_row(group,name,job):
+    _,view,inputs,options = job
+    mode = 'lockscreen' if view == 'front' else 'wallpaper'
+    refs = '，'.join(p.relative_to(group).as_posix() for p, _ in inputs)
+    devices = '，'.join(f'{SPECS[w,h][0]} {w} × {h}' for _, (w,h) in inputs)
+    return f'| publish/xhs/{name} | {refs} | {devices} | {view} {mode} {BACKGROUND} {" ".join(options)} |'
+
+
 def compose_all(group, folder, jobs):
     previews = folder/'review'
     previews.mkdir()
@@ -269,9 +279,7 @@ def compose_all(group, folder, jobs):
             thumb = image.resize((360, 480), Image.Resampling.LANCZOS)
             thumb.save(previews/name)
             overview.paste(thumb, (360*(i%3), 480*(i//3)))
-        refs = '，'.join(p.relative_to(group).as_posix() for p, _ in inputs)
-        devices = '，'.join(f'{SPECS[w,h][0]} {w} × {h}' for _, (w,h) in inputs)
-        print(f'| publish/xhs/{name} | {refs} | {devices} | {view} {mode} {BACKGROUND} {" ".join(options)} |')
+        print(publication_row(group,name,jobs[i]))
     overview.save(previews/'overview.png')
     # Group the same wallpaper across its individual and combined views.
     by_source = {}
@@ -294,7 +302,7 @@ def compose_all(group, folder, jobs):
         compact.save(previews/f'strip-{n:02}.png')
 
 
-def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False):
+def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False, register=None, copy_fields=None):
     require('..' not in Path(group).parts, '作品组路径不能含上级跳转')
     group = ws.absolute(group)
     require(ws.group_for(group) == group, '须指定当前作品组根目录')
@@ -315,6 +323,20 @@ def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False):
         require(field(brief, '发布平台') == '小红书', '仅支持小红书固定方案')
         jobs = list(layouts(selections(group, plan, sizes, record)))
         require(field(brief, '默认宣传图') == f'{len(jobs)} 张', '宣传图数量不符')
+    if register is not None:
+        if action=='export-set':
+            def check(path,boxes):
+                invoke(SCRIPT/'check-color.py',path,*(v for box in boxes for v in ('--black',*box)))
+            register_products(group,record,jobs,json.loads(register),SPECS,check)
+        else:
+            require(action=='compose-set','适配原图按用户确认结果手动登记')
+            register_publications(group,record,jobs,register,publication_name,publication_row)
+        print(f'已核对并登记 {len(jobs)} 件，未更改验收结论')
+        return
+    if copy_fields is not None:
+        require(action=='compose-set','发布文案仅用于小红书')
+        draft_copy(group,record,sizes,SPECS,copy_fields,len(plan))
+        return
     root = ws.output(group/'.tmp/static', folder=True, required=True)
     root.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix=action+'-', dir=root))
@@ -346,12 +368,28 @@ if __name__ == '__main__':
     parser.add_argument('--hd', choices=['auto','off','required'], default='auto')
     parser.add_argument('--source-reviewed', action='store_true', help='Require comparison above 4x after source review')
     parser.add_argument('--share-ipad',action='store_true')
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--register')
+    modes.add_argument('--copy-fields',type=json.loads)
+    parser.add_argument('--summary',action='store_true')
     args = parser.parse_args()
     if args.action != 'export-set' and (args.share_ipad or args.source_reviewed or args.hd != 'auto'):
         parser.error('HD options require export-set')
     if args.source_reviewed and args.hd == 'off':
         parser.error('--source-reviewed conflicts with --hd off')
     try:
-        run(args.action, args.group, args.plan, args.hd, args.source_reviewed, args.share_ipad)
-    except (ValueError, OSError, KeyError) as exc:
-        parser.error(str(exc))
+        started=time.monotonic()
+        log=io.StringIO()
+        with redirect_stdout(log if args.summary else sys.stdout):
+            folder=run(args.action,args.group,args.plan,args.hd,args.source_reviewed,args.share_ipad,
+                       args.register,args.copy_fields)
+        if args.summary:
+            lines=log.getvalue().splitlines()
+            print(json.dumps(dict(action=args.action,seconds=round(time.monotonic()-started,2),
+                folder=folder.name if folder else None,status=lines[-1],
+                details=[line for line in lines[:-1] if not line.startswith(('临时候选','| publish/'))]),
+                ensure_ascii=False))
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        if args.summary and log.getvalue():
+            print(log.getvalue().splitlines()[0],file=sys.stderr)
+        parser.exit(1,f'{args.action}: {exc}\\n')
