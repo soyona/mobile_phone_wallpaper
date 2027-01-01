@@ -260,8 +260,6 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 ## 制作流程
 
-静态流程按阶段记录本机 Codex Token 用量，主会话、执行和独评分别统计。查看[计量说明与报告位置](workflows/static/token.md)。
-
 按各自的商业级视觉质量标准执行（[静态](workflows/static/quality.md)／[实况](workflows/live/quality.md)）。创作前明确视觉取舍与风险，提交前检查实际画面。用 `review` 生成四种临时检查视图（[静态](workflows/static/quality.md#四种视图)／[实况](workflows/live/quality.md#四种视图)），实况另查帧间变化与静帧衔接。主壁纸、实况动效和宣传封面须通过独立评审关卡（[静态](workflows/static/Workflow.md#独立评审关卡)／[实况](workflows/live/Workflow.md#独立评审关卡)）。评审先看画面，再核对已确认目标。自检与独立评审均达到商业级后才提交，原有人工确认节点保持不变。
 
 | 阶段 | 主要产出 | 确认方式 |
