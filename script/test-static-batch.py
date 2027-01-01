@@ -25,6 +25,13 @@ def reject(fn, message):
 
 
 def test(root):
+    with Image.new('RGB',(1024,1024)) as im:
+        im.save(root/'base.png')
+        im.paste('white',(512,0,513,1024))
+        im.save(root/'ai.png')
+    summary = batch['seam_checks'](root/'base.png',root/'ai.png',(512,512))
+    assert 'x=512 Δ255.00' in summary
+    assert (root/'seam-x.png').exists() and (root/'seam-y.png').exists()
     group = root/'sets/2026-01-01_测试_A0101'
     walls = group/'wallpapers'
     walls.mkdir(parents=True)
@@ -65,6 +72,8 @@ def test(root):
         candidate = folder/f'01-{target}-{tier}'/name
         assert filecmp.cmp(candidate, refs/name, shallow=False)
         assert (candidate.parent/'review/detail-1.png').exists()
+        with Image.open(candidate.parent/'review/sheet.png') as sheet:
+            assert sheet.size == (1152,576)
         if real_hd:
             reports = list(candidate.parent.glob('*/run.json'))
             assert len(reports) == 1
@@ -100,6 +109,8 @@ def test(root):
             assert thumb.size == (360,480)
     assert record.read_text(encoding='utf-8') == brief
     assert (out/'review/overview.png').is_file()
+    with Image.open(out/'review/strip-01.png') as compact:
+        assert compact.size == (1080,480)
     with Image.open(out/'review/compare-01.png') as strip:
         assert strip.size == (3*1080,1440)
     phones = [{'standard': p} for p in range(3)]

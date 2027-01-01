@@ -69,6 +69,51 @@ class Cleanup(unittest.TestCase):
         self.verify = self.mock.start()
         self.addCleanup(self.mock.stop)
 
+    def test_static_metadata(self):
+        import static_hd
+        (self.g/'publish/xhs/发布文案.md').write_text('测试文案', 'utf8')
+        prompt = self.static.parent/'prompt.md'
+        prompt.write_text('a complete prompt', 'utf8')
+        saved = self.g/'生成提示词.md'
+        saved.write_text('a complete prompt extended', 'utf8')
+        with self.assertRaises(ValueError):
+            f.finalize(self.g)
+        saved.write_text('# 原图\n\na complete prompt\n', 'utf8')
+        prompt.write_text('    a complete prompt', 'utf8')
+        with self.assertRaisesRegex(ValueError, '未知文件'):
+            f.finalize(self.g)
+        self.assertTrue(prompt.exists() and self.static.exists())
+        prompt.write_text('a complete prompt', 'utf8')
+        with Image.new('RGB',(8,8)) as source, patch.object(static_hd,'model_for',side_effect=FileNotFoundError('missing')):
+            static_hd.build(source,self.static,(16,16),'auto',None)
+        report = next(self.static.parent.glob('*/run.json'))
+        raw = report.read_bytes()
+        malformed = dict(json.loads(raw), ratio=2)
+        report.write_text(json.dumps(malformed, ensure_ascii=False, indent=2), 'utf8')
+        with self.assertRaisesRegex(ValueError, '未知文件'):
+            f.finalize(self.g)
+        self.assertTrue(prompt.exists() and report.exists() and self.static.exists())
+        report.write_text('{"unknown":true}', 'utf8')
+        with self.assertRaises(ValueError):
+            f.finalize(self.g)
+        self.assertTrue(prompt.exists() and self.static.exists())
+        report.write_bytes(raw)
+        # Even a well-formed report needs its matching local baseline.
+        original = self.static.read_bytes()
+        self.static.unlink()
+        with self.assertRaisesRegex(ValueError,'未知文件'):
+            f.finalize(self.g)
+        self.assertTrue(prompt.exists() and report.exists())
+        self.static.write_bytes(original)
+        def infer(source,size,scale,model,ai):
+            ai.write_bytes(original)
+        with Image.new('RGB',(8,8)) as source, patch.object(static_hd,'model_for',return_value=('a','b','test-2x','1')), patch.object(static_hd,'infer',infer):
+            static_hd.build(source,self.static,(16,16),'required',[(0,0)])
+        self.assertEqual(len(list(self.static.parent.glob('*/run.json'))),2)
+        f.finalize(self.g)
+        self.assertTrue(saved.exists() and self.live.exists())
+        self.assertFalse(self.static.parent.exists())
+
     def test_real_number_and_copy(self):
         self.mock.stop()
         cover = Image.new('RGB', wn.SIZE, 'white')

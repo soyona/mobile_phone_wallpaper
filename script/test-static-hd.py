@@ -12,6 +12,44 @@ render = runpy.run_path(str(Path(__file__).with_name('render-static.py')))
 
 
 class StaticHD(unittest.TestCase):
+    def test_reviewed_batch(self):
+        import workspace
+        batch = runpy.run_path(str(Path(__file__).with_name('static-batch.py')))
+        def export(script, path, *args):
+            if script.name == 'check-color.py':
+                return ''
+            self.assertEqual(args[args.index('--hd')+1], 'required')
+            dest = args[args.index('--output-dir')+1]
+            dest.mkdir()
+            base = dest/'source-1500x1500.png'
+            with Image.open(path) as source:
+                source.resize((1500,1500)).save(base)
+                def infer(im,size,scale,model,ai):
+                    ai.write_bytes(base.read_bytes())
+                with patch.object(hd,'model_for',return_value=('a','b','test-4x','1')), patch.object(hd,'infer',infer):
+                    hd.build(source,base,(1500,1500),'required',[(5,5)])
+            return 'HD compare | scale=5.000'
+        with tempfile.TemporaryDirectory() as tmp, patch.object(workspace,'ROOT',Path(tmp)):
+            group = Path(tmp)/'sets/static/2026-01-01_测试_S0101a'
+            folder = group/'.tmp/static/export-set-1'
+            folder.mkdir(parents=True)
+            (group/'记录.md').write_text('测试','utf8')
+            path = group/'source.png'
+            with Image.new('RGB',(300,300)) as image:
+                image.putpixel((1,1),(255,255,255))
+                image.save(path)
+            job = (1,path,1500,1500,[(5,5)],[(0,0,5,5)],False)
+            one = batch['export_one']
+            with patch.dict(one.__globals__,invoke=export,SPECS={(1500,1500):('ipad','test')}):
+                with self.assertRaisesRegex(ValueError,'source-reviewed'):
+                    one(group,folder,job,'required')
+                one(group,folder,job,'auto',True)
+            report, = folder.glob('*/*/run.json')
+            self.assertTrue((report.parent/'review/sheet.png').is_file())
+            self.assertTrue((report.parent/'seam-x.png').is_file())
+            with Image.open(report.parent/'review/sheet.png') as sheet, Image.open(report.parent/'ai.png') as ai:
+                self.assertEqual(sheet.crop((888,156,1152,420)).tobytes(),ai.crop((0,0,264,264)).tobytes())
+
     def test_route(self):
         with Image.new('RGB',(100,100)) as src:
             for n,scale in [(99,0),(100,0),(149,0),(150,2),(200,2),(201,4),(400,4),(401,0)]:

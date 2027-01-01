@@ -1,5 +1,7 @@
 """Promotional Live Photo regression tests using only generated fixtures."""
+import io
 import json
+from contextlib import redirect_stdout
 import subprocess
 import sys
 import tempfile
@@ -129,6 +131,59 @@ class PlaybackTests(unittest.TestCase):
             self.assertEqual(live.display_indices(20,settings['display'])[-1],11)
 
 
+    def test_long_keys_and_compact_preflight(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            master = root/'master.mov'
+            data = b''.join(bytes([2*i])*(214*463) for i in range(86))
+            subprocess.run(live.FF+['-f','rawvideo','-pix_fmt','gray','-s','214x463','-r','60',
+                                   '-i','-','-c:v','png',str(master)],input=data,check=True)
+            Image.new('RGB',live.STILL_SIZE,(170,)*3).save(root/'still.png')
+            cfg = root/'motion.json'
+            cfg.write_text(json.dumps(dict(master=master.name,still='still.png',playback='rise86')))
+            def run(*args):
+                buf = io.StringIO()
+                with patch.object(sys,'argv',['live.py',args[0],str(cfg),*args[1:],'--summary']), redirect_stdout(buf):
+                    live.main()
+                return json.loads(buf.getvalue())['result']
+            for length in (50,86):
+                w,h = live.key_layout(length)
+                self.assertGreaterEqual(w*h,length)
+                self.assertLess(w*214/(h*463),2)
+            for limit in (86, 25):
+                sheets = run('keys',str(root/f'sheet{limit}.png'),'--page-size',str(limit))
+                seen = []
+                for sheet in sheets:
+                    start, last = sheet['lock']
+                    with Image.open(sheet['path']) as im:
+                        for n in range(start,last+1):
+                            y,x = divmod(n-start,sheet['columns'])
+                            self.assertAlmostEqual(im.getpixel((214*x+10,463*y+10))[0],2*n,delta=2)
+                            seen.append(n)
+                self.assertEqual(seen,list(range(86)))
+            report = run('preflight')
+            self.assertEqual(report['sourceRange'],[0,85])
+            self.assertNotIn('sourceFrames',report)
+            self.assertEqual(len(report['brightnessSteps']['last']),3)
+            self.assertEqual(report['changes']['lockPair'], report['changes']['sourcePair'])
+            preset = root/'preset.mov'
+            subprocess.run(live.FF+['-i',str(master),'-vf','tpad=stop_mode=clone:stop=73',
+                                   '-c:v','png',str(preset)],check=True)
+            cfg.write_text(json.dumps(dict(master=master.name,still='still.png',playback='flow50',
+                                           prearranged=preset.name)))
+            sheet = run('keys',str(root/'preset.png'))[0]
+            self.assertEqual(sheet['lock'],[36,85])
+            with Image.open(sheet['path']) as im:
+                for i in range(50):
+                    y,x = divmod(i,sheet['columns'])
+                    self.assertAlmostEqual(im.getpixel((214*x+10,463*y+10))[0],2*(36+i),delta=2)
+            self.assertEqual(run('preflight')['mode'],'prearranged')
+            Image.new('RGB',live.STILL_SIZE,'black').save(root/'still.png')
+            with self.assertRaises(SystemExit), patch.object(sys,'stderr',io.StringIO()) as err:
+                run('preflight')
+            self.assertIn('Endpoint mismatch',err.getvalue())
+
+
 class PromotionTests(unittest.TestCase):
     def test_display_grid(self):
         for count in (9, 90, 360, 600):
@@ -150,6 +205,56 @@ class PromotionTests(unittest.TestCase):
     def run_task(self, task, src, dst):
         with patch.object(sys, 'argv', ['live.py', task, str(src), str(dst)]):
             live.main()
+
+    def test_batch_failure_and_input_change(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cfg = root/'motion.json'
+            settings = dict(master='master.mov', still='still.png')
+            for name in settings.values():
+                (root/name).write_bytes(b'input')
+            for mode in ('second', 'config', 'master'):
+                cfg.write_text(json.dumps(settings))
+                out = root/mode
+                def export(task, master, still, style, number, dest):
+                    if task == 'borderless':
+                        raise ValueError('test failure')
+                    dest.write_bytes(b'candidate')
+                    if mode == 'config':
+                        cfg.write_text('{}')
+                    elif mode == 'master':
+                        master.write_bytes(b'changed')
+                with patch.object(live,'export_promo',export), patch.object(live,'preview'):
+                    expected = 'borderless/encode' if mode=='second' else 'Batch input changed'
+                    with self.assertRaisesRegex(ValueError,expected):
+                        live.promo_batch(cfg,settings,out,None)
+                    self.assertEqual((out/'front.livp').read_bytes(),b'candidate')
+                    self.assertFalse((out/'fullscreen.livp').exists())
+
+    def test_batch_real_media(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cfg, out = root/'motion.json', root/'batch'
+            frames = b''.join(bytes([16*i])*(214*463) for i in range(9))
+            subprocess.run(live.FF+['-f','rawvideo','-pix_fmt','gray','-s','214x463','-r','60',
+                                   '-i','-','-c:v','png',str(root/'master.mov')],input=frames,check=True)
+            Image.new('RGB',live.STILL_SIZE,(128,)*3).save(root/'still.png')
+            cfg.write_text(json.dumps(dict(master='master.mov',still='still.png')))
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                self.run_task('promo-batch',cfg,out)
+            report = json.loads(buf.getvalue())['result']
+            self.assertEqual(report['completed'],list(live.PROMO_VIEWS))
+            self.assertEqual(report['views']['front']['watermark'],'clock signature')
+            self.assertIn('opacity',report['views']['borderless']['watermark'])
+            self.assertEqual(report['views']['fullscreen']['size'],[1284,2778])
+            for task in live.PROMO_VIEWS:
+                self.assertTrue((out/(task+'.livp')).is_file())
+                self.assertTrue((out/task/'review.png').is_file())
+                self.assertEqual(live.grid_count(out/task/'preview.mp4'),180)
+            self.assertFalse(list(out.glob('*.json')))
+            with self.assertRaises(FileExistsError):
+                live.promo_batch(cfg,live.read_object(cfg),out,None)
 
     def test_fullscreen_short_master(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -186,6 +291,42 @@ class PromotionTests(unittest.TestCase):
                 with self.subTest(frame=i):
                     sample = pixels[i * stride:(i + 1) * stride]
                     self.assertLessEqual(max(abs(x - level) for x in sample), 3, (min(sample), max(sample)))
+
+
+class RegistrationTests(unittest.TestCase):
+    def test_unknown_diagnostics_still_block_cleanup(self):
+        from release_archive import inventory
+        with tempfile.TemporaryDirectory() as folder, patch.object(live.workspace,'ROOT',Path(folder).resolve()):
+            root = live.workspace.ROOT
+            (root/'summary.json').write_text('{}')
+            with self.assertRaisesRegex(ValueError,'未知文件'):
+                inventory(root)
+            self.assertTrue((root/'summary.json').is_file())
+
+    def test_record_only(self):
+        from runpy import run_path
+        register = run_path(str(live.ROOT/'script/live/register_publish.py'))['register']
+        with tempfile.TemporaryDirectory() as folder, patch.object(live.workspace,'ROOT',Path(folder).resolve()):
+            group = live.workspace.ROOT/'sets/live/2026-12-01_test_L1201a'
+            group.mkdir(parents=True)
+            path = group/'记录.md'
+            head = '# test\n## 平台发布\n### 小红书\n交付类型：static\n发布状态：未发布\n'
+            body = '### 小红书\n交付类型：live\n发布准备：已完成\n发布状态：未发布\n发布日期：\n作品链接：\n'
+            path.write_bytes((head+body).replace('\n','\r\n').encode('utf-8-sig'))
+            self.assertEqual(register(group),['发布日期','作品链接'])
+            self.assertEqual(register(group,'2026-12-01','https://example.org/test'),[])
+            saved = path.read_bytes()
+            self.assertTrue(saved.startswith(head.replace('\n','\r\n').encode('utf-8-sig')))
+            self.assertIn('发布状态：已发布',saved.decode())
+            self.assertEqual(register(group),[])
+            with self.assertRaises(ValueError):
+                register(group,'2026-12-02')
+            self.assertEqual(path.read_bytes(),saved)
+            for invalid in (body+body,body.replace('已完成','待核验')):
+                path.write_bytes((head+invalid).encode())
+                with self.assertRaises(ValueError):
+                    register(group)
+                self.assertEqual(path.read_bytes(),(head+invalid).encode())
 
 
 if __name__ == '__main__':

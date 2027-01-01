@@ -12,7 +12,8 @@ import tempfile
 
 from PIL import Image
 import workspace as ws
-from finalize import archive, require, rows, section
+from release_archive import archive, require, rows, section
+import numpy as np
 from review import review
 from work_number import read_set, SIZE
 
@@ -73,7 +74,59 @@ def exports(group, plan, sizes):
             yield index, path, w, h, coordinates(item[1], 2, w, h), coordinates(item[2], 4, w, h), direct
 
 
-def export_one(group, folder, job, hd='auto'):
+def sheet(folder, points, size):
+    # One unscaled risk crop plus composition, UI footprint and actual thumbnail.
+    with Image.new('RGB', (1152, 576), '#262626') as canvas:
+        for name, x, y, width, height in [
+            ('full',0,0,552,576), ('zones',560,0,320,368),
+            ('thumb',560,376,320,192), ('detail-1',888,156,264,264)]:
+            with Image.open(folder/f'{name}.png') as part:
+                if name == 'detail-1':
+                    a,b = [max(0,min(p-132,d-264))-max(0,min(p-256,d-512))
+                           for p,d in zip(points[0],size)]
+                    part = part.crop((a,b,a+264,b+264))
+                else:
+                    part.thumbnail((width,height), Image.Resampling.LANCZOS)
+                canvas.paste(part,(x+(width-part.width)//2,y+(height-part.height)//2))
+        canvas.save(folder/'sheet.png')
+
+
+def seam_checks(base, ai, source_size):
+    """Rank excess gradients near projected 256px tile boundaries on both axes."""
+    risks = []
+    with Image.open(base) as left, Image.open(ai) as right:
+        for axis, length in enumerate(source_size):
+            extent, span = right.size[axis], right.size[1-axis]
+            for pos in range(256, length, 256):
+                center = round(pos*extent/length)
+                start, end = max(0,center-8), min(extent,center+9)
+                box = (start,0,end,span) if not axis else (0,start,span,end)
+                def gradient(im):
+                    a = np.asarray(im.crop(box).convert('L'), dtype=np.int16)
+                    return np.abs(np.diff(a.T if axis else a, axis=1))
+                excess = np.maximum(gradient(right)-gradient(left),0)
+                for offset in range(0,span,256):
+                    scores = excess[offset:offset+256].mean(axis=0)
+                    edge = start+1+int(scores.argmax()) if scores.max() else center
+                    risks.append((float(scores.max()),axis,edge,offset))
+        summary = []
+        for axis in (0,1):
+            best = max((r for r in risks if r[1] == axis), default=None)
+            if best is None:
+                continue
+            score, _, edge, offset = best
+            x,y = (edge,offset+128) if not axis else (offset+128,edge)
+            x,y = [max(0,min(p-128,d-256)) for p,d in zip((x,y),right.size)]
+            pair = Image.new('RGB',(512,256))
+            for j,im in enumerate((left,right)):
+                pair.paste(im.crop((x,y,x+256,y+256)),(256*j,0))
+            label = 'xy'[axis]
+            pair.save(ai.parent/f'seam-{label}.png')
+            summary.append(f'{label}={edge} Δ{score:.2f}')
+    return ' '.join(summary)
+
+
+def export_one(group, folder, job, hd='auto', reviewed=False):
     index, path, w, h, points, regions, direct = job
     target, tier = SPECS[w, h]
     device = 'mac' if target.startswith('macbook') else 'ipad' if target.startswith('ipad') else 'phone'
@@ -86,31 +139,41 @@ def export_one(group, folder, job, hd='auto'):
         with path.open('rb') as src, candidate.open('xb') as dst:
             shutil.copyfileobj(src, dst)
     else:
+        with Image.open(path) as original:
+            ratio = w/original.width
+        if ratio > 4:
+            require(hd != 'required' or reviewed, '超过 4 倍，源图复核后加 --source-reviewed')
+            if reviewed and hd != 'off':
+                hd = 'required'
         log = invoke(SCRIPT/'export-wallpaper.py', path, '--target', target, '--delivery', tier,
                      '--output-dir', dest, '--hd', hd, *(v for p in points for v in ('--point', *p)))
-        print(log.strip(), flush=True)
+        note = '，' + next(line for line in log.splitlines() if line.startswith('HD ')).replace(' | ', ' ')
         for report in dest.glob('*/run.json'):
             info = json.loads(report.read_text('utf-8'))
-            note = '，AI 未完成，需复核'
+            note += '，' + report.parent.name
+            if info['status'] != 'review-required':
+                note += '，AI 未完成，需复核 ' + info.get('error','')[:160]
             if info['status'] == 'review-required':
                 ai = report.parent/'ai.png'
                 try:
                     invoke(SCRIPT/'check-color.py', ai, *checks)
                 except ValueError as exc:
                     print(exc)
-                    note = '，AI 色检失败，禁用该候选'
+                    note += '，AI 色检失败，禁用该候选'
                     info['status'] = 'failed-color'
                     report.write_text(json.dumps(info, ensure_ascii=False, indent=2), 'utf-8')
                 else:
                     with redirect_stdout(io.StringIO()):
                         review(ai, ws.output(report.parent/'review', [ai], required=True), device, points)
-                    note = f"，另有 {info['model']} {info['native']}× 待对比"
+                    sheet(report.parent/'review', points, (w,h))
+                    note += f"，{info['model']} {info['native']}× 待对比 " + seam_checks(candidate,ai,info['source_size'])
     invoke(SCRIPT/'check-color.py', candidate, *checks)
     with redirect_stdout(io.StringIO()):
         review(candidate, ws.output(dest/'review', [candidate], required=True), device, points)
+    sheet(dest/'review', points, (w,h))
     method = '原尺寸复制' if direct else 'Lanczos'
     print(f'| {target} {tier} | {path.relative_to(group).as_posix()} | '
-          f'{candidate.relative_to(group).as_posix()} | {w} × {h} | {method}，色检通过{note}，待视觉验收 |')
+          f'{candidate.relative_to(group).as_posix()} | {w} × {h} | {method}，基准色检通过{note}，待视觉验收 |', flush=True)
 
 
 def role(target):
@@ -208,9 +271,14 @@ def compose_all(group, folder, jobs):
             with Image.open(folder/name) as image:
                 strip.paste(image, (SIZE[0]*j, 0))
         strip.save(previews/f'compare-{n:02}.png')
+        compact = Image.new('RGB',(360*len(indices),480))
+        for j,i in enumerate(indices):
+            with Image.open(previews/publication_name(i,jobs[i][0])) as thumb:
+                compact.paste(thumb,(360*j,0))
+        compact.save(previews/f'strip-{n:02}.png')
 
 
-def run(action, group, plan, hd='auto'):
+def run(action, group, plan, hd='auto', reviewed=False):
     require('..' not in Path(group).parts, '作品组路径不能含上级跳转')
     group = ws.absolute(group)
     require(ws.group_for(group) == group, '须指定当前作品组根目录')
@@ -235,7 +303,7 @@ def run(action, group, plan, hd='auto'):
     print(f'临时候选 {folder}，以下为记录草稿', flush=True)
     if action == 'export-set':
         for job in jobs:
-            export_one(group, folder, job, hd)
+            export_one(group, folder, job, hd, reviewed)
     else:
         compose_all(group, folder, jobs)
     print(f'{len(jobs)} 件待视觉验收')
@@ -248,8 +316,13 @@ if __name__ == '__main__':
     parser.add_argument('group', type=Path)
     parser.add_argument('plan', type=json.loads)
     parser.add_argument('--hd', choices=['auto','off','required'], default='auto')
+    parser.add_argument('--source-reviewed', action='store_true', help='Require comparison above 4x after source review')
     args = parser.parse_args()
+    if args.action == 'compose-set' and (args.source_reviewed or args.hd != 'auto'):
+        parser.error('HD options require export-set')
+    if args.source_reviewed and args.hd == 'off':
+        parser.error('--source-reviewed conflicts with --hd off')
     try:
-        run(args.action, args.group, args.plan, args.hd)
+        run(args.action, args.group, args.plan, args.hd, args.source_reviewed)
     except (ValueError, OSError, KeyError) as exc:
         parser.error(str(exc))

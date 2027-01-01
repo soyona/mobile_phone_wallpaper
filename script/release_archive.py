@@ -103,7 +103,7 @@ def validate_uploads(group, release, area, products, suffix, verify_number, expe
         verify_number(group, quiet=True)
 
 
-def inventory(root):
+def inventory(root, disposable=None):
     files, directories = [], []
     def visit(folder):
         for entry in folder.iterdir():
@@ -111,7 +111,8 @@ def inventory(root):
             if entry.is_dir():
                 visit(entry)
             else:
-                require(entry.is_file() and entry.suffix.lower() in MEDIA, f'未知文件，保留临时目录 {entry}')
+                require(entry.is_file() and (entry.suffix.lower() in MEDIA or
+                        (disposable and disposable(entry))), f'未知文件，保留临时目录 {entry}')
                 files.append((entry, entry.stat()))
         directories.append(folder)
     ws.no_links(ws.ROOT, root)
@@ -120,15 +121,15 @@ def inventory(root):
     return sorted(files), sorted(directories, key=lambda p: (-len(p.parts), str(p)))
 
 
-def finalize_release(group, kind, validate):
+def finalize_release(group, kind, validate, *, disposable=None):
     require('..' not in Path(group).parts, '作品组路径不能含上级跳转')
     group = ws.absolute(group)
     require(ws.group_for(group) == group, '仅接受项目 sets 下的单个作品组')
     ws.require_kind(group, kind)
     root = group/'.tmp'/kind
-    before = inventory(root)
+    before = inventory(root, disposable)
     number = validate(group)
-    files, directories = inventory(root)
+    files, directories = inventory(root, disposable)
     require(files == before[0] and (directories == before[1] or not before[1] and directories == [root]),
             '核验期间临时目录有变化，请重试')
     for path, info in files:

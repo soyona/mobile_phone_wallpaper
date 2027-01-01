@@ -1,9 +1,14 @@
 param(
-    [ValidateSet('install','check','export','export-set','render-static','check-color','compose','compose-set','review','verify-number','finalize')]
+    [ValidateSet('install','check','export','export-set','render-static','check-color','compose','compose-set','review','verify-number','finalize','record-publication')]
     [string]$Action = 'check'
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Action -eq 'record-publication') {
+    $python = Join-Path $PSScriptRoot '../../.runtime/python/python.exe'
+    & $python -I -B -X utf8 (Join-Path $PSScriptRoot 'record_publication.py') @args
+    exit $LASTEXITCODE
+}
 if ($Action -in 'review','verify-number','finalize' -and $args -contains '--live') {
     throw 'Use script/live/runtime.ps1 for live work.'
 }
@@ -46,7 +51,12 @@ $entry = switch ($Action) {
     'compose' { Join-Path $project 'library/devices/Generic/Studio-01/source/compose-publication.py' }
 }
 if ($Action -in 'export-set','compose-set') {
-    $args = @($Action.ToLowerInvariant()) + $args
+    # Keep the JSON argument intact and stream each completed job during long batches.
+    if ($PSVersionTable.PSVersion -ge [version]'7.3') {
+        $PSNativeCommandArgumentPassing = 'Standard'
+    }
+    & $python -u -E -s -B -X utf8 $entry $Action.ToLowerInvariant() @args
+    exit $LASTEXITCODE
 } elseif ($Action -notin 'verify-number','finalize') {
     Write-Output "Runtime: $script:probeOutput"
 }

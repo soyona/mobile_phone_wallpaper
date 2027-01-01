@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('install','check','live','review','verify-number','finalize')]
+    [ValidateSet('install','check','live','review','verify-number','finalize','register-publish')]
     [string]$Action = 'check'
 )
 
@@ -29,6 +29,7 @@ if ($Action -eq 'install') {
 $entry = switch ($Action) {
     'check' { Join-Path $PSScriptRoot 'check.py' }
     'live' { Join-Path $scriptRoot 'motion/live.py' }
+    'register-publish' { Join-Path $PSScriptRoot 'register_publish.py' }
     'finalize' { Join-Path $PSScriptRoot 'finalize.py' }
     'verify-number' { Join-Path $PSScriptRoot 'verify_number.py' }
     'review' { Join-Path $scriptRoot 'review.py' }
@@ -36,6 +37,7 @@ $entry = switch ($Action) {
 if ($Action -eq 'check') { $args = @() }
 if ($Action -eq 'review' -and $args -notcontains '--live') { $args += '--live' }
 if ($Action -in 'verify-number','finalize') { $args = @($args | Where-Object { $_ -cne '--live' }) }
-if ($Action -in 'live','review') { Write-Output "Runtime: $script:probeOutput" }
+$compact = $Action -eq 'live' -and ($args -contains '--summary' -or $args[0] -eq 'promo-batch')
+if ($Action -in 'live','review' -and !$compact) { Write-Output "Runtime: $script:probeOutput" }
 & $python -E -s -B -X utf8 $entry @args
 exit $LASTEXITCODE

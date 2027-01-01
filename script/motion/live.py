@@ -5,6 +5,8 @@ import hashlib
 import importlib.util
 import io
 import json
+import math
+import time
 import shutil
 import subprocess
 import sys
@@ -27,7 +29,7 @@ from render import W, H, assemble, cover, wallpaper_template
 from lock_settings import (read_object, output_size, COORD_SIZE, DEFAULT_KEY, DEFAULT_LOCK_SIZE, DEFAULT_PLAYBACK,
     LOCK_SIZES, LOCK_FRAMES, LOCK_MARKER, QUALITY, SETTINGS, SOURCE_FPS, STILL_SIZE, TIME_SCALE)
 from timeline import FF, GRID, action_filter, build, grid_count, load_profile, prepare_timeline
-from preflight import PROFILES, describe, estimate, preflight, regions, window, check_endpoint
+from preflight import compact_report, PROFILES, describe, estimate, preflight, regions, window, check_endpoint
 from size_probe import with_master
 import pillow_heif
 
@@ -76,7 +78,7 @@ def display_indices(count, style):
     return [start+round((stop-start)*i/(DISPLAY_ACTION-1)) for i in range(DISPLAY_ACTION)]
 
 
-def publicity(master, still, style, folder, view, set_id=None):
+def publicity(master, still, style, folder, view, set_id=None, details=None):
     indices = display_indices(grid_count(master),style)
     full = view=='fullscreen'
     photo = folder/'photo.png'
@@ -118,6 +120,9 @@ def publicity(master, still, style, folder, view, set_id=None):
             cache[key] = target
         else:
             target.write_bytes(cache[key].read_bytes())
+    if details is not None:
+        details['display'] = [indices[0], indices[-1]]
+        details['watermark'] = (mark.resolved or 'skipped: small display') if mark else 'clock signature'
     movie = folder/'encoded.mov'
     subprocess.run(FF+['-framerate','60','-i',str(folder/'%03d.png'),'-an','-map_metadata','-1',
                        '-c:v','libx265','-preset','fast','-crf','15','-pix_fmt','yuv420p',
@@ -161,9 +166,12 @@ def verify(raw, folder, lock, *, fullscreen=False, playback=DEFAULT_PLAYBACK, pr
     require(frame.size==size,'Unexpected movie dimensions')
     error = ImageStat.Stat(ImageChops.difference(frame.convert('RGB'), im.convert('RGB').resize(size))).mean
     require(max(error)<QUALITY['maxError'], f'Marker mismatch: {error}')
+    result = dict(size=size, markerError=max(error), verified=True)
     if lock and protection:
-        print('Endpoint errors:',check_endpoint(frame.convert('RGB'), im.convert('RGB').resize(size), protection))
+        result['endpoint'] = check_endpoint(frame.convert('RGB'), im.convert('RGB').resize(size), protection)
+        print('Endpoint errors:',result['endpoint'])
     print('Verified dimensions, motion, marker and pair', size)
+    return result
 
 
 def preview(source, folder):
@@ -182,35 +190,147 @@ def preview(source, folder):
     print(folder)
 
 
+def key_layout(count):
+    if count in (9, 14):
+        return (3, 3) if count == 9 else (7, 2)
+    cols = min(count, round(math.sqrt(count * 463 / 214)))
+    return cols, math.ceil(count / cols)
+
+
+def keys(source, grid, span, out, page_size):
+    size = page_size or len(span)
+    pages = [(i, min(i+size, len(span))) for i in range(0, len(span), size)]
+    paths = [out if i == 0 else out.with_name(f'{out.stem}-{i+1:02}.png')
+             for i in range(len(pages))]
+    require(not any(path.exists() for path in paths), 'Choose unused key sheet paths')
+    vf = (grid+f',trim=start_frame={span.start}:end_frame={span.stop},'
+          'scale=214:463:force_original_aspect_ratio=increase,crop=214:463,setsar=1')
+    data = subprocess.check_output(FF+['-protocol_whitelist','file,pipe','-i',str(source),
+                                       '-vf',vf,'-fps_mode','passthrough','-pix_fmt','rgb24',
+                                       '-f','rawvideo','-'])
+    stride = 214*463*3
+    require(len(data) == stride*len(span), 'Incomplete key frame sequence')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheets = []
+    for path, (first, stop) in zip(paths, pages):
+        cols, rows = key_layout(stop-first)
+        sheet = Image.new('RGB', (214*cols, 463*rows))
+        for n in range(first, stop):
+            tile = Image.frombytes('RGB', (214,463), data[n*stride:(n+1)*stride])
+            pos = n-first
+            sheet.paste(tile, (214*(pos%cols), 463*(pos//cols)))
+        with path.open('xb') as file:
+            sheet.save(file, 'PNG')
+        sheets.append(dict(path=str(path), lock=[span[first], span[stop-1]], columns=cols))
+    return sheets
+
+
+def export_promo(task, master, still, style, number, out):
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        details = {}
+        raw = publicity(master, still, style, folder, PROMO_VIEWS[task], number, details)
+        details.update(verify(raw, folder, False, fullscreen=task=='fullscreen'))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open('xb') as stream:
+            stream.write(raw)
+    return details
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').digest()
+
+
+def promo_batch(config, cfg, out, set_id):
+    """One immutable recipe, separate verified candidates. No persistent job files."""
+    master, still = (config.parent/cfg[k] for k in ('master','still'))
+    style = cfg.get('display', {})
+    inputs = (master, still)
+    fingerprints = [digest(p) for p in inputs]
+    number = work_number.resolve([config, master, still, out], set_id)
+    def unchanged():
+        require(read_object(config) == cfg and
+                work_number.resolve([config, master, still, out], set_id) == number and
+                all(digest(p) == d for p, d in zip(inputs, fingerprints)),
+                'Batch input changed; discard this batch and use a new directory')
+    unchanged()
+    out.mkdir(parents=True, exist_ok=False)
+    done = []
+    reports = {}
+    for task in PROMO_VIEWS:
+        dest = out/(task+'.livp')
+        step = 'encode'
+        try:
+            with redirect_stdout(io.StringIO()):
+                reports[task] = export_promo(task, master, still, style, None if task=='fullscreen' else number, dest)
+                step = 'preview'
+                preview(dest, out/task)
+            step = 'inputs'
+            unchanged()
+        except Exception as exc:
+            raise ValueError(f'{task}/{step} failed: {exc}; completed={done}; incomplete batch {out}') from exc
+        done.append(task)
+    return dict(folder=str(out), completed=done, setId=number, views=reports,
+                files='<view>.livp, <view>/preview.mp4, <view>/review.png')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('task',choices=['check','settings','profiles','plan','preflight','keys','lock',*PROMO_VIEWS,'preview'])
+    parser.add_argument('task',choices=['check','settings','profiles','plan','preflight','keys','lock',*PROMO_VIEWS,'preview','promo-batch'])
     parser.add_argument('config',type=Path,nargs='?')
     parser.add_argument('output',type=Path,nargs='?')
     parser.add_argument('--set-id', help='Work number for standalone mockups')
+    parser.add_argument('--summary', action='store_true', help='One compact JSON result')
+    parser.add_argument('--profile', choices=PROFILES, help='Filter settings or profiles')
+    parser.add_argument('--page-size', type=int, help='Maximum keys per PNG')
     args = parser.parse_args()
+    if args.profile and args.task not in ('settings','profiles'):
+        parser.error('--profile applies to settings and profiles')
+    if args.page_size is not None and (args.task != 'keys' or args.page_size < 1):
+        parser.error('--page-size requires keys and a positive integer')
+    if not args.summary and args.task != 'promo-batch':
+        return execute(args, parser)
+    start = time.monotonic()
+    try:
+        with redirect_stdout(io.StringIO()):
+            result = execute(args, parser)
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        parser.exit(2, f'{args.task}: {exc}\n')
+    print(json.dumps(dict(task=args.task, seconds=round(time.monotonic()-start, 2),
+                          result=result), ensure_ascii=False, separators=(',',':')))
+
+
+def execute(args, parser):
     if args.config and (group := workspace.group_for(args.config)):
         workspace.require_kind(group, 'live')
     if args.output and args.config:
         args.output = workspace.output(args.output, [args.config], 'live')
     if args.task=='check':
-        return check()
+        check()
+        return dict(verified=True)
+    names = [args.profile] if args.profile else PROFILES
     if args.task=='settings':
         native = load_profile()
         _, info, _, _, _ = prepare_timeline(native, compact=True, dense=True)
         width = SETTINGS['template']['infoBytes']
         distinct = len({info[n:n+width] for n in range(0, len(info), width)})
+        if args.summary:
+            return dict(distinctMetadataSamples=distinct, profiles={n:describe(n)['timing'] for n in names})
         print(json.dumps(dict(parameters=SETTINGS, distinctMetadataSamples=distinct,
-                              profiles=[describe(name) for name in PROFILES]),
+                              profiles=[describe(name) for name in names]),
                          ensure_ascii=False, indent=2))
         return
     if args.task=='profiles':
-        print(json.dumps([describe(name) for name in PROFILES],ensure_ascii=False,indent=2))
+        if args.summary:
+            return {n:dict(count=len(window(n)), status=PROFILES[n].get('status')) for n in names}
+        print(json.dumps([describe(name) for name in names],ensure_ascii=False,indent=2))
         return
     if args.task=='preview':
         if not args.config or not args.output or args.config.suffix.lower()!='.livp':
             parser.error('Supply a promotional LIVP and a new preview directory')
-        return preview(args.config,args.output)
+        preview(args.config,args.output)
+        return str(args.output)
     report = args.task in ('plan','preflight')
     if not args.config or (not report and not args.output):
         parser.error('Supply motion.json and a new output path')
@@ -218,7 +338,7 @@ def main():
         parser.error('Reports are printed to stdout. Supply only the config path.')
     out = args.output
     suffix = '.png' if args.task=='keys' else '.livp'
-    if not report:
+    if not report and args.task != "promo-batch":
         require(out.suffix.lower()==suffix and not out.exists(),f'Choose an unused {suffix} path')
     cfg = read_object(args.config)
     require(isinstance(cfg,dict) and
@@ -244,6 +364,8 @@ def main():
         load_profile()  # Never plan against timing that disagrees with the cached movie.
     if args.task=='plan':
         require('plan' in cfg,'Supply a plan with size and distance or positions')
+        if args.summary:
+            return compact_report(summary, None)
         print(json.dumps(summary,ensure_ascii=False,indent=2))
         return
     require({'master','still'}<=cfg.keys(),'Expected master and still')
@@ -268,39 +390,38 @@ def main():
         if args.task=='preflight':
             display = display_indices(summary['masterCount'],style)
             summary['display'] = {'start':display[0], 'end':display[-1], 'samples':len(display)}
+            if args.summary:
+                mode = 'prearranged' if preset else 'manual' if 'frames' in (cfg.get('action') or {}) else 'auto'
+                return compact_report(summary, mode)
             print(json.dumps(summary,ensure_ascii=False,indent=2))
             return
     if args.task=='keys':
         source = base/preset if preset else master
         grid = GRID if preset else action_filter(source,cfg.get('action'),span.start,frames,profile)
-        rows = next((n for n in range(int(len(span)**0.5),0,-1) if len(span)%n==0),1)
-        vf = (grid+f',trim=start_frame={span.start}:end_frame={span.stop},'
-              'scale=214:463:force_original_aspect_ratio=increase,'
-              f'crop=214:463,setsar=1,tile={len(span)//rows}x{rows}')
-        out.parent.mkdir(parents=True,exist_ok=True)
-        subprocess.run(FF+['-n','-protocol_whitelist','file,pipe','-i',str(source),
-                           '-vf',vf,'-frames:v','1',str(out)],check=True)
-        require(out.is_file(),'Empty key frame sequence')
-        print(out)
-        return
-    lock = args.task=='lock'
-    with tempfile.TemporaryDirectory() as temp:
-        folder = Path(temp)
-        if lock:
+        sheets = keys(source, grid, span, out, args.page_size)
+        for sheet in sheets:
+            print(sheet['path'])
+        return sheets
+    if args.task == 'promo-batch':
+        return promo_batch(args.config, cfg, out, args.set_id)
+    if args.task == 'lock':
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
             data = build(base/preset if preset else master, compact=True,dense=True,
                          retime=not preset,action=cfg.get('action'),start_frame=span.start,compact_size=lock_size,playback=profile)
             clip = folder/'compact.livp'
             clip.write_bytes(data)
             raw = with_master(clip,still,compact_size=lock_size)
-        else:
-            number = None if args.task == "fullscreen" else work_number.resolve(
-                [args.config, master, still, out], args.set_id)
-            raw = publicity(master,still,style,folder,PROMO_VIEWS[args.task],number)
-        verify(raw,folder,lock,fullscreen=args.task=='fullscreen',playback=profile,protection=boxes,lock_size=lock_size)
-        out.parent.mkdir(parents=True,exist_ok=True)
-        with out.open('xb') as stream:
-            stream.write(raw)
+            details = verify(raw,folder,True,playback=profile,protection=boxes,lock_size=lock_size)
+            out.parent.mkdir(parents=True,exist_ok=True)
+            with out.open('xb') as stream:
+                stream.write(raw)
+    else:
+        number = None if args.task == "fullscreen" else work_number.resolve(
+            [args.config, master, still, out], args.set_id)
+        details = export_promo(args.task, master, still, style, number, out)
     print(out)
+    return dict(path=str(out), **details)
 
 
 if __name__=='__main__':

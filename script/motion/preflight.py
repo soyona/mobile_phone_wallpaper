@@ -127,6 +127,28 @@ def inspect_motion(frames, still, boxes):
     return result
 
 
+def compact_report(report, mode):
+    """Keep endpoint evidence and locate transitions in both frame grids."""
+    keys = ('playback', 'start', 'marker', 'count', 'lockSize', 'plan',
+            'masterCount', 'masterEnd', 'display')
+    result = {k: report[k] for k in keys if k in report}
+    if 'lock' not in report:
+        return result
+    frames = report['sourceFrames']
+    lock = report['lock']
+    result.update(mode=mode, sourceRange=[frames[0], frames[-1]],
+                  endpoint=lock['endpoint'])
+    if 'fixedPeak' in lock:
+        result['fixedPeak'] = lock['fixedPeak']
+    for key in ('changes', 'brightnessSteps'):
+        values = lock[key]
+        i = max(range(len(values)), key=lambda j: abs(values[j]))
+        start = report['start'] + i
+        result[key] = dict(peak=values[i], lockPair=[start, start+1],
+                           sourcePair=frames[i:i+2], last=values[-3:])
+    return result
+
+
 def preflight(master, still, preset, action, span, boxes, size=SIZE, playback=DEFAULT_PLAYBACK):
     with Image.open(still) as photo:
         target = photo.resize(size)

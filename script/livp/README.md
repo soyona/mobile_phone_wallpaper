@@ -64,24 +64,37 @@
 
 可选 `"protection":{"subject":[461,698,623,860],"fixed":[0,1700,300,1800]}`，两框可单独提供，按左、上、右、下填写，右下不含。`live preflight` 比对母版末帧和锁屏终点与高清静帧，报告锁屏相邻画面变化峰值和末三步变化、宣传取样范围。固定框逐个锁屏样本核对。整图取 RGB 各通道平均绝对差的最大值，局部保留原始终点误差并用半径 1 像素高斯模糊后的误差判定，均须小于 3。配置保护框后 `live lock` 自动复查并检查成包终点。宣传仍须单独预览衔接。
 
-按阶段选择命令。以下用已归档的 B1220 演示，输出为独立临时路径，工具拒绝覆盖。模型或操作者从项目根目录运行，领取用户无需安装工具。
+按阶段选择命令。以下为路径示例，执行时替换为当前作品组，输出为独立临时路径，工具拒绝覆盖。模型或操作者从项目根目录运行，领取用户无需安装工具。
 
 ```powershell
 $cfg = 'sets/live/2026-12-20_弦影_L1220a/motion/motion.json'
 $out = 'sets/live/2026-12-20_弦影_L1220a/.tmp/live/check-live'
 # 03C 同时查看正常速度母版和所选配置的锁屏序列
-./script/live/runtime.ps1 live preflight $cfg
-./script/live/runtime.ps1 live keys $cfg "$out/keys.png"
+./script/live/runtime.ps1 live preflight $cfg --summary
+./script/live/runtime.ps1 live keys $cfg "$out/keys.png" --summary
 # 动效确认后进入 04
-./script/live/runtime.ps1 live lock $cfg "$out/iPhone_Live.livp"
-# 真机确认后才进入宣传制作
-./script/live/runtime.ps1 live front $cfg "$out/01-封面.livp"
-./script/live/runtime.ps1 live borderless $cfg "$out/02-弦影-无边框.livp"
-./script/live/runtime.ps1 live fullscreen $cfg "$out/03-弦影-全屏.livp"
-./script/live/runtime.ps1 live preview "$out/01-封面.livp" "$out/front"
-./script/live/runtime.ps1 live preview "$out/02-弦影-无边框.livp" "$out/borderless"
-./script/live/runtime.ps1 live preview "$out/03-弦影-全屏.livp" "$out/fullscreen"
+./script/live/runtime.ps1 live lock $cfg "$out/iPhone_Live.livp" --summary
+# 四项真机确认后进入 05
+./script/live/runtime.ps1 live promo-batch $cfg "$out/promo"
 ```
+
+`promo-batch` 要求新目录，每件按 `front`、`borderless`、`fullscreen` 顺序生成同名 LIVP 和预览子目录。每份独立封装、验证并提取预览。摘要返回目录、顺序、编号、各视图尺寸、标记误差、展示区间和水印信息。逐张验收后按上传顺序命名并归档，临时视图名不能直接用作发布文件名。组外测试可用 `--set-id` 指定编号。
+
+出错返回非零并指出失败步骤，保留已有产物，不自动重试。配置、编号、母版或静帧发生变化时停止，换新目录重做，不混用两批。仅单份失败且核实输入未变时可单补，例如使用 `live borderless $cfg "$out/retry.livp" --summary`。若仅预览失败，复用已核实的该份包运行 `live preview "$out/promo/borderless.livp" "$out/retry-preview" --summary`。其余单件入口 `front`、`fullscreen` 同样保留。
+
+### 紧凑输出与检查图
+
+常规制作加 `--summary`，`promo-batch` 自动采用。成功时标准输出为一行 JSON，含任务、程序内耗时秒数和结果，不写报告文件。耗时不含运行环境启动，不能换算为 Token。失败看退出码和标准错误。单项命令去掉该选项可查看完整数据，诊断时按需使用，无须仅为读取日志重复封装。启动和恢复仍按工作流运行 `runtime.ps1 check`。
+
+- `live profiles --profile rise86 --summary` 查看指定窗口帧数及证据状态。`live settings --profile rise86 --summary` 查询时间信息。省略 `--profile` 查看各窗口。
+- `live plan $cfg --summary` 保留位移风险和可用轨迹依据。`live preflight $cfg --summary` 列取样方式、源帧首尾、终点、适用的固定区域误差、相邻差异和亮度变化的绝对值最大位置（亮度保留符号）及最后三步。相同峰值只列首处。首尾不表示等距，实际取样、其他尖峰和符号变化查完整预检。预排源帧号属于预排文件。
+- `live keys` 保留 9、14 帧布局，长窗口自动调整列数。过密时用新输出路径加 `--page-size 24 --summary`。首张为指定路径，其余追加 `-02.png` 等。按摘要的锁屏帧号闭区间和列数逐行阅读，末行可能有黑色空格。完整逐格检查，不能据此推断实际亮屏帧数。
+
+### 实际发布登记
+
+用户明确已经发布后用 `./script/live/runtime.ps1 register-publish $group --date $actualDate --link $url`。组路径须对应唯一的小红书实况记录且发布准备已完成。日期采用实际发布日 `YYYY-MM-DD`。未知参数可省略，空缺标待补充，已有值保留。冲突时不写入。仅更新该块的状态、日期和链接，不发布、不核验媒体、不清理。当前进度按工作流另行核对。
+
+### 预览与封装验证
 
 `live preview` 在新目录生成宣传视频 `preview.mp4` 和检查图 `review.png`，仅供审阅。锁屏效果以真机为准。
 
@@ -141,7 +154,7 @@ $out = 'sets/live/[作品组]/.tmp/live'
 
 ## 回归检查
 
-在项目根目录执行 `./script/test-delivery.ps1` 检查默认静态、自定义静态、实况建组和无效清单。建组与收尾测试使用系统临时目录，结束后释放。用 `.runtime/python/python.exe -B script/test-finalize.py` 检查收尾边界。用 `.runtime/python/python.exe -B script/livp/test_livp.py` 检查容器、动作区间、手选帧与配对等功能。容器测试需要本机原有的两份私有对照样本，制作成品无需分发这些样本。用 `.runtime/python/python.exe -B script/motion/test_live.py` 检查宣传取帧、全屏封装和预览，测试使用合成输入，不需要私有样本。
+在项目根目录执行 `./script/test-delivery.ps1` 检查默认静态、自定义静态、实况建组和无效清单。建组与收尾测试使用系统临时目录，结束后释放。用 `.runtime/python/python.exe -B script/test-finalize.py` 检查收尾边界。用 `./.runtime/live/python/python.exe -B script/livp/test_livp.py` 检查容器、动作区间、手选帧与配对等功能。容器测试需要本机原有的两份私有对照样本，制作成品无需分发这些样本。用 `./.runtime/live/python/python.exe -B script/motion/test_live.py` 检查长窗口逐帧内容、紧凑预检、宣传批处理及失败保护、全屏封装、预览和发布登记。测试使用合成输入及临时目录，不需要私有样本。
 
 ## 交付验收
 
