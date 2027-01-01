@@ -1,4 +1,5 @@
 /inbox/
+/metrics/
 /preprocessing/
 /sets/*/.tmp/
 /.runtime/
