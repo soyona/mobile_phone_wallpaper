@@ -2,6 +2,7 @@
 /preprocessing/
 /sets/*/.tmp/
 /.runtime/
+/.codex/
 __pycache__/
 /sets/*/wallpapers/*
 !/sets/_template/wallpapers/.gitkeep
