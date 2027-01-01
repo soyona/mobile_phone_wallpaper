@@ -186,7 +186,7 @@ $selected = '[["iPhone_8K.png","iPhone_Duo_Outer_4K.png","iPad_Landscape_4K.png"
 ./script/static/runtime.ps1 compose-set "sets/static/[作品组]" $selected
 ```
 
-原尺寸候选在本次临时目录。先看 `review/overview.png` 总览，按需用 `strip-*.png` 比较同一成品的跨图表现。对应的 `compare-*.png` 为原尺寸并排图，目录内另有同名缩略图。按[提交前视觉审核](#提交前视觉审核)逐屏核对，修改后更新受影响的预览和映射。独立调用、特殊适配和局部补图仍用 `compose`。
+原尺寸候选在本次临时目录。先看 `review/overview.png` 总览和封面原尺寸。`review/risk-*.png` 按固定版式采样原像素，辅助检查边角、时钟、开孔、主体和编号。取样点不跟踪主体，未覆盖处必须补看实际原尺寸，保留下方逐屏、自检和独评要求。按需用 `strip-*.png` 比较同一成品的跨图表现。对应的 `compare-*.png` 为原尺寸并排图，目录内另有同名缩略图。按[提交前视觉审核](#提交前视觉审核)逐屏核对，修改后更新受影响的预览和映射。独立调用、特殊适配和局部补图仍用 `compose`。
 
 ## 4. 展示及渲染方式
 

@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from static_records import register_products, register_publications, draft_copy
+from static_records import register_products, register_publications, draft_copy, digest, stamp, inputs_for
 
 from PIL import Image
 import workspace as ws
@@ -120,17 +120,18 @@ def seam_checks(base, ai, source_size):
 def export_one(group, folder, job, hd='auto', reviewed=False, master=None):
     index, path, w, h, points, regions, direct, options = job
     original_path = path
+    facts = dict(input=[path.relative_to(group).as_posix(),digest(path),options,points,regions],outputs={})
     target, tier = SPECS[w, h]
     device = device_for(target)
     dest = folder/f'{index:02}-{target}-{tier}'
     candidate = dest/f'{path.stem}-{w}x{h}.png'
     ai_choice = None
     if options:
-        path = prepare(path, folder/'prepared'/dest.name/(path.stem+'.png'),options)
+        path = prepare(path, folder/'prepared'/dest.name/'source'/(path.stem+'.png'),options)
         with Image.open(path) as normalized:
             direct = normalized.size == (w,h)
             original_points = [(int(x*normalized.width/w),int(y*normalized.height/h)) for x,y in points]
-        compare_points([original_path,path],original_points,path.parent/'before-after.png')
+        compare_points([original_path,path],original_points,path.parent.parent/'before-after.png')
     note = ''
     checks = [v for box in regions for v in ('--black', *box)]
     if direct:
@@ -172,6 +173,9 @@ def export_one(group, folder, job, hd='auto', reviewed=False, master=None):
     with redirect_stdout(io.StringIO()):
         review(candidate, ws.output(dest/'review', [candidate], required=True), device, points)
     sheet(dest/'review', points, (w,h))
+    eligible = [candidate]
+    if ai_choice:
+        eligible.append(ai_choice)
     if master and not direct:
         shared = dest/'shared.png'
         with Image.open(master) as hi:
@@ -186,7 +190,19 @@ def export_one(group, folder, job, hd='auto', reviewed=False, master=None):
                 review(shared,dest/'shared-review',device,points)
             sheet(dest/'shared-review', points, (w,h))
             compare_points([candidate,shared],points,dest/'points.png')
+            eligible.append(shared)
             note += '，shared.png 为同源8K AI候选降采样，须两档分别验收'
+    facts['methods'] = {candidate.name: '原尺寸' if direct else 'Lanczos'}
+    if ai_choice:
+        facts['methods'][ai_choice.relative_to(dest).as_posix()] = f"{info['model']} 原生 {info['native']}×"
+    if master and not direct and shared in eligible:
+        facts['methods'][shared.name] = '同源 iPad 8K 母版降采样'
+        facts['master'] = digest(master)
+    facts['outputs'] = {file.relative_to(dest).as_posix():digest(file) for file in eligible}
+    sheet_path = dest/'review/sheet.png'
+    with Image.open(sheet_path) as preview:
+        marked=preview.copy()
+    stamp(marked,sheet_path,facts)
     method = ('灰阶校正后' if options else '') + ('原尺寸复制' if direct else 'Lanczos')
     print(f'| {target} {tier} | {original_path.relative_to(group).as_posix()} | '
           f'{candidate.relative_to(group).as_posix()} | {w} × {h} | {method}，基准色检通过{note}，待视觉验收 |', flush=True)
@@ -266,11 +282,13 @@ def publication_row(group,name,job):
 def compose_all(group, folder, jobs):
     previews = folder/'review'
     previews.mkdir()
+    facts = {}
     overview = Image.new('RGB', (360*min(3, len(jobs)), 480*((len(jobs)+2)//3)))
     for i, (label, view, inputs, options) in enumerate(jobs):
         name = publication_name(i, label)
         path = folder/name
         mode = 'lockscreen' if view == 'front' else 'wallpaper'
+        facts[name]=[inputs_for(group,jobs[i])]
         invoke(COMPOSE, *(p for p, _ in inputs), '--view', view, '--profile', 'xhs',
                '--background', BACKGROUND, '--screen-mode', mode, *options, '--output', path)
         with Image.open(path) as image:
@@ -279,8 +297,9 @@ def compose_all(group, folder, jobs):
             thumb = image.resize((360, 480), Image.Resampling.LANCZOS)
             thumb.save(previews/name)
             overview.paste(thumb, (360*(i%3), 480*(i//3)))
+        facts[name].append(digest(path))
         print(publication_row(group,name,jobs[i]))
-    overview.save(previews/'overview.png')
+    stamp(overview,previews/'overview.png',facts)
     # Group the same wallpaper across its individual and combined views.
     by_source = {}
     for i, (_, _, inputs, _) in enumerate(jobs):
@@ -348,7 +367,7 @@ def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False, regist
         if share_ipad:
             jobs.sort(key=lambda j: SPECS[j[2:4]] == ('ipad-landscape','4k'))
         for job in jobs:
-            key = job[0],job[1],json.dumps(job[-1],sort_keys=True)
+            key = job[0],job[1],json.dumps(job[-1],sort_keys=True),digest(job[1]) if share_ipad else None
             kind = SPECS[job[2:4]]
             master = masters.get(key) if kind == ('ipad-landscape','4k') else None
             ai = export_one(group,folder,job,hd,reviewed,master)
@@ -358,6 +377,19 @@ def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False, regist
         compose_all(group, folder, jobs)
     print(f'{len(jobs)} 件待视觉验收')
     return folder
+
+
+def compact_result(action,folder,lines,elapsed):
+    details=[]
+    for line in lines[:-1]:
+        if line.startswith(('临时候选','| publish/')):
+            continue
+        if line.startswith('| ') and folder:
+            cells=line.strip('|').split('|')
+            line=cells[2].strip().removeprefix(f'.tmp/static/{folder.name}/')+' '+cells[4].strip()
+        details.append(line)
+    return dict(action=action,seconds=round(elapsed,2),folder=folder.name if folder else None,
+                status=lines[-1],details=details)
 
 
 if __name__ == '__main__':
@@ -375,8 +407,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.action != 'export-set' and (args.share_ipad or args.source_reviewed or args.hd != 'auto'):
         parser.error('HD options require export-set')
-    if args.source_reviewed and args.hd == 'off':
-        parser.error('--source-reviewed conflicts with --hd off')
+    if (args.share_ipad or args.source_reviewed) and args.hd == 'off':
+        parser.error('--share-ipad/--source-reviewed conflicts with --hd off')
     try:
         started=time.monotonic()
         log=io.StringIO()
@@ -385,11 +417,9 @@ if __name__ == '__main__':
                        args.register,args.copy_fields)
         if args.summary:
             lines=log.getvalue().splitlines()
-            print(json.dumps(dict(action=args.action,seconds=round(time.monotonic()-started,2),
-                folder=folder.name if folder else None,status=lines[-1],
-                details=[line for line in lines[:-1] if not line.startswith(('临时候选','| publish/'))]),
-                ensure_ascii=False))
+            print(json.dumps(compact_result(args.action,folder,lines,time.monotonic()-started),
+                             ensure_ascii=False))
     except (ValueError, OSError, KeyError, TypeError) as exc:
         if args.summary and log.getvalue():
             print(log.getvalue().splitlines()[0],file=sys.stderr)
-        parser.exit(1,f'{args.action}: {exc}\\n')
+        parser.exit(1,f'{args.action}: {exc}\n')

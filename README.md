@@ -297,7 +297,17 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 ### 静态批量制作
 
-阶段 04 的 `export-set` 和阶段 05 的 [`compose-set`](workflows/static/cover.md#阶段-05-静态固定设计) 由制作端按已确认内容调用，用户无需另填清单。每次在本组 `.tmp/static/` 新建独立目录，只输出候选、检查图和控制台记录草稿。失败时按报错核对该项，已生成的候选仍待验收。单件补做用原有 `export` 或 `compose`。
+阶段 03B 的 `adapt-set`、阶段 04 的 `export-set` 和阶段 05 的 [`compose-set`](workflows/static/cover.md#阶段-05-静态固定设计) 由制作端按已确认内容调用，用户无需另填清单。常规运行在本组 `.tmp/static/` 新建独立目录，只输出候选、检查图和控制台记录草稿。PowerShell 7.3+ 传 JSON。加 `--summary` 只在结束时输出 JSON 摘要，包含耗时、批次目录及必要提示，失败返回非零退出码。失败时按报错核对该项，已生成的候选仍待验收。单件补做用原有 `export` 或 `compose`。
+
+**原像素适配**。以下仅示例，坐标按当前图实测。每件作品一个对象，`source` 相对本组 `wallpapers/`，`anchor` 是原图锚点，`keep` 是须完整保留的原图矩形（左、上、右、下，右下不含）。目标值依次为画布宽、高、锚点新坐标 x、y。画布不超过简报对应目标尺寸，须等比例。仅支持黑底平移和裁切，裁去区域默认只允许全黑，可按实测显式指定 `tolerance` 为允许裁去的最高 RGB 通道值。先确认裁去部分没有有效纹理。
+
+```powershell
+$group = 'sets/static/[作品组]'
+$adapt = '[{"source":"iPhone.png","anchor":[453,1076],"keep":[140,670,790,1410],"targets":{"iphone-duo-outer":[932,1356,455,864],"ipad-landscape":[1936,1452,1090,910],"macbook-landscape":[2016,1260,1280,650]}}]'
+./script/static/runtime.ps1 adapt-set $group $adapt --summary
+```
+
+核对批次 `overview.png`、各目标的 `sheet.png`、原像素一致性及占位提示。重叠区精确核验只适用于原图与该次输出。保护框和界面均是预检依据，最终须看实际画面。
 
 新作导出示例（PowerShell 7）。按作品顺序传 JSON 数组，每件按 `目标/档位` 指定 `[已验收原图, 检查点列表, 纯黑矩形列表]`。原图相对 `wallpapers/`，坐标按**该档成品像素**填写。示例位置仅演示格式，务必按实际焦点、风险区和纯背景替换，见[检查方法](workflows/static/quality.md#静态色彩检测)。
 
@@ -316,11 +326,21 @@ $plan = @'
 
 使用 PowerShell 7.3 及以上版本传 JSON。一次调用同步等待导出、按需超分、色检和检查图生成，逐项打印摘要。超过 4 倍默认只出基准并提示 `return-to-source`。阶段 03 复核本批所有超限源图并记录专项依据后，在命令末尾加 `--source-reviewed`，只对超限项强制对比，其他项仍按自动策略。批量 `--hd required` 遇超限项也须带此确认。
 
+导出数组可追加第四项 `{"gray":true}`，在临时目录做中性灰阶副本。需清除已确认纯黑背景内的近黑值时，可用 `{"gray":true,"black":[[0,0,80,80]],"limit":3}`，坐标为**原图**坐标，仅限指定矩形，任一通道超过所填上限即停止。不要照搬示例阈值。核查暗部统计、`prepared/目标目录/before-after.png` 左原右新及校正范围，保留有意义的弱光。第三项仍是**成品**检测框，不修改成品。
+
+同件同原图同预处理的 iPad 双档可加 `--share-ipad`，先出 8K，AI 候选色检通过后生成 4K `shared.png` 与 `shared-review/sheet.png`，保留独立 Lanczos 基准。8K 未通过视觉验收时不得选其降采样，取消该参数重跑或选合格基准。各档 `points.png` 左基准右候选，逐行对应输入点，按需展开 `compare-*.png` 和分块风险图。
+
 先看各候选的 `review/sheet.png`（构图、遮挡、缩略图、首个检查点原像素局部），再逐点看 `detail-*.png` 或同位置左右对照 `compare-*.png`。AI 目录中 `seam-x.png`、`seam-y.png` 对应存在分块的方向，左基准右 AI。完整候选在各自 `review/` 上一级，AI 文件为 `ai.png`。
 
 选中超分对照中的基准时，复制到正式目录，保留临时基准供收尾核对。静态收尾仅识别符合本工具结构且基准仍在的超分报告，以及全文逐行已存入本组 `生成提示词.md` 的 `prompt.md`。其他非媒体文件仍阻止清理。
 
-批量入口比对简报中的数量与规格，逐项调用原导出、色检和四视图工具，检查图在各候选旁的 `review/`。仅适用于同画幅、正向单帧不透明 RGB 新作。尺寸已符合交付条件的原图按工作流直接保存。需调整画幅、旧作忠实适配、特殊格式或记录缺少规格时走原单件流程。视觉检查、必要的超分比较、独评和人工确认仍按[静态工作流](workflows/static/Workflow.md)执行。验收后按实际归档路径和结论更新草稿，再写入 `记录.md`。
+`export-set` 比对简报中的数量与规格，逐项调用原导出、色检和四视图工具，检查图在各候选旁的 `review/`。仅适用于同画幅、正向单帧不透明 RGB 新作。尺寸已符合交付条件的原图按工作流直接保存。需调整画幅、旧作忠实适配、特殊格式或记录缺少规格时走原单件流程。视觉检查、必要的超分比较、独评和人工确认仍按[静态工作流](workflows/static/Workflow.md)执行。验收后按实际归档路径和结论更新草稿，再写入 `记录.md`。
+
+**验收后登记**。主 Agent 先按实际选片复制到正式目录，再复用原计划核对。下列模式分别调用，不重跑制作，不自动授予验收。仅写标准空表，已填且相同可重跑，冲突时保留原表。新批次来源摘要保存在临时检查图内，归档完成前保留原检查图。
+
+- `export-set $group $plan --register $accepted`。按简报设备顺序，每件各档依次平铺为 JSON 数组，每行为 `["export-set-批次/01-standard-8k/候选文件.png","iPhone_8K.png","选片依据及必要的补充说明"]`。路径分别相对 `.tmp/static/` 和 `wallpapers/`。核对原图、参数、候选、正式文件、像素和色检后填入成品表，自动带入实际倍率和选用的处理方式。共享 4K 须与本次选定的 8K 母版一致。
+- `compose-set $group $selected --register compose-set-批次`。用户确认并按原名归档至 `publish/xhs/` 后核对各输入和宣传图哈希，填写上传表。固定首稿之外的修改版按实际来源手动登记。
+- `compose-set $group $selected --copy-fields $fields`。阶段 06 静态单商品付费合售使用 `{"name":"作品名","title":"作品名｜亮点·8K高清壁纸","poem":"原创第一行。\n第二行。","style":"极简暗黑系"}`。依据已登记成品与[文案模板](workflows/static/publish.md)创建四个复制区，已有文件不覆盖。免费、分售、特殊规格及非标准记录按原流程。仍须完成自检与 `finalize`。
 
 ## 样机展示
 
@@ -486,7 +506,7 @@ $plan = @'
 
 单件 `--point X Y` 使用目标像素坐标，可重复，未传时取中心和两个对角三分点。批量复用计划内的检查点与黑区。每次推理在基准旁创建独立的 `*-hd-*` 目录，含 `run.json`、成功时的 `ai.png` 及 `compare-*.png`（左基准，右 AI，均为原像素）。批量另做色检及四视图。单件按[静态色彩检测](workflows/static/quality.md#静态色彩检测)和原有四视图分别检查。仅对比同一次输出，覆盖基准后旧对照失效。记录选片依据后按原流程归档。
 
-回归使用 `.runtime/python/python.exe -B -X utf8 script/test-static-batch.py`，追加 `--real-hd` 可用本机模型实测五档，耗时较长。
+回归使用 `.runtime/python/python.exe -B -X utf8 script/test-static-batch.py`，追加 `--real-hd` 可用本机模型实测五档，耗时较长。另用 `.runtime/python/python.exe -B -X utf8 script/test-static-efficiency.py` 检查机械适配、暗部保护、归档变更拒绝及访问时间兼容。加 `--real-hd` 验证 iPad 共享候选并测量跨画布重建差异。测试使用隔离合成素材。
 
 <details>
 <summary>可选工具 · 对比静态壁纸 AI 超分效果</summary>

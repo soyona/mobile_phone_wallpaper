@@ -65,6 +65,7 @@ def review(source, folder, device, points):
             im.crop(box).save(folder/f'detail-{i}.png')
             print(f'detail-{i} 1:1 {box}')
     print(f'{w} x {h}, {device} approximate zones, visual review required: {folder}')
+    return w,h
 
 
 if __name__ == '__main__':
@@ -79,7 +80,6 @@ if __name__ == '__main__':
         args.folder = workspace.output(args.folder, [args.source], 'live' if args.live else 'static', required=True)
     except ValueError as exc:
         parser.error(str(exc))
-    review(args.source,args.folder,args.device,args.point)
+    size = review(args.source,args.folder,args.device,args.point)
     if not args.live:
-        with Image.open(args.source) as original:
-            sheet(args.folder, args.point, ImageOps.exif_transpose(original).size)
+        sheet(args.folder, args.point, size)

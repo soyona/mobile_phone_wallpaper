@@ -1,22 +1,38 @@
 """Explicit, post-acceptance registration for the standard static template."""
 import hashlib
+import json
 import os
 import re
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, PngImagePlugin
 import workspace as ws
 from release_archive import archive, require, rows, section
 from release_number import check_copy
 from work_number import read_set, SIZE
 
 
-def same_file_contents(a,b):
-    def digest(path):
-        with path.open('rb') as stream:
-            return hashlib.file_digest(stream,'sha256').digest()
-    require(digest(a)==digest(b), f'归档与验收候选不一致 {b.name}')
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream,'sha256').hexdigest()
+
+
+def stamp(image, dest, facts):
+    metadata = PngImagePlugin.PngInfo()
+    metadata.add_itxt('static-inputs',json.dumps(facts,ensure_ascii=False))
+    image.save(dest,pnginfo=metadata)
+
+
+def evidence(path):
+    with Image.open(path,formats=['PNG']) as im:
+        require('static-inputs' in im.info, '缺少本批次来源凭据，请改为人工核对')
+        return json.loads(im.info['static-inputs'])
+
+
+def inputs_for(group,job):
+    _,view,inputs,options=job
+    return [view,options,[[path.relative_to(group).as_posix(),digest(path)] for path,_ in inputs]]
 
 
 def fill_table(group, record, header, lines):
@@ -56,6 +72,7 @@ def register_products(group, record, jobs, items, specs, check):
     require(isinstance(items,list) and len(items)==len(jobs),'按导出清单逐项提供验收信息')
     lines, seen = [],set()
     originals = {job[1] for job in jobs}
+    approved_masters,required_masters = {},{}
     for job,item in zip(jobs,items):
         i,src,w,h,_,boxes,_,options = job
         target,tier = specs[w,h]
@@ -70,7 +87,17 @@ def register_products(group, record, jobs, items, specs, check):
         out = archive(group,'wallpapers/'+name,'wallpapers')
         require(out not in originals and out not in seen and name.endswith('.png'),'成品名重复或与原图冲突')
         seen.add(out)
-        same_file_contents(candidate,out)
+        batch=group/'.tmp/static'/Path(rel).parts[0]/f'{i:02}-{target}-{tier}'
+        facts=evidence(ws.no_links(group,batch/'review/sheet.png'))
+        require(facts['input']==[src.relative_to(group).as_posix(),digest(src),options,job[4],boxes]
+                and facts['outputs'].get(candidate.relative_to(batch).as_posix())==digest(candidate)==digest(out),
+                '原图、导出计划或候选内容与验收批次不符')
+        which = candidate.relative_to(batch).as_posix()
+        if which=='shared.png':
+            required_masters[i]=facts['master']
+        if (target,tier)==('ipad-landscape','8k'):
+            approved_masters[i]=facts['outputs'][which]
+        method = facts['methods'][which]+'，'+method
         with Image.open(out,formats=['PNG']) as image:
             require(image.size==(w,h),'成品尺寸不符')
             image.verify()
@@ -80,17 +107,21 @@ def register_products(group, record, jobs, items, specs, check):
         preprocessing = f'，灰阶 {options}' if options else ''
         lines.append(f'| {target}/{tier} | {src.relative_to(group).as_posix()} | '
                      f'{out.relative_to(group).as_posix()} | {w} × {h} | {scale}{preprocessing}，{method} |')
+    require(all(approved_masters.get(i)==sha for i,sha in required_masters.items()),
+            '4K 共享候选必须对应本次选定的 8K 母版')
     fill_table(group,record,'目标设备与比例 |',lines)
 
 
 def register_publications(group, record, jobs, folder, names, describe):
     require(isinstance(folder,str) and re.fullmatch('compose-set-[a-z0-9_]+',folder),'须提供候选批次目录名')
+    facts=evidence(archive(group,f'.tmp/static/{folder}/review/overview.png','.tmp/static'))
     lines=[]
     for i,job in enumerate(jobs):
         name=names(i,job[0])
         candidate=archive(group,f'.tmp/static/{folder}/{name}','.tmp/static')
         out=archive(group,'publish/xhs/'+name,'publish/xhs')
-        same_file_contents(candidate,out)
+        require(facts[name][0]==inputs_for(group,job) and facts[name][1]==digest(candidate)==digest(out),
+                '样机输入或归档文件与候选不符')
         with Image.open(out,formats=['PNG']) as image:
             require(image.size==SIZE,'宣传图画布错误')
             image.verify()
@@ -111,6 +142,7 @@ def draft_copy(group, record, sizes, specs, data, count):
                 and (field=='poem' or '\n' not in value),f'文案字段错误 {field}')
     number=read_set(group)
     name,title=data['name'],data['title']
+    require('｜' not in name,'作品名不能含分隔符')
     require(title.startswith(name+'｜') and len(title)<=20 and len(title)>len(name)+1,'笔记标题格式或长度错误')
     products = [r for r in rows(section(record,'壁纸成品')[0]) if len(r)>=5 and r[2].startswith('wallpapers/')]
     require(len(products)==len(sizes)*count,'成品表未完整登记')
@@ -148,7 +180,7 @@ def draft_copy(group, record, sizes, specs, data, count):
             '总张数':str(len(products)),'实际格式':'PNG','风格':data['style'],
             '设备规格清单':'\n'.join(lines),'为这件壁纸原创的几句诗或短散文':data['poem']}
     def render(label):
-        block=section(template,label,3)[0]
+        block=re.split(r'(?m)^#### ',section(template,label,3)[0],1)[0]
         matches=re.findall(r'(?ms)^\x60{3}text\n(.*?)\n\x60{3}$',block)
         require(len(matches)==1,'文案模板结构变化，请复核')
         return re.sub(r'\[([^]\n]+)\]',lambda m:values[m[1]],matches[0])

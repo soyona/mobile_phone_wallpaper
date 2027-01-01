@@ -64,6 +64,7 @@ def test(root):
     folder = run('export-set', group, [plan], hd='required' if real_hd else 'off')
     refs = root/'reference'
     products = []
+    choices = []
     for w,h in sizes:
         target,tier = batch['SPECS'][w,h]
         src = walls/plan[target+'/'+tier][0]
@@ -87,6 +88,7 @@ def test(root):
         product = walls/f'{target}_{tier}.png'
         product.write_bytes(candidate.read_bytes())
         products.append(product)
+        choices.append([candidate.relative_to(group/'.tmp/static').as_posix(),product.name,'Lanczos 测试'])
         brief += f'| {target} | wallpapers/{src.name} | wallpapers/{product.name} | {w} × {h} | 测试 |\n'
     record.write_text(brief,encoding='utf-8')
     phone,duo,pad,_,mac = products
@@ -113,6 +115,28 @@ def test(root):
         assert compact.size == (1080,480)
     with Image.open(out/'review/compare-01.png') as strip:
         assert strip.size == (3*1080,1440)
+    # Repeat registration against the same files without touching unrelated Markdown.
+    template=(SCRIPT.parent/'sets/static/_template/记录.md').read_text('utf-8-sig')
+    headers='## 壁纸成品'+template.split('## 壁纸成品',1)[1]
+    record.write_text(brief.split('## 壁纸成品')[0]+headers, encoding='utf8')
+    wrong = dict(plan)
+    wrong['standard/8k']=[plan['standard/8k'][0],[[30,30]],[[0,0,10,10]]]
+    reject(lambda:run('export-set',group,[wrong],register=json.dumps(choices)),'批次不符')
+    run('export-set',group,[plan],register=json.dumps(choices))
+    run('export-set',group,[plan],register=json.dumps(choices))
+    area=group/'publish/xhs'
+    area.mkdir(parents=True)
+    for i,job in enumerate(batch['layouts'](batch['selections'](group,inputs,sizes,record.read_text('utf8')))):
+        name=batch['publication_name'](i,job[0])
+        (area/name).write_bytes((out/name).read_bytes())
+        assert (out/f'review/risk-{i+1:02}.png').is_file()
+    run('compose-set',group,inputs,register=out.name)
+    fields=dict(name='测试',title='测试｜银丝·8K高清壁纸',style='极简',poem='第一行。\n第二行。')
+    reject(lambda:run('compose-set',group,inputs,copy_fields=dict(fields,title='长'*22)),'标题')
+    run('compose-set',group,inputs,copy_fields=fields)
+    copy=(area/'发布文案.md').read_text('utf8')
+    assert copy.count('4320 × 9360')==2 and '◾ 须知\n\n·' in copy and copy.count('A0101')==2
+    assert '06-三设备组合.png' in record.read_text('utf8')
     phones = [{'standard': p} for p in range(3)]
     assert [job[1] for job in batch['layouts'](phones)] == [
         'front','front-borderless','front-borderless','front','front-borderless','front']
