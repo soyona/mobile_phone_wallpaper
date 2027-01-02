@@ -24,6 +24,9 @@ def check_product(group, row, target):
         image.verify()
 
 def check_archive(group, platform, verify=verify_number):
+    import production
+    if production.modern(group):
+        return production.check(group, platform, verify)
     number, record, release = validate_release(group, 'static', platform)
     products = validate_products(group, record, '.png', 'PNG', check_product)
     validate_uploads(group, release, f'publish/{platform}/', products, '.png',

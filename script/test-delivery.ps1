@@ -29,21 +29,22 @@ try {
         throw "Expected rejection: $reason"
     }
     $static = Invoke-DeliveryFixture @{setId='S1221a'}
-    $note = Get-Content -LiteralPath (Join-Path $static.path '记录.md') -Raw
-    if ($note -notmatch '5 张 PNG' -or $note -notmatch '默认宣传图：6 张' -or
-        $note -match '实况制作与验收' -or (Test-Path (Join-Path $static.path 'motion'))) { throw 'Static default regression' }
+    function Read-FixtureState($item) {
+        if ((Test-Path (Join-Path $item.path '记录.md')) -or !(Test-Path (Join-Path $item.path '生成提示词.md'))) { throw 'Unexpected archive' }
+        Get-Content (Join-Path $item.path ".tmp/$($item.deliveryType)/state.json") -Raw | ConvertFrom-Json
+    }
+    $state = Read-FixtureState $static
+    if ($state.stage -ne '02A' -or $state.targets.Count -ne 4 -or $state.targets[2].delivery -ne 'dual') {throw 'Static default regression'}
     $live = Invoke-DeliveryFixture @{setId='L1221a';deliveryType='live'}
-    $note = Get-Content -LiteralPath (Join-Path $live.path '记录.md') -Raw
-    if ($note -notmatch '1 张 LIVP' -or $note -notmatch '默认宣传图：3 张' -or
-        $note -notmatch '实况制作与验收' -or $note -match 'iPad|MacBook' -or
-        !(Test-Path (Join-Path $live.path 'motion')) -or !(Test-Path (Join-Path $live.path 'publish/xhs/live'))) { throw 'Live initialization regression' }
+    $state = Read-FixtureState $live
+    if ($state.targets.Count -ne 0 -or !(Test-Path (Join-Path $live.path 'motion')) -or !(Test-Path (Join-Path $live.path 'publish/xhs/live'))) {throw 'Live initialization regression'}
     Assert-DeliveryRejected @{setId='S1221c';deliveryType='live'} 'setId must use L'
     Assert-DeliveryRejected @{setId='L1221a';deliveryType='live'} 'already in use'
     Assert-DeliveryRejected @{setId='S1221b';deliveryType='both'} 'static or live'
     Assert-DeliveryRejected @{setId='L1221b';deliveryType='live';platform='抖音'} 'iPhone'
     Assert-DeliveryRejected @{setId='L1221b';deliveryType='live';wallpaperTarget='ipad-landscape'} 'iPhone'
     $custom = Invoke-DeliveryFixture @{setId='S1221b';deliveryType='static';wallpaperTarget='ipad-landscape';delivery='4k'}
-    if ((Get-Content (Join-Path $custom.path '记录.md') -Raw) -notmatch '1 张 PNG') {throw 'Static custom regression'}
+    if ((Read-FixtureState $custom).targets[0].target -ne 'ipad-landscape') {throw 'Static custom regression'}
     Write-Output 'Delivery fixtures passed'
 } finally {
     $dir = Get-Item -LiteralPath $work -Force

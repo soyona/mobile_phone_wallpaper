@@ -1,14 +1,9 @@
 param(
-    [ValidateSet('install','check','export','adapt-set','export-set','render-static','check-color','compose','compose-set','review','verify-number','finalize','record-publication')]
+    [ValidateSet('install','check','export','adapt-set','export-set','render-static','check-color','compose','compose-set','review','verify-number','finalize','state')]
     [string]$Action = 'check'
 )
 
 $ErrorActionPreference = 'Stop'
-if ($Action -eq 'record-publication') {
-    $python = Join-Path $PSScriptRoot '../../.runtime/python/python.exe'
-    & $python -I -B -X utf8 (Join-Path $PSScriptRoot 'record_publication.py') @args
-    exit $LASTEXITCODE
-}
 if ($Action -in 'review','verify-number','finalize' -and $args -contains '--live') {
     throw 'Use script/live/runtime.ps1 for live work.'
 }
@@ -39,6 +34,10 @@ if ($Action -in 'install','check') {
     exit 0
 }
 
+if ($Action -eq 'state') {
+    & $python -E -s -B -X utf8 (Join-Path $scriptRoot 'production.py') static @args
+    exit $LASTEXITCODE
+}
 $entry = switch ($Action) {
     'adapt-set' { Join-Path $scriptRoot 'static-batch.py' }
     'export-set' { Join-Path $scriptRoot 'static-batch.py' }

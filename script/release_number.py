@@ -40,11 +40,12 @@ def publication(group, kind, folder, pattern, multiple=1):
     paths = sorted(folder.glob(pattern))
     if not paths or len(paths) % multiple:
         raise ValueError('宣传图数量错误')
-    record = (group/'记录.md').read_text('utf-8-sig')
-    prefix = folder.relative_to(group).as_posix()+'/'
-    listed = re.findall(re.escape(prefix)+r'([^/|`\n]+?\.(?:png|livp))', record)
-    if set(listed) != {p.name for p in paths}:
-        raise ValueError('宣传图与记录.md 文件清单不一致')
+    if (group/'记录.md').exists():
+        record = (group/'记录.md').read_text('utf-8-sig')
+        prefix = folder.relative_to(group).as_posix()+'/'
+        listed = re.findall(re.escape(prefix)+r'([^/|`\n]+?\.(?:png|livp))', record)
+        if set(listed) != {p.name for p in paths}:
+            raise ValueError('宣传图与记录.md 文件清单不一致')
     for index, path in enumerate(paths, 1):
         if not path.name.startswith(f'{index:02}-'):
             raise ValueError(f'{path.name} 上传顺序错误')

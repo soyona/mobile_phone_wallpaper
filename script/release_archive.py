@@ -148,12 +148,19 @@ def finalize_release(group, kind, validate, *, disposable=None):
     require(ws.group_for(group) == group, '仅接受项目 sets 下的单个作品组')
     ws.require_kind(group, kind)
     root = group/'.tmp'/kind
+    import production
+    if production.modern(group):
+        legacy_disposable = disposable
+        state = production.state_path(group)
+        def disposable(path):
+            return path == state or bool(legacy_disposable and legacy_disposable(path))
     before = inventory(root, disposable)
     number = validate(group)
     files, directories = inventory(root, disposable)
     require(files == before[0] and (directories == before[1] or not before[1] and directories == [root]),
             '核验期间临时目录有变化，请重试')
-    for path, info in files:
+    # Keep recovery information until every disposable asset has been removed.
+    for path, info in sorted(files, key=lambda row: row[0].name=='state.json'):
         require(fingerprint(ws.no_links(ws.ROOT, path)) == info, f'临时文件发生变化 {path}')
         path.unlink()
     for folder in directories:

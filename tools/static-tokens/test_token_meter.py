@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import token_meter as meter
-import on_stop
 
 PARENT = "00000000-0000-0000-0000-000000000001"
 CHILD = "00000000-0000-0000-0000-000000000002"
@@ -86,30 +85,46 @@ class TestMeter(unittest.TestCase):
             self.assertIsNone(rows[0]["usage"])
         self.assertIn("缺失", (meter.OUT/"reports"/"S0102a.md").read_text(encoding="utf8"))
 
-    def test_stop(self):
-        log(PARENT, *["task_started",1,"task_complete","task_started",2,"task_complete",
-                      "task_started",3,"task_complete","task_started",4,"task_complete"])
+    def test_replace(self):
+        log(PARENT, "task_started",1,"task_complete","task_started",2,"task_complete")
+        log(CHILD, "task_started",1,"task_complete",parent=PARENT)
+        self.run_cli("S0102a")
+        roster = [(CHILD,"/root/review","sessions/2027/01/02/test.jsonl")]
+        with patch.object(meter,"children",return_value=roster):
+            for _ in range(2):
+                rows = self.run_cli("S0102a","--turns","1","--review","/root/review","--replace")["S0102a"]
+                self.assertEqual(len(rows),2)
+                self.assertEqual({r["role"] for r in rows},{"review","main"})
+                self.assertEqual({r["number"] for r in rows},{1})
+
+    def test_quick(self):
+        log(PARENT, "task_started",1,"task_complete","task_started",2,"task_complete",
+            "task_started",3,"task_complete")
         path = meter.locate(PARENT, DAY)
-        lines = path.read_text(encoding="utf8").splitlines()
-        commands = iter(["script/static/runtime.ps1 check",
-                         "script/static/initialize.ps1 -ManifestJson setId=S0102a",
-                         "script/static/finalize.py sets/static/2027-01-02_主题_S0102a",
-                         "script/live/runtime.ps1 check"])
-        data = []
-        for line in lines:
-            data.append(line)
-            if "task_started" in line:
-                data.append(json.dumps(dict(type="response_item",payload=dict(
-                    type="custom_tool_call",input=next(commands))),ensure_ascii=False))
-        path.write_text("\n".join(data)+"\n",encoding="utf8")
-        payload = dict(hook_event_name="Stop",cwd=str(on_stop.ROOT),session_id=PARENT,
-                       transcript_path=str(path))
-        for _ in range(2):
-            on_stop.run(payload)
-        db = json.loads((meter.OUT/"usage.json").read_text())
-        self.assertEqual(len(db["S0102a"]),3)
-        self.assertIn("S0102a.md", (meter.OUT/"Token统计.md").read_text(encoding="utf8"))
-        self.assertIn("|3|36|12|", (meter.OUT/"Token统计.md").read_text(encoding="utf8"))
+        lines = path.read_text().splitlines()
+        for i, msg in reversed([(2,"启动静态壁纸创作流程。作品编号：S0102a"),
+                                (5,"请统计本次创作token用量"),(8,"已发布")]):
+            lines.insert(i,json.dumps(dict(type="response_item",payload=dict(
+                role="user",content=[dict(text=msg)]))))
+        path.write_text("\n".join(lines)+"\n")
+        with patch.object(meter,"children",return_value=[]):
+            for _ in range(2):
+                self.assertEqual(len(self.run_cli("--quick")["S0102a"]),1)
+            with self.assertRaises(ValueError):
+                self.run_cli("--quick","S0102b")
+
+    def test_delivery_boundary(self):
+        log(PARENT, *('task_started',1,'task_complete','task_started',2,'task_complete',
+                      'task_started',3,'task_complete'))
+        path = meter.locate(PARENT, DAY)
+        lines = path.read_text().splitlines()
+        for i, role, msg in [(6,"assistant","交付完成 · S0102a"),(2,"user","启动静态壁纸 S0102a")]:
+            lines.insert(i,json.dumps(dict(type="response_item",payload=dict(
+                role=role,content=[dict(text=msg)]))))
+        path.write_text("\n".join(lines)+"\n")
+        with patch.object(meter,"children",return_value=[]):
+            got=self.run_cli("--quick")["S0102a"]
+            self.assertEqual([r["stage"] for r in got],["01","04"])
 
     def test_preview(self):
         log(PARENT, "task_started", 1)

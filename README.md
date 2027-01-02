@@ -93,13 +93,13 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 <details>
 <summary><strong>继续实况制作</strong></summary>
 
-已有实况制作记录时，只改作品组路径。
+已有实况作品组时，只改作品组路径。
 
 ```text
 恢复实况壁纸制作流程。
 作品组：sets/live/2026-12-20_弦影_L1220a
 
-读取作品记录，按 workflows/live/Workflow.md 从上次未完成的阶段继续。
+按 workflows/live/Workflow.md 从上次未完成的阶段继续。
 ```
 
 </details>
@@ -176,10 +176,20 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 恢复静态壁纸创作流程。
 作品组：sets/static/2026-12-20_弦影_S1220a
 
-读取作品记录，按 workflows/static/Workflow.md 从上次未完成的阶段继续。
+按 workflows/static/Workflow.md 从上次未完成的阶段继续。
 ```
 
 </details>
+
+### 静态壁纸 Token 统计（可选）
+
+创作结束后，在原会话中发送：
+
+> 请统计本次创作 Token 用量
+
+也可以指定作品，例如「请统计 S0102a 的 Token 用量」。统计仅在收到指令后执行，重复统计同一轮次不会重复累加。
+
+回复会列出核心用量和单组报告链接。也可打开 [Token 统计总表](metrics/static/Token统计.md)，点击作品编号查看各轮消耗。主会话、执行 Agent 和独立评审 Agent 的用量分列展示。统计范围与手动核对方法见[工具说明](tools/static-tokens/README.md)。
 
 <a name="5-成品与归档"></a>
 
@@ -193,13 +203,13 @@ less 静态与实况壁纸采用极简暗黑风格，以纯黑背景和中性灰
 
 实况支持[五种自动动作预设](script/motion/锁屏参数.md#按观感选择自动取帧)，可按作品选择舒缓、自然、流畅有力量、强烈快速或爆发感。用 `playback` 指定节奏，仍支持手选帧和预排视频。
 
-实况固定为 iPhone 通用竖屏。高清静帧为 2140 × 4630，锁屏动画默认 856 × 1852。在 `motion.json` 增加 `"lockSize": "886x1920"` 可选 886 × 1920。默认使用 159 帧兼容时间轴，还可选择 14、50 帧动作窗口。搭配 `"playback": "rise86"` 可用《烟升》C 的 180 帧、3 秒时间轴及 86 帧动作窗口。该组合已在 886 × 1920 真机亮屏验证，实际可见时长仍须逐件确认。用 `./script/live/runtime.ps1 live settings` 查看当前参数与计算时长。配置入口、字段含义、验证范围和待研究项见[锁屏参数](script/motion/锁屏参数.md)。母版、锁屏和宣传分别控制节奏。制作、取帧、封装及真机通过后的三张宣传批处理 `live promo-batch` 见[实况工具说明](script/livp/README.md)。用户确认实际发布后可[仅登记实况发布信息](script/livp/README.md#实际发布登记)。
+实况固定为 iPhone 通用竖屏。高清静帧为 2140 × 4630，锁屏动画默认 856 × 1852。在 `motion.json` 增加 `"lockSize": "886x1920"` 可选 886 × 1920。默认使用 159 帧兼容时间轴，还可选择 14、50 帧动作窗口。搭配 `"playback": "rise86"` 可用《烟升》C 的 180 帧、3 秒时间轴及 86 帧动作窗口。该组合已在 886 × 1920 真机亮屏验证，实际可见时长仍须逐件确认。用 `./script/live/runtime.ps1 live settings` 查看当前参数与计算时长。配置入口、字段含义、验证范围和待研究项见[锁屏参数](script/motion/锁屏参数.md)。母版、锁屏和宣传分别控制节奏。制作、取帧、封装及真机通过后的三张宣传批处理 `live promo-batch` 见[实况工具说明](script/livp/README.md)。
 
 ### 静态壁纸成品
 
 目标设备和交付规格均为「默认」时，每件交付 **5 张 PNG**，包括 iPhone 通用版 8K、iPhone Duo 闭合外屏 4K、iPad 横版 4K 和 8K、MacBook 通用横版。单件作品默认另做 6 张宣传图。
 
-静态尺寸按宽 × 高列出，双规格同时交付 4K 和 8K。默认成品文件名见 [Workflow.md 阶段 04](workflows/static/Workflow.md#04制作与验收壁纸成品)。
+静态尺寸按宽 × 高列出，双规格同时交付 4K 和 8K。默认成品文件名见 [Workflow.md 阶段 03](workflows/static/Workflow.md#03制作与验收壁纸成品)。
 
 | 静态目标 | 4K | 8K |
 | --- | --- | --- |
@@ -264,40 +274,24 @@ iPhone 经典屏优先选 9:16，全面屏优先选 9:19.5。两档画幅不同�
 
 | 阶段 | 主要产出 | 确认方式 |
 | --- | --- | --- |
-| 01 创作简报 | 静态四项简报或实况创作方案 | 创作方案 |
-| 02 准备作品组 | 目录、素材与记录 | 自动完成 |
-| 03 生成壁纸 | 主图、其他画幅或动效母版 | 分批确认画面或动效预览 |
-| 04 制作成品 | PNG 或锁屏 LIVP | 静态自动验收，实况需真机确认 |
-| 05 制作宣传图 | 静态总览及逐图原件，或实况预览及 LIVP | 整组宣传图 |
-| 06 整理发布素材 | 上传清单、发布笔记与个人售卖商品文案 | 自动完成 |
+| 01 创作简报 | 确定方向与目标，确认后自动建组 | 人工确认 |
+| 02 壁纸创作 | 02A 主图，静态 02B 画幅或实况 02C 动效 | 分批确认 |
+| 03 成品制作 | 高清 PNG 或锁屏 LIVP | 静态自动，实况四项真机确认 |
+| 04 宣传与交付 | 宣传图、发布文案、交付核验和清理 | 宣传图与文案一起确认 |
 
 静态简报包含作品与素材、原创方向、验收重点、交付摘要。默认交付在简报中只报总数，完整规格见工作流。
 
-实况成品需在 iPhone 上确认相册播放、墙纸编辑器预览、实际亮屏及静帧衔接。宣传图确认后自动整理发布素材，由你完成外部发布。各阶段的确认与恢复方式见[静态工作流](workflows/static/Workflow.md)和[实况工作流](workflows/live/Workflow.md)。
+实况成品需在 iPhone 上确认相册播放、墙纸编辑器预览、实际亮屏及静帧衔接。宣传图和文案确认后自动核验并清理，由你完成外部发布。各阶段的确认与恢复方式见[静态工作流](workflows/static/Workflow.md)和[实况工作流](workflows/live/Workflow.md)。
 
 <a name="4-设备样机宣传图"></a>
 
 静态制作沿用一个用户会话。主 Agent 按[执行分工](workflows/static/Workflow.md#执行分工)分配复杂候选制作，亲自查看画面、选片和归档，独立评审与人工确认照常执行。
 
-### 统一发布记录
-
-静态与实况归档后，在当前作品组会话发送“已发布”即可同步组内记录和[发布记录](发布记录.md)。点击作品名称可查看原始记录。每组每平台一行，按时间倒序。仅登记已确认的发布，不上传、不扫描历史作品。
-
-首次登记默认取当前本地时间，指定时间可说“已发布，昨天 18:30”。两个入口的 `--date` 均接受 `YYYY-MM-DD` 或 `"YYYY-MM-DD HH:mm"`。只提供日期时保留日期，之后可补充同日时刻。重复执行保留已有时间和链接，明确更正时使用 `--correct-time --date "2027-01-01 19:30"`。旧记录中的发布日期兼容读取，已发布但缺少时间的历史记录须补充实际日期。异常中断后可重试同一命令补齐总表，冲突时先核实两份记录。实况命令见[实际发布登记](script/livp/README.md#实际发布登记)。
-
-### 静态发布登记
-
-标准静态组完成归档且实际发布后，也可在项目根目录运行以下命令。
-
-```powershell
-./script/static/runtime.ps1 record-publication "sets/static/2026-12-20_弦影_S1220a" --platform xhs --date 2026-12-21 --url "https://example.com/post"
-```
-
-平台用 `xhs`（小红书）或 `douyin`（抖音）。链接可省略，后续用 `--url` 补录。时间和查重规则见[统一发布记录](#统一发布记录)。
+新组无需维护 `记录.md`。通过[任务状态与兼容说明](workflows/common/Delivery.md)恢复。发布及登记由用户自行管理。
 
 ### 静态批量制作
 
-阶段 03B 的 `adapt-set`、阶段 04 的 `export-set` 和阶段 05 的 [`compose-set`](workflows/static/cover.md#阶段-05-静态固定设计) 由制作端按已确认内容调用，用户无需另填清单。常规运行在本组 `.tmp/static/` 新建独立目录，只输出候选、检查图和控制台记录草稿。PowerShell 7.3+ 传 JSON。加 `--summary` 只在结束时输出 JSON 摘要，包含耗时、批次目录及必要提示，失败返回非零退出码。失败时按报错核对该项，已生成的候选仍待验收。单件补做用原有 `export` 或 `compose`。
+静态 02B 使用 `adapt-set`，03 使用 `export-set`，04 使用 [`compose-set`](workflows/static/cover.md#阶段-04-静态固定设计)。合并同阶段命令，常规加 `--summary`，异常按项展开。仅候选、检查图及恢复信息使用临时目录。
 
 **原像素适配**。以下仅示例，坐标按当前图实测。每件作品一个对象，`source` 相对本组 `wallpapers/`，`anchor` 是原图锚点，`keep` 是须完整保留的原图矩形（左、上、右、下，右下不含）。目标值依次为画布宽、高、锚点新坐标 x、y。画布不超过简报对应目标尺寸，须等比例。仅支持黑底平移和裁切，裁去区域默认只允许全黑，可按实测显式指定 `tolerance` 为允许裁去的最高 RGB 通道值。先确认裁去部分没有有效纹理。
 
@@ -324,7 +318,7 @@ $plan = @'
 ./script/static/runtime.ps1 export-set "sets/static/[作品组]" $plan
 ```
 
-使用 PowerShell 7.3 及以上版本传 JSON。一次调用同步等待导出、按需超分、色检和检查图生成，逐项打印摘要。超过 4 倍默认只出基准并提示 `return-to-source`。阶段 03 复核本批所有超限源图并记录专项依据后，在命令末尾加 `--source-reviewed`，只对超限项强制对比，其他项仍按自动策略。批量 `--hd required` 遇超限项也须带此确认。
+使用 PowerShell 7.3 及以上版本传 JSON。一次调用同步等待导出、按需超分、色检和检查图生成，逐项打印摘要。超过 4 倍默认只出基准并提示 `return-to-source`。阶段 02 复核本批所有超限源图并记录专项依据后，在命令末尾加 `--source-reviewed`，只对超限项强制对比，其他项仍按自动策略。批量 `--hd required` 遇超限项也须带此确认。
 
 导出数组可追加第四项 `{"gray":true}`，在临时目录做中性灰阶副本。需清除已确认纯黑背景内的近黑值时，可用 `{"gray":true,"black":[[0,0,80,80]],"limit":3}`，坐标为**原图**坐标，仅限指定矩形，任一通道超过所填上限即停止。不要照搬示例阈值。核查暗部统计、`prepared/目标目录/before-after.png` 左原右新及校正范围，保留有意义的弱光。第三项仍是**成品**检测框，不修改成品。
 
@@ -334,13 +328,15 @@ $plan = @'
 
 选中超分对照中的基准时，复制到正式目录，保留临时基准供收尾核对。静态收尾仅识别符合本工具结构且基准仍在的超分报告，以及全文逐行已存入本组 `生成提示词.md` 的 `prompt.md`。其他非媒体文件仍阻止清理。
 
-`export-set` 比对简报中的数量与规格，逐项调用原导出、色检和四视图工具，检查图在各候选旁的 `review/`。仅适用于同画幅、正向单帧不透明 RGB 新作。尺寸已符合交付条件的原图按工作流直接保存。需调整画幅、旧作忠实适配、特殊格式或记录缺少规格时走原单件流程。视觉检查、必要的超分比较、独评和人工确认仍按[静态工作流](workflows/static/Workflow.md)执行。验收后按实际归档路径和结论更新草稿，再写入 `记录.md`。
+`export-set` 比对任务中的数量与规格，逐项调用原导出、色检和四视图工具，检查图在各候选旁的 `review/`。仅适用于同画幅、正向单帧不透明 RGB 新作。尺寸已符合交付条件的原图按工作流直接保存。需调整画幅、旧作忠实适配、特殊格式或记录缺少规格时走原单件流程。视觉检查、必要的超分比较、独评和人工确认仍按[静态工作流](workflows/static/Workflow.md)执行。
 
-**验收后登记**。主 Agent 先按实际选片复制到正式目录，再复用原计划核对。下列模式分别调用，不重跑制作，不自动授予验收。仅写标准空表，已填且相同可重跑，冲突时保留原表。新批次来源摘要保存在临时检查图内，归档完成前保留原检查图。
+**选片与交付**。新组按[任务状态说明](workflows/common/Delivery.md)保存验收选择。按主作品优先顺序提供成品名。一次合成样机和默认付费合售文案，图片和文案直接落在 `publish/xhs/`，预览在返回批次的 `review/`。免费、分售、特殊规格按模板写文案。仅在用户统一确认后运行 `finalize`。
 
-- `export-set $group $plan --register $accepted`。按简报设备顺序，每件各档依次平铺为 JSON 数组，每行为 `["export-set-批次/01-standard-8k/候选文件.png","iPhone_8K.png","选片依据及必要的补充说明"]`。路径分别相对 `.tmp/static/` 和 `wallpapers/`。核对原图、参数、候选、正式文件、像素和色检后填入成品表，自动带入实际倍率和选用的处理方式。共享 4K 须与本次选定的 8K 母版一致。
-- `compose-set $group $selected --register compose-set-批次`。用户确认并按原名归档至 `publish/xhs/` 后核对各输入和宣传图哈希，填写上传表。固定首稿之外的修改版按实际来源手动登记。
-- `compose-set $group $selected --copy-fields $fields`。阶段 06 静态单商品付费合售使用 `{"name":"作品名","title":"作品名｜亮点·8K高清壁纸","poem":"原创第一行。\n第二行。","style":"极简暗黑系"}`。依据已登记成品与[文案模板](workflows/static/publish.md)创建四个复制区，已有文件不覆盖。免费、分售、特殊规格及非标准记录按原流程。仍须完成自检与 `finalize`。
+```powershell
+$selected = '[["iPhone_8K.png","iPhone_Duo_Outer_4K.png","iPad_Landscape_4K.png","MacBook_4K.png"]]'
+$fields = @{name=$name;title=$title;poem=$poem;style=$style} | ConvertTo-Json -Compress
+./script/static/runtime.ps1 compose-set $group $selected --copy-fields $fields --summary
+```
 
 ## 样机展示
 
@@ -423,7 +419,7 @@ $plan = @'
 
 ![三机混色组合](library/devices/Generic/Studio-01/previews/xhs-multi-device-glacier.png)
 
-阶段 05 的静态样机统一使用展陈浅中性灰。下列背景可用于独立合成。
+阶段 04 的静态样机统一使用展陈浅中性灰。下列背景可用于独立合成。
 
 ![同一张锁屏壁纸的四种背景预设对照，依次为炭黑斜向柔光、近白柔光、暖灰柔光渐变、展陈浅中性灰](library/devices/Generic/Studio-01/previews/background-presets.png)
 
@@ -443,7 +439,7 @@ $plan = @'
 
 合成默认使用纯壁纸模式。
 
-阶段 05 的静态锁屏样机固定使用 Solid（实色）和 Classic（经典衬线），仅按可读性微调时钟不透明度。独立合成支持 **2 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](workflows/static/cover.md#锁屏显示studio-01)。
+阶段 04 的静态锁屏样机固定使用 Solid（实色）和 Classic（经典衬线），仅按可读性微调时钟不透明度。独立合成支持 **2 种字形**，默认使用经典衬线。每种字形均可搭配两档字重及 Solid（实色，默认）或 Glass（玻璃）材质。见 [时钟字体说明](library/devices/Generic/Studio-01/README.md#时钟字体) 和 [宣传图锁屏设置](workflows/static/cover.md#锁屏显示studio-01)。
 
 ![两种锁屏时钟字体的 Solid 与 Glass 效果对照](library/devices/Generic/Studio-01/previews/lockscreen-clock-fonts.png)
 
@@ -492,7 +488,7 @@ $plan = @'
 
 ### 静态高清处理
 
-阶段 03 可按作品选择 AI 原图、程序化轮廓、Blender Cycles 场景或分层混合。阶段 04 的 `export` 和 `export-set` 默认保留原基准文件，另做[工作流规定的高清对照](workflows/static/Workflow.md#静态成品)。已有单独的 Upscayl 命令仍可使用。
+阶段 02 可按作品选择 AI 原图、程序化轮廓、Blender Cycles 场景或分层混合。阶段 03 的 `export` 和 `export-set` 默认保留原基准文件，另做[工作流规定的高清对照](workflows/static/Workflow.md#静态成品)。已有单独的 Upscayl 命令仍可使用。
 
 ```powershell
 ./script/static/runtime.ps1 render-static contour --target ipad-landscape --delivery 8k --radius 0.43 --band 0.08 --tilt -28 --output "sets/static/[作品组]/.tmp/static/轮廓.png"
@@ -585,4 +581,4 @@ mobile_phone_wallpaper/
 | [静态文案](workflows/static/publish.md)／[实况文案](workflows/live/publish.md) | 各自的小红书笔记、商品与免费领取模板 |
 | [Studio-01 README](library/devices/Generic/Studio-01/README.md) | 原创样机资产、技术设计及验证说明 |
 | [Windows 实况工具](script/livp/README.md) | 实况环境、取帧、封装及检测 |
-| [作品组目录](sets/) | 已有作品及各组创作记录 |
+| [作品组目录](sets/) | 作品、创作源及交付文件 |

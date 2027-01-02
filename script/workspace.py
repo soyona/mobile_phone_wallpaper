@@ -41,7 +41,8 @@ def group_for(path):
         number = rf'{PREFIX[kind]}[0-9]{{4}}[a-z]' if depth == 2 else LEGACY_NUMBER
         if not re.fullmatch(rf'\d{{4}}-\d\d-\d\d_.+_{number}', group.name):
             raise ValueError(f'无效作品组 {group}')
-        if not no_links(ROOT, group/'记录.md').is_file():
+        if not no_links(ROOT, group/'记录.md').is_file() and not (
+                depth == 2 and no_links(ROOT, group/'生成提示词.md').is_file()):
             raise ValueError(f'缺少作品记录 {group}')
         return group
 

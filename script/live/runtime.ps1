@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('install','check','live','review','verify-number','finalize','register-publish')]
+    [ValidateSet('install','check','live','review','verify-number','finalize','state')]
     [string]$Action = 'check'
 )
 
@@ -13,10 +13,6 @@ $lockName = $lockPath
 $probe = Join-Path $scriptRoot 'wallpaper-runtime-check.py'
 $installation = Join-Path $runtime 'python'
 $python = Join-Path $installation 'python.exe'
-if ($Action -eq 'register-publish') {
-    & $python -I -B -X utf8 (Join-Path $PSScriptRoot 'register_publish.py') @args
-    exit $LASTEXITCODE
-}
 $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json
 $archive = Join-Path $runtime 'python-win-x64.tar.gz'
 $checksum = "$archive.sha256"
@@ -29,6 +25,10 @@ if ($Action -eq 'install') {
     if (!(Test-Runtime $python @('--verify-files'))) { throw "Live runtime check failed: $script:probeOutput" }
     Write-Output "Runtime OK: $script:probeOutput | live Python"
     exit 0
+}
+if ($Action -eq 'state') {
+    & $python -E -s -B -X utf8 (Join-Path $scriptRoot 'production.py') live @args
+    exit $LASTEXITCODE
 }
 $entry = switch ($Action) {
     'check' { Join-Path $PSScriptRoot 'check.py' }

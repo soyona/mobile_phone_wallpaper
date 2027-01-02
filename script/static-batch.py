@@ -1,5 +1,6 @@
 """Run the existing static CLIs on explicitly selected, archived inputs."""
 import argparse
+import production
 from contextlib import redirect_stdout
 import io
 import json
@@ -214,9 +215,12 @@ def role(target):
 
 
 def selections(group, plan, sizes, record):
-    registered = {archive(group, row[2], 'wallpapers'): row[3]
-                  for row in rows(section(record, '壁纸成品')[0])
-                  if len(row) >= 5 and row[2].lower().endswith('.png')}
+    if isinstance(record,dict):
+        registered = {p:f'{w} × {h}' for p,(w,h) in production.product_sizes(group,record).items()}
+    else:
+        registered = {archive(group, row[2], 'wallpapers'): row[3]
+                      for row in rows(section(record, '壁纸成品')[0])
+                      if len(row) >= 5 and row[2].lower().endswith('.png')}
     roles = {role(SPECS[size][0]) for size in sizes}
     used = set()
     works = []
@@ -327,21 +331,28 @@ def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False, regist
     require(ws.group_for(group) == group, '须指定当前作品组根目录')
     ws.require_kind(group, 'static')
     read_set(group)
-    record = (group/'记录.md').read_text('utf-8-sig')
-    brief = section(record, '创作简报')[0]
-    sizes = [tuple(map(int, pair)) for pair in re.findall(r'(\d+) × (\d+)', field(brief, '交付规格'))]
-    require(isinstance(plan, list) and plan and len(plan) == int(field(brief, '作品数量')),
-            '按作品数量给出数组，主作品排第一')
-    require(sizes and len(set(sizes)) == len(sizes) and all(s in SPECS for s in sizes)
-            and field(brief, '壁纸成品') == f'{len(plan)*len(sizes)} 张 PNG', '静态规格不完整')
+    current = production.modern(group)
+    if current:
+        record = production.load(group)
+        sizes = production.sizes(record)
+        require(isinstance(plan,list) and len(plan)==record['count'], '作品数量不符')
+        require(register is None, '新版使用 state --products，宣传图无需登记')
+    else:
+        record = (group/'记录.md').read_text('utf-8-sig')
+        brief = section(record, '创作简报')[0]
+        sizes = [tuple(map(int, pair)) for pair in re.findall(r'(\d+) × (\d+)', field(brief, '交付规格'))]
+        require(isinstance(plan, list) and plan and len(plan) == int(field(brief, '作品数量')),
+                '按作品数量给出数组，主作品排第一')
+        require(sizes and len(set(sizes)) == len(sizes) and all(s in SPECS for s in sizes)
+                and field(brief, '壁纸成品') == f'{len(plan)*len(sizes)} 张 PNG', '静态规格不完整')
     if action == 'adapt-set':
         jobs = list(adapt_jobs(group,plan,sizes,SPECS,source))
     elif action == 'export-set':
         jobs = list(exports(group, plan, sizes))
     else:
-        require(field(brief, '发布平台') == '小红书', '仅支持小红书固定方案')
+        require((record['platform']=='xhs' if current else field(brief, '发布平台') == '小红书'), '仅支持小红书固定方案')
         jobs = list(layouts(selections(group, plan, sizes, record)))
-        require(field(brief, '默认宣传图') == f'{len(jobs)} 张', '宣传图数量不符')
+        require((production.expected(record)==len(jobs) if current else field(brief, '默认宣传图') == f'{len(jobs)} 张'), '宣传图数量不符')
     if register is not None:
         if action=='export-set':
             def check(path,boxes):
@@ -354,8 +365,10 @@ def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False, regist
         return
     if copy_fields is not None:
         require(action=='compose-set','发布文案仅用于小红书')
-        draft_copy(group,record,sizes,SPECS,copy_fields,len(plan))
-        return
+        if not current:
+            draft_copy(group,record,sizes,SPECS,copy_fields,len(plan))
+            return
+        require(not (group/'publish/xhs/发布文案.md').exists(),'已有文案，请仅修改指定内容')
     root = ws.output(group/'.tmp/static', folder=True, required=True)
     root.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix=action+'-', dir=root))
@@ -375,6 +388,17 @@ def run(action, group, plan, hd='auto', reviewed=False, share_ipad=False, regist
                 masters[key] = ai
     else:
         compose_all(group, folder, jobs)
+        if current:
+            files = {publication_name(i,j[0]):folder/publication_name(i,j[0]) for i,j in enumerate(jobs)}
+            if copy_fields is not None:
+                draft_copy(group,record,sizes,SPECS,copy_fields,len(plan),folder/'发布文案.md')
+                files['发布文案.md'] = folder/'发布文案.md'
+            production.install(group,files)
+            print('publish/xhs/ 已输出，检查图 review/overview.png')
+    if current and action != 'compose-set':
+        record.update(stage='02B' if action=='adapt-set' else '03',
+                      pending=[folder.relative_to(group).as_posix()],status='review')
+        production.save(group,record)
     print(f'{len(jobs)} 件待视觉验收')
     return folder
 

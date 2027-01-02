@@ -342,7 +342,7 @@ def execute(args, parser):
         require(out.suffix.lower()==suffix and not out.exists(),f'Choose an unused {suffix} path')
     cfg = read_object(args.config)
     require(isinstance(cfg,dict) and
-            not set(cfg)-{'master','still','action','prearranged','display','playback','plan','protection','lockSize'},
+            not set(cfg)-{'master','still','action','prearranged','display','playback','plan','protection','lockSize','deviceTest'},
             'Invalid motion config or unknown field')
     profile = cfg.get('playback',DEFAULT_PLAYBACK)
     span = window(profile)
@@ -403,7 +403,20 @@ def execute(args, parser):
             print(sheet['path'])
         return sheets
     if args.task == 'promo-batch':
-        return promo_batch(args.config, cfg, out, args.set_id)
+        import production
+        group = workspace.group_for(args.config)
+        if not group or not production.modern(group):
+            return promo_batch(args.config, cfg, out, args.set_id)
+        state = production.load(group)
+        configs = list(production.validate_live(group,state).values())
+        index = configs.index(workspace.absolute(args.config))
+        result = promo_batch(args.config, cfg, out, args.set_id)
+        labels = ('封面' if not index else '锁屏','无边框','全屏')
+        files = {f'{index*3+i:02}-{labels[i-1]}.livp':out/(task+'.livp')
+                 for i,task in enumerate(PROMO_VIEWS,1)}
+        production.install(group,files)
+        result['files'] = ['publish/xhs/live/'+name for name in files]
+        return result
     if args.task == 'lock':
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)

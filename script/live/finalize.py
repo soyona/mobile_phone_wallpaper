@@ -57,6 +57,9 @@ def check_replay(config, target):
 
 def check_archive(group, platform, verify=verify_number, replay=check_replay):
     require(platform == 'xhs', '平台参数错误')
+    import production
+    if production.modern(group):
+        return production.check(group, platform, verify, replay)
     number, record, release = validate_release(group, 'live', platform)
     motion = section(record, '实况制作与验收')[0]
     for name in re.findall(r'motion/[^\n|`，；]+?\.(?:py|ps1|js|json|mp4|mov|png|blend|bin)\b', motion, re.I):

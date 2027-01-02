@@ -58,10 +58,6 @@ foreach ($directory in $sets, $template) {
         throw "Expected a real workflow directory: $directory"
     }
 }
-$templateRecord = Join-Path $template '记录.md'
-$record = Get-Content -LiteralPath $templateRecord -Raw -Encoding UTF8
-if (!$record.Contains('[初始进度]') -or !$record.Contains('[已确认简报]') -or $record -notmatch '(?m)^\| \| \| \|\s*$') { throw 'Unexpected record template structure.' }
-
 function Cell([string]$value) {
     return ($value -replace '\|','&#124;' -replace '\r?\n','<br>').Trim()
 }
@@ -98,12 +94,28 @@ foreach ($item in @($m.sources)) {
 }
 if ($rows.Count -eq 0) { $rows.Add('| 无参考素材 | — | 根据原创意向创作 |') }
 
-$progress = "- 阶段 01：创作简报已确认。`n- 阶段 02：初始化完成。`n- 待执行：阶段 03A 主壁纸创作。"
-$brief = "- 编号：$setId`n- 主题：$theme`n- 作品数量：$($m.count)`n- 壁纸成品：$($filesPerWork * $m.count) 张 $format`n- 交付规格：$deliveryLabel`n- 默认宣传图：$publicationCount 张`n- 发布平台：$platform`n`n$(([string]$m.brief).Trim())"
-$record = $record.Replace('[交付类型]', $type).Replace('[初始进度]', $progress)
-$record = $record.Replace('# [本组主题]', "# $theme").Replace('### [小红书或抖音，每次发布复制本节]', "### $platform")
-$record = $record.Replace('[已确认简报]', $brief)
-$record = [regex]::Replace($record, '(?m)(## 素材来源\r?\n\r?\n[^\n]+\n[^\n]+\n)\| \| \| \|[ \t]*\r?$', [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + ($rows -join "`n") })
+$state = [ordered]@{
+    stage='02A'; status='working'; count=$m.count; platform=$slug
+    targets=@(); accepted=@(); pending=@(); retries=0
+}
+if ($type -eq 'static') {
+    $state.targets = @(foreach ($item in $targets) {
+        @{target=$item.target;delivery=$item.delivery}
+    })
+}
+$brief = @"
+# $theme
+
+## 创作方向
+
+$(([string]$m.brief).Trim())
+
+## 素材来源
+
+| 文件或网址 | 来源 | 用途 |
+| --- | --- | --- |
+$($rows -join [Environment]::NewLine)
+"@
 
 # All inputs validated before creating the destination. Never overwrite an existing set.
 $lockKey = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
@@ -119,7 +131,7 @@ try {
     }
     New-Item -ItemType Directory -Path $target | Out-Null
     try {
-        Get-ChildItem -LiteralPath $template -Force | Copy-Item -Destination $target -Recurse -Force
+        Get-ChildItem -LiteralPath $template -Force | Where-Object Name -ne 记录.md | Copy-Item -Destination $target -Recurse -Force
         New-Item -ItemType Directory -Path (Join-Path $target "publish/$slug") -Force | Out-Null
         foreach ($sub in $deliveryDirectories) {
             New-Item -ItemType Directory -Path (Join-Path $target $sub) -Force | Out-Null
@@ -127,7 +139,9 @@ try {
         foreach ($copy in $copies) {
             Copy-Item -LiteralPath $copy.Source -Destination (Join-Path $target ('sources/' + $copy.Name))
         }
-        Set-Content -LiteralPath (Join-Path $target '记录.md') -Value $record -Encoding utf8 -NoNewline
+        Set-Content -LiteralPath (Join-Path $target '生成提示词.md') -Value $brief -Encoding utf8
+        $temp = New-Item -ItemType Directory -Path (Join-Path $target ".tmp/$type") -Force
+        Set-Content -LiteralPath (Join-Path $temp.FullName 'state.json') -Value ($state | ConvertTo-Json -Depth 6 -Compress) -Encoding utf8
     } catch {
         throw "Initialization incomplete at $target. Inspect before retrying. $($_.Exception.Message)"
     }
@@ -135,4 +149,4 @@ try {
     if ($held) { $mutex.ReleaseMutex() }
     $mutex.Dispose()
 }
-[pscustomobject]@{ status='initialized'; path=$target; copied=$copies.Count; sources=$rows.Count; deliveryType=$type; nextStage='03' } | ConvertTo-Json -Compress
+[pscustomobject]@{ status='initialized'; path=$target; copied=$copies.Count; sources=$rows.Count; deliveryType=$type; nextStage='02A' } | ConvertTo-Json -Compress

@@ -116,8 +116,14 @@ def test(root):
     with Image.open(out/'review/compare-01.png') as strip:
         assert strip.size == (3*1080,1440)
     # Repeat registration against the same files without touching unrelated Markdown.
-    template=(SCRIPT.parent/'sets/static/_template/记录.md').read_text('utf-8-sig')
-    headers='## 壁纸成品'+template.split('## 壁纸成品',1)[1]
+    headers="""## 壁纸成品
+| 目标设备与比例 | 原图 | 成品 | 像素 | 说明 |
+| --- | --- | --- | --- | --- |
+
+## 平台发布
+| 上传图片（相对本组，按上传顺序） | 成品 | 像素 | 参数 |
+| --- | --- | --- | --- |
+"""
     record.write_text(brief.split('## 壁纸成品')[0]+headers, encoding='utf8')
     wrong = dict(plan)
     wrong['standard/8k']=[plan['standard/8k'][0],[[30,30]],[[0,0,10,10]]]

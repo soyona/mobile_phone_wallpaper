@@ -303,31 +303,5 @@ class RegistrationTests(unittest.TestCase):
                 inventory(root)
             self.assertTrue((root/'summary.json').is_file())
 
-    def test_record_only(self):
-        from runpy import run_path
-        register = run_path(str(live.ROOT/'script/live/register_publish.py'))['register']
-        with tempfile.TemporaryDirectory() as folder, patch.object(live.workspace,'ROOT',Path(folder).resolve()):
-            group = live.workspace.ROOT/'sets/live/2026-12-01_test_L1201a'
-            group.mkdir(parents=True)
-            path = group/'记录.md'
-            head = '# test\n## 平台发布\n### 小红书\n交付类型：static\n发布状态：未发布\n'
-            body = '### 小红书\n交付类型：live\n发布准备：已完成\n发布状态：未发布\n发布日期：\n作品链接：\n'
-            path.write_bytes((head+body).replace('\n','\r\n').encode('utf-8-sig'))
-            self.assertEqual(register(group),['发布日期','作品链接'])
-            self.assertEqual(register(group,'2026-12-01','https://example.org/test'),[])
-            saved = path.read_bytes()
-            self.assertTrue(saved.startswith(head.replace('\n','\r\n').encode('utf-8-sig')))
-            self.assertIn('发布状态：已发布',saved.decode())
-            self.assertEqual(register(group),[])
-            with self.assertRaises(ValueError):
-                register(group,'2026-12-02')
-            self.assertEqual(path.read_bytes(),saved)
-            for invalid in (body+body,body.replace('已完成','待核验')):
-                path.write_bytes((head+invalid).encode())
-                with self.assertRaises(ValueError):
-                    register(group)
-                self.assertEqual(path.read_bytes(),(head+invalid).encode())
-
-
 if __name__ == '__main__':
     unittest.main(verbosity=2)

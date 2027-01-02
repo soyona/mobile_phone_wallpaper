@@ -28,6 +28,11 @@ def read_set(folder):
     date = folder.name.split('_', 1)[0]
     number = folder.name.rsplit('_', 1)[-1]
     day = datetime.date.fromisoformat(date)
+    if not (folder/'记录.md').exists() and (folder/'生成提示词.md').is_file():
+        prefix = workspace.PREFIX.get(folder.parent.name)
+        if not prefix or not number.startswith(prefix) or validate(number)[1:5] != day.strftime('%m%d'):
+            raise ValueError(f'Inconsistent date or setId in {folder}')
+        return number
     record = (folder / '记录.md').read_text('utf-8-sig')
     ids = re.findall(r'(?m)^- 编号：[ \t]*(\S+)[ \t]*$', record)
     if validate(number)[1:5] != day.strftime('%m%d') or ids != [number]:

@@ -1,6 +1,6 @@
 # 实况动效创作与验收
 
-用于 iPhone 实况壁纸的创作简报和 03C。阶段推进见 [Workflow.md](Workflow.md)，封装及取帧见[实况工具说明](../../script/livp/README.md)。
+用于 iPhone 实况壁纸的创作简报和 02C。阶段推进见 [Workflow.md](Workflow.md)，封装及取帧见[实况工具说明](../../script/livp/README.md)。
 
 ## 动效简报
 

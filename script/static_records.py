@@ -134,7 +134,7 @@ LABELS = {'standard':'iPhone 系列','iphone-duo-outer':'iPhone Duo 外屏',
           'macbook-landscape':'MacBook'}
 
 
-def draft_copy(group, record, sizes, specs, data, count):
+def draft_copy(group, record, sizes, specs, data, count, destination=None):
     """One paid bundle. Creative fields are supplied only after visual acceptance."""
     require(isinstance(data,dict) and set(data)=={'name','title','poem','style'},'需 name/title/poem/style')
     for field,value in data.items():
@@ -144,7 +144,12 @@ def draft_copy(group, record, sizes, specs, data, count):
     name,title=data['name'],data['title']
     require('｜' not in name,'作品名不能含分隔符')
     require(title.startswith(name+'｜') and len(title)<=20 and len(title)>len(name)+1,'笔记标题格式或长度错误')
-    products = [r for r in rows(section(record,'壁纸成品')[0]) if len(r)>=5 and r[2].startswith('wallpapers/')]
+    if isinstance(record,dict):
+        from production import product_sizes
+        products = [(None,None,p.relative_to(group).as_posix(),f'{w} × {h}')
+                    for p,(w,h) in product_sizes(group,record).items()]
+    else:
+        products = [r for r in rows(section(record,'壁纸成品')[0]) if len(r)>=5 and r[2].startswith('wallpapers/')]
     require(len(products)==len(sizes)*count,'成品表未完整登记')
     found=set()
     dimensions=[]
@@ -192,7 +197,7 @@ def draft_copy(group, record, sizes, specs, data, count):
         parts.extend(['### '+label,'\x60\x60\x60text\n'+content+'\n\x60\x60\x60'])
     result='\n\n'.join(parts)+'\n'
     check_copy(result,number)
-    dest=ws.no_links(ws.ROOT,group/'publish/xhs/发布文案.md')
+    dest=ws.no_links(ws.ROOT,destination or group/'publish/xhs/发布文案.md')
     with dest.open('x',encoding='utf8',newline='\n') as f:
         f.write(result)
     print(f'文案待自检 标题 {len(title)}/{len(product)} 字，成品 {len(products)} 张')
